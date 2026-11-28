@@ -137,7 +137,8 @@ def map_landmarks(d):
     castle (0.27, 0.12), goblin den (0.09, 0.31), frost hollow (0.72, 0.11)."""
     o = INK
     # Castle Whisperwood: pale walls, three towers with blue roofs and red flags
-    cx, by = 518, 160
+    cx, by = 518, 196
+    d.add(f'<g transform="translate({cx} {by}) scale(0.55) translate({-cx} {-by})">')
     d.add(f'<ellipse cx="{cx}" cy="{by + 6}" rx="96" ry="16" fill="#2f4a22" opacity="0.25"/>')
     d.add(f'<rect x="{cx - 70}" y="{by - 60}" width="140" height="60" fill="#e8e0d0" stroke="{o}" stroke-width="4" stroke-opacity="0.6"/>')
     for k in range(7):
@@ -148,20 +149,20 @@ def map_landmarks(d):
         d.add(f'<path d="M{tx} {by - th - 40} v-22" stroke="{o}" stroke-width="3"/><path d="M{tx} {by - th - 62} l22 6 l-22 6 Z" fill="#e23b3b"/>')
         d.add(f'<rect x="{tx - 5}" y="{by - th + 22}" width="10" height="16" rx="5" fill="#4a3a30"/>')
     d.add(f'<path d="M{cx - 16} {by} v-26 a16 16 0 0 1 32 0 v26 Z" fill="#7a4e2e" stroke="{o}" stroke-width="3" stroke-opacity="0.6"/>')
+    d.add('</g>')
     # Goblin Den: a grassy hill with a round dark door and a crooked signpost
     gx, gy = 173, 360
     d.add(f'<path d="M{gx - 90} {gy} Q{gx} {gy - 110} {gx + 90} {gy} Z" fill="#7fae52" stroke="{o}" stroke-width="4" stroke-opacity="0.5"/>')
     d.add(f'<path d="M{gx - 22} {gy} v-22 a22 22 0 0 1 44 0 v22 Z" fill="#2a2016" stroke="{o}" stroke-width="4" stroke-opacity="0.6"/>')
-    d.add(f'<circle cx="{gx - 6}" cy="{gy - 20}" r="4" fill="#ffd34d"/><circle cx="{gx + 8}" cy="{gy - 20}" r="4" fill="#ffd34d"/>')
+    d.add(f'<path d="M{gx - 14} {gy} v-14 a14 14 0 0 1 28 0 v14 Z" fill="#e8a040" opacity="0.8"/>')
     d.add(f'<path d="M{gx + 52} {gy - 4} L{gx + 46} {gy - 50}" stroke="#7a4e2a" stroke-width="6" stroke-linecap="round"/>')
     d.add(f'<path d="M{gx + 26} {gy - 64} h40 l8 10 l-8 10 h-40 Z" fill="#e9d2a8" stroke="{o}" stroke-width="3" stroke-opacity="0.6" transform="rotate(-12 {gx + 46} {gy - 54})"/>')
     # Frost Hollow: an icy cave under a snowy hump, with icicles
     fx, fy = 1390, 150
     d.add(f'<path d="M{fx - 80} {fy} Q{fx} {fy - 100} {fx + 80} {fy} Z" fill="#cfe6f6" stroke="#5a8ab8" stroke-width="4"/>')
     d.add(f'<path d="M{fx - 60} {fy - 28} Q{fx} {fy - 100} {fx + 60} {fy - 28} Q{fx} {fy - 60} {fx - 60} {fy - 28} Z" fill="#ffffff"/>')
-    d.add(f'<path d="M{fx - 24} {fy} v-20 a24 24 0 0 1 48 0 v20 Z" fill="#3a5a8a" stroke="#2a3a5a" stroke-width="4"/>')
-    for k in range(5):
-        d.add(f'<path d="M{fx - 20 + k * 10} {fy - 40 + abs(k - 2) * 3} l4 14 l4 -14 Z" fill="#e8f6ff" stroke="#5a8ab8" stroke-width="2"/>')
+    d.add(f'<path d="M{fx - 24} {fy} v-20 a24 24 0 0 1 48 0 v20 Z" fill="#7aa8d8" stroke="#3a5a8a" stroke-width="4"/>')
+    d.add(f'<path d="M{fx - 14} {fy} v-12 a14 14 0 0 1 28 0 v12 Z" fill="#cfe6ff" opacity="0.8"/>')
     d.add(sparkle(fx + 50, fy - 70, 12, "#ffffff"))
 
 
@@ -205,7 +206,7 @@ def scene_world_map():
         d.add(f'<ellipse cx="{x:.0f}" cy="{y:.0f}" rx="{r.uniform(24, 60):.0f}" ry="{r.uniform(10, 22):.0f}" fill="#6a8a4a" opacity="0.8"/>')
         d.add(f'<ellipse cx="{x + 4:.0f}" cy="{y:.0f}" rx="{r.uniform(10, 24):.0f}" ry="5" fill="#4f7a58"/>')
     # hills
-    for cx, cy in [(780, 240), (180, 330), (760, 990), (560, 690)]:
+    for cx, cy in [(780, 240), (760, 990), (560, 690)]:
         for k in range(3):
             d.add(f'<path d="M{cx - 70 + k * 50} {cy + 20} q30 -60 70 0 Z" fill="#a9c76a" stroke="#7a9a48" stroke-width="3" opacity="0.9"/>')
     # mountains (right side) with the dragon's peak

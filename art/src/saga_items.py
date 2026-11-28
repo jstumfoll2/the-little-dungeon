@@ -19,15 +19,16 @@ INK = "#3d2a1c"
 # ================================================================ clothing (hero frame: head ~(164, 97), body x 120..198 y 160..250)
 
 def woolly_hat():
-    """A knitted winter hat with ear flaps and a pompom, for the Winter Market."""
+    """A knitted winter hat with a folded brim and a pompom, for the Winter Market. The ribs are clipped inside the hat
+    so none pokes out, and the pompom sits low enough to stay inside the frame once worn."""
     c = "#3fae9a"
-    ribs = "".join(f'<path d="M{104 + k * 15} 80 C{104 + k * 15} 60 {106 + k * 15} 48 {110 + k * 15} 40" stroke="{dark(c, 0.3)}" stroke-width="3" fill="none" opacity="0.6"/>' for k in range(8))
-    return G("g", c), (
-        f'<path d="M92 88 C88 30 240 30 236 88 C214 78 188 74 164 74 C140 74 114 78 92 88 Z" fill="url(#g)" {S()}/>{ribs}'
-        f'<path d="M92 86 C110 76 218 76 236 86 L236 98 C214 88 114 88 92 98 Z" fill="#e8f6f2" {S(INK, 3.5)}/>'
-        f'<path d="M96 96 C94 116 98 128 108 132 C114 120 114 106 112 94 Z M232 96 C234 116 230 128 220 132 C214 120 214 106 216 94 Z" fill="url(#g)" {S(INK, 3.5)}/>'
-        f'<circle cx="164" cy="30" r="16" fill="#fff" {S()}/><circle cx="159" cy="25" r="5" fill="#fff" opacity="0.9"/>'
-    ), (88, 12, 152, 124)
+    dome = "M92 88 C88 40 240 40 236 88 C214 78 188 74 164 74 C140 74 114 78 92 88 Z"
+    ribs = "".join(f'<path d="M{104 + k * 15} 86 V40" stroke="{dark(c, 0.3)}" stroke-width="3" opacity="0.6"/>' for k in range(9))
+    return G("g", c) + f'<clipPath id="hatclip"><path d="{dome}"/></clipPath>', (
+        f'<path d="{dome}" fill="url(#g)"/><g clip-path="url(#hatclip)">{ribs}</g><path d="{dome}" fill="none" {S()}/>'
+        f'<path d="M92 86 C110 76 218 76 236 86 L236 100 C214 90 114 90 92 100 Z" fill="#e8f6f2" {S(INK, 3.5)}/>'
+        f'<circle cx="164" cy="46" r="15" fill="#fff" {S()}/><circle cx="159" cy="41" r="5" fill="#fff" opacity="0.9"/>'
+    ), (88, 28, 152, 76)
 
 
 def paper_crown():
@@ -40,27 +41,28 @@ def paper_crown():
 
 
 def snow_coat():
-    """A puffy red winter coat with white fur trim and toggles."""
+    """A puffy red winter vest with white fur trim and toggles: sleeveless, so the hero's own sleeves show, and as
+    narrow as the hero's body so the back hand stays in view."""
     c = "#d6453a"
-    puffs = "".join(f'<path d="M116 {y} C140 {y + 8} 176 {y + 8} 202 {y}" stroke="{dark(c, 0.25)}" stroke-width="3" fill="none" opacity="0.7"/>' for y in (192, 216, 238))
+    puffs = "".join(f'<path d="M124 {y} C144 {y + 8} 176 {y + 8} 196 {y}" stroke="{dark(c, 0.25)}" stroke-width="3" fill="none" opacity="0.7"/>' for y in (192, 214, 236))
     return G("g", c, "radial"), (
-        f'<path d="M116 172 C138 156 180 156 202 172 C212 200 214 230 208 254 C172 262 142 262 108 254 C104 230 106 200 116 172 Z" fill="url(#g)" {S()}/>{puffs}'
-        f'<path d="M126 164 C146 178 174 178 194 164 C192 156 128 156 126 164 Z" fill="#fbf6ee" {S(INK, 3.5)}/>'
-        f'<path d="M108 250 C140 262 176 262 208 250 L208 260 C176 270 140 270 108 260 Z" fill="#fbf6ee" {S(INK, 3.5)}/>'
-        f'<path d="M160 178 L160 252" stroke="{dark(c, 0.35)}" stroke-width="4"/>'
+        f'<path d="M122 170 C142 158 178 158 198 170 C206 196 206 226 202 250 C172 258 146 258 118 250 C114 226 114 196 122 170 Z" fill="url(#g)" {S()}/>{puffs}'
+        f'<path d="M134 164 C148 178 172 178 186 164 C184 156 136 156 134 164 Z" fill="#fbf6ee" {S(INK, 3.5)}/>'
+        f'<path d="M118 246 C146 256 174 256 202 246 L202 256 C174 266 146 266 118 256 Z" fill="#fbf6ee" {S(INK, 3.5)}/>'
+        f'<path d="M160 178 L160 248" stroke="{dark(c, 0.35)}" stroke-width="4"/>'
         + "".join(f'<rect x="152" y="{y}" width="16" height="6" rx="3" fill="#c9a46a" {S(INK, 2)}/>' for y in (192, 212, 232))
-    ), (100, 152, 116, 120)
+    ), (110, 152, 100, 116)
 
 
 def race_bib():
     """The number bib racers wear in the Great Race: a white cloth square pinned to the chest. The number itself is
     drawn by the app over the blank circle, so one picture serves every racer."""
     return G("g", "#fbf6ee"), (
-        f'<path d="M128 176 L192 176 L194 236 L126 236 Z" fill="url(#g)" {S()}/>'
-        f'<circle cx="160" cy="206" r="22" fill="#fff" stroke="#3a8ad6" stroke-width="5"/>'
-        f'<path d="M128 184 L192 184" stroke="#e23b3b" stroke-width="5"/><path d="M127 228 L193 228" stroke="#e23b3b" stroke-width="5"/>'
-        f'<circle cx="134" cy="180" r="3.5" fill="#c9ced6" {S(INK, 1.5)}/><circle cx="186" cy="180" r="3.5" fill="#c9ced6" {S(INK, 1.5)}/>'
-    ), (118, 168, 84, 76)
+        f'<path d="M136 180 L184 180 L186 232 L134 232 Z" fill="url(#g)" {S()}/>'
+        f'<circle cx="160" cy="207" r="17" fill="#fff" stroke="#3a8ad6" stroke-width="4.5"/>'
+        f'<path d="M136 187 L184 187" stroke="#e23b3b" stroke-width="4.5"/><path d="M135 226 L185 226" stroke="#e23b3b" stroke-width="4.5"/>'
+        f'<circle cx="141" cy="184" r="3" fill="#c9ced6" {S(INK, 1.5)}/><circle cx="179" cy="184" r="3" fill="#c9ced6" {S(INK, 1.5)}/>'
+    ), (126, 172, 68, 68)
 
 
 def snow_boots():
@@ -108,6 +110,9 @@ def letter_sign():
         f'<path d="M22 40 H124 L144 70 L124 100 H22 Z" fill="url(#b)" {S()}/>'
         f'<path d="M30 50 H120" stroke="#a8784a" stroke-width="3" opacity="0.6"/><path d="M30 90 H120" stroke="#a8784a" stroke-width="3" opacity="0.6"/>'
         f'<circle cx="54" cy="70" r="20" fill="#fbf2dc" {S(INK, 3)}/><rect x="86" y="52" width="36" height="36" rx="6" fill="#fbf2dc" {S(INK, 3)}/>'
+        # the bag icon shows a sample (an apple and its letter); in the game the app draws the real pair over the spots
+        f'<circle cx="54" cy="73" r="11" fill="#e23b3b" {S(INK, 2.5)}/><path d="M54 62 C54 58 58 56 62 56" stroke="#4a7a2a" stroke-width="3" fill="none"/>'
+        f'<path d="M94 82 L104 58 L114 82 M98 74 H110" stroke="#3a6ac8" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
     ))
 
 
@@ -124,12 +129,15 @@ def berry_pie():
 
 
 def red_scarf():
-    """Clue one: a long red scarf, left on a fence."""
+    """Clue one: a long red knitted scarf, looped round once with both fringed ends hanging down."""
     return icon(G("s", "#e23b3b"), (
-        f'<path d="M30 60 C60 40 100 40 130 60 L126 80 C100 64 60 64 34 80 Z" fill="url(#s)" {S()}/>'
-        f'<path d="M96 70 L120 134 L100 136 L80 76 Z" fill="url(#s)" {S()}/>'
-        + "".join(f'<path d="M{102 + k * 6} 136 l0 10" stroke="#e23b3b" stroke-width="3.5" stroke-linecap="round"/>' for k in range(4))
-        + "".join(f'<path d="M{50 + k * 18} 58 L{48 + k * 18} 72" stroke="#fff" stroke-width="4" opacity="0.5"/>' for k in range(4))
+        f'<ellipse cx="80" cy="62" rx="44" ry="22" fill="none" stroke="{INK}" stroke-width="26"/>'
+        f'<ellipse cx="80" cy="62" rx="44" ry="22" fill="none" stroke="#e23b3b" stroke-width="18"/>'
+        + "".join(f'<path d="M{44 + k * 12} {48 + (k % 2) * 2} v8" stroke="#fff" stroke-width="3" opacity="0.6"/>' for k in range(7))
+        + f'<path d="M58 76 L44 130 L66 132 L76 82 Z" fill="url(#s)" {S()}/><path d="M86 80 L100 134 L120 128 L102 76 Z" fill="url(#s)" {S()}/>'
+        f'<path d="M48 116 L68 118 M96 116 L116 112" stroke="#fff" stroke-width="5" opacity="0.7"/>'
+        + "".join(f'<path d="M{46 + k * 5} 131 l-1 9" stroke="#e23b3b" stroke-width="3" stroke-linecap="round"/>' for k in range(4))
+        + "".join(f'<path d="M{102 + k * 5} {133 - k * 1.5} l1 9" stroke="#e23b3b" stroke-width="3" stroke-linecap="round"/>' for k in range(4))
     ))
 
 
@@ -287,10 +295,11 @@ def friend_beam():
     """A beam of light from a friend's picture toward the Ink Shadow, in the finale. Wide and soft, pointing right;
     the app turns and stretches it."""
     return fx(480, 160, '<path d="M10 70 L470 20 L470 140 L10 90 Z" fill="url(#b)"/>'
-              '<path d="M10 76 L470 56 L470 104 L10 84 Z" fill="#fffbe6" opacity="0.8"/>'
-              + "".join(sparkle(x, y, s) for x, y, s in ((140, 70, 9), (260, 52, 12), (360, 104, 10), (430, 70, 14))),
+              '<path d="M10 76 L470 56 L470 104 L10 84 Z" fill="url(#core)"/>'
+              + "".join(sparkle(x, y, s) for x, y, s in ((140, 70, 9), (260, 52, 12), (360, 104, 10), (410, 74, 11))),
               '<linearGradient id="b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffe680" stop-opacity="0.9"/>'
-              '<stop offset="1" stop-color="#ffd0f0" stop-opacity="0.15"/></linearGradient>')
+              '<stop offset="0.8" stop-color="#ffd0f0" stop-opacity="0.35"/><stop offset="1" stop-color="#ffd0f0" stop-opacity="0"/></linearGradient>'
+              '<linearGradient id="core" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fffbe6" stop-opacity="0.9"/><stop offset="0.85" stop-color="#fffbe6" stop-opacity="0.5"/><stop offset="1" stop-color="#fffbe6" stop-opacity="0"/></linearGradient>')
 
 
 def sparkle_burst():
