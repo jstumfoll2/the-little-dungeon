@@ -46,7 +46,9 @@ def castle(d, cx, base, s=1.0, lit=False):
     # Ruby's tower window, high on the keep, with her bedsheet rope hanging out
     out.append(f'<path d="M{cx + r(40)} {base - r(420)} v{-r(56)} a{r(24)} {r(24)} 0 0 1 {r(48)} 0 v{r(56)} Z" fill="#2a2a4a" stroke="{o}" stroke-width="4" stroke-opacity="0.6"/>')
     rope = f'M{cx + r(64)} {base - r(420)} C{cx + r(80)} {base - r(380)} {cx + r(50)} {base - r(340)} {cx + r(70)} {base - r(300)}'
-    out.append(f'<path d="{rope}" stroke="#fbf6ee" stroke-width="{r(14)}" fill="none" stroke-linecap="round"/><path d="{rope}" stroke="#e0567a" stroke-width="{r(4)}" fill="none" stroke-dasharray="{r(10)} {r(14)}"/>')
+    out.append(f'<path d="{rope}" stroke="{o}" stroke-width="{r(20)}" fill="none" stroke-linecap="round" stroke-opacity="0.6"/><path d="{rope}" stroke="#fbf6ee" stroke-width="{r(14)}" fill="none" stroke-linecap="round"/>')
+    for ky in (380, 340):  # the knots where the sheets are tied together
+        out.append(f'<circle cx="{cx + r(66)}" cy="{base - r(ky)}" r="{r(14)}" fill="#fbf6ee" stroke="{o}" stroke-width="3" stroke-opacity="0.6"/>')
     # gate
     out.append(f'<path d="{arch_path(cx - r(90), cx + r(90), base - r(140), base)}" fill="#4a3424" stroke="{o}" stroke-width="6" stroke-opacity="0.7"/>')
     for k in range(5):
@@ -59,12 +61,13 @@ def castle(d, cx, base, s=1.0, lit=False):
 def scene_castle_whisperwood():
     """Castle Whisperwood from the road: a sunny hill, the castle across the right half, banners, the bedsheet rope."""
     d = Doc(1001)
-    sky(d, "day", (300, 200))
-    hills(d, 620, "#bcd27a", "#9ab85e", 40, 3)
-    d.add(castle(d, 1380, 780, 0.72))
-    ground(d, 760, "#b8d27a", "#7fa850", 20)
-    path_ribbon(d, [(-60, 1060), (500, 980), (900, 890), (1240, 810), (1380, 780)], 130, "#e6d3a8", "#b8a070")
-    for x in (560, 1900):
+    sky(d, "day", (240, 160))
+    hills(d, 640, "#bcd27a", "#9ab85e", 40, 3)
+    ground(d, 790, "#b8d27a", "#7fa850", 20)
+    # the road runs right up to the gate; the castle is drawn over its end, so it disappears through the gate
+    path_ribbon(d, [(-60, 1060), (500, 990), (900, 900), (1220, 840), (1380, 806)], 120, "#e6d3a8", "#b8a070")
+    d.add(castle(d, 1380, 820, 0.58))
+    for x in (560, 1820):
         d.add(f'<path d="M{x} 900 v-260" stroke="#8a5a32" stroke-width="12" stroke-linecap="round"/>')
         d.add(banner(x + 6, 650, 80, 150, "#3a6ac8", "#24448a", "star"))
     flowers(d, 30, 840)
@@ -79,16 +82,18 @@ def scene_castle_kitchen():
     d.add(f'<rect width="{W}" height="{H}" fill="{wall}"/>')
     d.add(stone_blocks(r, 0, 0, W, 820, 110, 56, "#c2b096", "#d6c6ac", "#9a8870", 0.5))
     # hearth on the right
+    d.add('<g transform="translate(1920 820) scale(0.8) translate(-1920 -820) translate(70 0)">')
     d.add(f'<rect x="1540" y="380" width="380" height="440" fill="#8a7a68" stroke="{INK}" stroke-width="6" stroke-opacity="0.6"/>')
     d.add(f'<path d="{arch_path(1580, 1880, 520, 820)}" fill="#2a1c14" stroke="{INK}" stroke-width="6"/>')
-    d.add(glow(d, 1730, 780, 200, "#ff9a3c", 0.55))
+    d.add(glow(d, 1730, 780, 160, "#ff9a3c", 0.4))
     for k in range(4):
-        d.add(ds.flame(1660 + k * 46, 800, 1.0 + (k % 2) * 0.3))
+        d.add(ds.flame(1660 + k * 46, 800, 0.9 + (k % 2) * 0.2))
     # the pot stands on an iron tripod over the fire
     d.add(f'<path d="M1650 810 L1700 680 M1810 810 L1760 680 M1730 810 L1730 700" stroke="#2a2a30" stroke-width="8" stroke-linecap="round"/>')
     d.add(f'<path d="M1660 680 C1660 760 1800 760 1800 680 Z" fill="#3a3a44" stroke="{INK}" stroke-width="5"/><ellipse cx="1730" cy="680" rx="70" ry="12" fill="#55556a" stroke="{INK}" stroke-width="4"/>')
     for k in range(3):
         d.add(f'<path d="M{1700 + k * 30} 664 C{1690 + k * 30} 630 {1716 + k * 30} 610 {1704 + k * 30} 580" stroke="#fff" stroke-width="7" fill="none" opacity="0.4" stroke-linecap="round"/>')
+    d.add('</g>')
     # copper pans on a rail
     d.add(f'<path d="M420 300 H1120" stroke="#5a4030" stroke-width="10" stroke-linecap="round"/>')
     for k, x in enumerate(range(480, 1100, 120)):
@@ -149,23 +154,31 @@ def scene_tapestry_hall():
     d.add(f'<rect width="{W}" height="{H}" fill="#2e2a3a"/>')
     d.add(stone_blocks(r, 0, 0, W, 820, 120, 60, "#3a3448", "#4e485e", "#221e2c", 0.7))
     d.add(glow(d, 1100, 420, 520, "#ffd59a", 0.25))
-    d.add('<g transform="translate(1100 250) scale(0.82) translate(-1100 -120)">')
+    d.add('<g transform="translate(1100 290) scale(0.72) translate(-1100 -120)">')
     # tapestry rod and cloth with ragged empty patches
     d.add(f'<path d="M640 120 H1560" stroke="#8a5a32" stroke-width="18" stroke-linecap="round"/><circle cx="636" cy="120" r="16" fill="#ffd34d" stroke="{INK}" stroke-width="4"/><circle cx="1564" cy="120" r="16" fill="#ffd34d" stroke="{INK}" stroke-width="4"/>')
     cloth = "M670 130 H1530 V700 L1490 680 L1460 720 L1410 690 L1360 730 L1300 690 L1240 720 L1180 690 L1120 730 L1060 690 L1000 720 L940 690 L880 730 L820 690 L760 720 L700 690 L670 700 Z"
     d.add(f'<path d="{cloth}" fill="#b8323e" stroke="{INK}" stroke-width="6" stroke-opacity="0.7"/>')
     d.add(f'<path d="M700 160 H1500 V660 H700 Z" fill="none" stroke="#ffd34d" stroke-width="10" stroke-dasharray="30 14"/>')
-    for x, y, w_, h_ in ((760, 220, 200, 180), (1010, 260, 200, 200), (1270, 210, 190, 190)):
-        hole = blob_pts(r, x + w_ / 2, y + h_ / 2, w_ / 2, h_ / 2, 10, 0.18)
-        d.add(f'<path d="{smooth(hole)}" fill="#f2e8d0" stroke="#8a6a4a" stroke-width="4" stroke-dasharray="8 6"/>')
+    # three woven story pictures (the castle, the dragon, the crown), each with a pale patch torn away
+    d.add(f'<rect x="760" y="230" width="200" height="200" rx="12" fill="#f2e8d0" stroke="#8a6a4a" stroke-width="5"/>'
+          f'<path d="M800 400 V300 h30 v20 h20 v-20 h20 v20 h20 v-20 h30 V400 Z" fill="#cfc4b0" stroke="{INK}" stroke-width="5"/>'
+          f'<path d="M790 300 L815 250 L840 300 Z M880 300 L905 250 L930 300 Z" fill="#3a62a8" stroke="{INK}" stroke-width="4"/>'
+          f'<path d="M845 400 v-36 a15 15 0 0 1 30 0 v36 Z" fill="#4a3424"/>')
+    d.add(f'<rect x="1000" y="230" width="200" height="200" rx="12" fill="#f2e8d0" stroke="#8a6a4a" stroke-width="5"/>'
+          f'<path d="M1030 380 C1030 320 1080 300 1110 320 C1130 280 1170 290 1170 320 C1150 320 1140 336 1150 350 C1170 380 1130 400 1090 396 C1060 400 1030 396 1030 380 Z" fill="#e23b3b" stroke="{INK}" stroke-width="5"/>'
+          f'<path d="M1080 320 L1100 270 L1130 316 Z" fill="#ffb03a" stroke="{INK}" stroke-width="4"/><circle cx="1150" cy="314" r="6" fill="{INK}"/>')
+    d.add(f'<rect x="1240" y="230" width="200" height="200" rx="12" fill="#f2e8d0" stroke="#8a6a4a" stroke-width="5"/>'
+          f'<path d="M1280 380 L1286 290 L1314 330 L1340 270 L1366 330 L1394 290 L1400 380 Z" fill="#ffd34d" stroke="{INK}" stroke-width="5"/>'
+          f'<circle cx="1340" cy="350" r="12" fill="#e0567a" stroke="{INK}" stroke-width="3"/>')
+    for x, y in ((900, 360), (1150, 260), (1250, 390)):
+        hole = blob_pts(r, x, y, 46, 40, 10, 0.2)
+        d.add(f'<path d="{smooth(hole)}" fill="#e8dcc0" stroke="#8a6a4a" stroke-width="4" stroke-dasharray="8 6"/>')
     d.add(f'<path d="M760 480 C900 440 1300 440 1440 480" stroke="#ffd34d" stroke-width="6" fill="none" opacity="0.6"/>')
     d.add('</g>')
     fl = d.lin([(0, "#3a3448"), (1, "#1e1a26")])
     d.add(f'<rect x="0" y="800" width="{W}" height="280" fill="{fl}"/>')
     d.add(stone_blocks(r, 0, 800, W, H, 160, 60, "#3a3448", "#48425a", "#221e2c", 0.5))
-    # the crack, with an ink wisp vanishing into it
-    d.add(f'<path d="M1520 860 Q1560 900 1548 930 Q1600 970 1590 1010 L1612 1010 Q1624 966 1576 926 Q1590 896 1540 856 Z" fill="#2a2040"/>')
-    d.add(f'<path d="M1572 930 C1600 900 1586 870 1620 846" stroke="#5a4a8a" stroke-width="10" fill="none" stroke-linecap="round" opacity="0.7"/>')
     d.add(torch(d, 520, 420, 1.0)); d.add(torch(d, 1680, 420, 1.0))
     return d.svg(vignette=0.42)
 
@@ -187,7 +200,7 @@ def scene_inkdeep():
                   f'<path d="M{x - 34:.0f} {y - 12:.0f} h60 M{x - 34:.0f} {y + 2:.0f} h50" stroke="#c9b8d8" stroke-width="3"/></g>')
     # drifting pages
     for _ in range(14):
-        x, y, a = r.uniform(460, 1460), r.uniform(80, 520), r.uniform(-30, 30)
+        x, y, a = r.uniform(460, 1460), r.uniform(330, 640), r.uniform(-30, 30)
         d.add(f'<rect x="{x - 34:.0f}" y="{y - 44:.0f}" width="68" height="88" rx="4" fill="#f6eedc" stroke="#8a7a9a" stroke-width="3" opacity="0.85" transform="rotate({a:.0f} {x:.0f} {y:.0f})"/>')
     # ink floor and pool
     d.add(f'<path d="M0 820 Q960 760 1920 820 V1080 H0 Z" fill="#241a48"/>')
@@ -218,12 +231,12 @@ def scene_storybook_ball():
         d.add(f'<path d="M{x} 110 V640 M{x - 90} 400 H{x + 90}" stroke="#d0b896" stroke-width="10"/>')
     # bunting
     cols = ["#e23b3b", "#ffd34d", "#3a8ad6", "#3fae52", "#e0567a"]
-    for a, b in ((0, 960), (960, 1920)):
-        d.add(f'<path d="M{a} 24 Q{(a + b) / 2} 104 {b} 24" fill="none" stroke="#8a5a32" stroke-width="4"/>')
-        for k in range(1, 12):
-            t = k / 12
+    for a, b in ((0, 360), (1560, 1920)):
+        d.add(f'<path d="M{a} 300 Q{(a + b) / 2} 380 {b} 300" fill="none" stroke="#8a5a32" stroke-width="4"/>')
+        for k in range(1, 7):
+            t = k / 7
             x = a + (b - a) * t
-            y = 24 + 80 * 4 * t * (1 - t) * 0.5
+            y = 300 + 80 * 4 * t * (1 - t) * 0.5
             d.add(f'<path d="M{x - 18:.0f} {y:.0f} l18 40 l18 -40 Z" fill="{cols[k % 5]}" stroke="{INK}" stroke-width="2" stroke-opacity="0.5"/>')
     # chandeliers
     for x in (230, 1690):
@@ -289,23 +302,33 @@ def scene_goblin_throne():
     d.add(f'<rect width="{W}" height="{H}" fill="{bg}"/>')
     d.add(stalactites(r, 0, W, 0, 40, 140, "#5a4630", INK))
     d.add(glow(d, 1300, 500, 600, "#ffc777", 0.35))
-    # piles of signs
-    for cx, base in ((520, 820), (1000, 800)):
-        for k in range(10):
-            x, y, a = cx + r.uniform(-160, 160), base - k * 24 - r.uniform(0, 30), r.uniform(-35, 35)
-            d.add(f'<rect x="{x - 60:.0f}" y="{y - 20:.0f}" width="120" height="40" rx="6" fill="{r.choice(["#e9d2a8", "#d8b884", "#c9a46a"])}" stroke="{INK}" stroke-width="3" stroke-opacity="0.6" transform="rotate({a:.0f} {x:.0f} {y:.0f})"/>')
-    # throne
-    tg = d.lin([(0, "#9a62d8"), (1, "#5a2a8a")], 0, 0, 1, 0)
-    d.add(f'<path d="M1420 820 V420 Q1560 330 1700 420 V820 Z" fill="{tg}" stroke="{INK}" stroke-width="6"/>')
-    d.add(f'<path d="M1650 400 Q1690 420 1700 440 V820 H1650 Z" fill="#000" opacity="0.15"/>')
-    d.add(f'<rect x="1480" y="460" width="60" height="50" rx="4" fill="#3fae52" stroke="{INK}" stroke-width="3" stroke-opacity="0.6"/><rect x="1580" y="520" width="50" height="40" rx="4" fill="#ffd34d" stroke="{INK}" stroke-width="3" stroke-opacity="0.6"/>')
-    d.add(f'<path d="M1484 466 l52 38 M1584 526 l42 28" stroke="#2a2016" stroke-width="3" stroke-dasharray="6 5" opacity="0.6"/>')
-    d.add(f'<rect x="1400" y="640" width="320" height="70" rx="16" fill="#e0567a" stroke="{INK}" stroke-width="5"/><ellipse cx="1500" cy="660" rx="60" ry="10" fill="#fff" opacity="0.25"/>')
-    d.add(f'<path d="M1504 388 l16 -36 l18 26 l22 -38 l22 38 l18 -26 l16 36 Z" fill="#ffd34d" stroke="{INK}" stroke-width="4"/><circle cx="1560" cy="372" r="6" fill="#e23b3b"/>')
     fl = d.lin([(0, "#6a5236"), (1, "#3e2e1e")])
     d.add(f'<path d="M0 800 Q960 770 1920 800 V1080 H0 Z" fill="{fl}"/>')
     d.add(rug(d, 1120, 940, 520, 70, "#3fae52", "#ffd34d", "#2e7a3a"))
-    for x, y in ((300, 300), (860, 260), (1840, 300)):
+    # heaps of stolen signposts: arrow boards with picture dots, and posts sticking out, resting on the floor
+    for cx, base in ((520, 860), (960, 850)):
+        for k in range(3):
+            x = cx + (k - 1) * 70
+            d.add(f'<path d="M{x} {base} L{x + (k - 1) * 40} {base - 230}" stroke="#7a4e2a" stroke-width="12" stroke-linecap="round"/>')
+        for k in range(7):
+            x, y, a = cx + r.uniform(-120, 120), base - 20 - k * 26, r.uniform(-14, 14) + (180 if k % 2 else 0)
+            col = r.choice(["#e9d2a8", "#d8b884", "#c9a46a"])
+            d.add(f'<g transform="rotate({a:.0f} {x:.0f} {y:.0f})"><path d="M{x - 80:.0f} {y - 22:.0f} h130 l26 22 l-26 22 h-130 Z" fill="{col}" stroke="{INK}" stroke-width="4" stroke-opacity="0.7"/>'
+                  f'<circle cx="{x - 50:.0f}" cy="{y:.0f}" r="12" fill="{r.choice(["#e0567a", "#3a8ad6", "#3fae52", "#ffd34d"])}"/></g>')
+    # Grubnik's patched throne: a tall back, two arms, a cushion and four stubby legs on the floor
+    tg = d.lin([(0, "#9a62d8"), (1, "#5a2a8a")], 0, 0, 1, 0)
+    d.add(f'<path d="M1450 700 V430 Q1560 350 1670 430 V700 Z" fill="{tg}" stroke="{INK}" stroke-width="6"/>')
+    d.add(f'<rect x="1480" y="470" width="60" height="50" rx="4" fill="#3fae52" stroke="{INK}" stroke-width="3" stroke-opacity="0.6"/><rect x="1580" y="520" width="50" height="40" rx="4" fill="#ffd34d" stroke="{INK}" stroke-width="3" stroke-opacity="0.6"/>')
+    d.add(f'<path d="M1484 476 l52 38 M1584 526 l42 28" stroke="#2a2016" stroke-width="3" stroke-dasharray="6 5" opacity="0.6"/>')
+    d.add(f'<path d="M1504 398 l16 -36 l18 26 l22 -38 l22 38 l18 -26 l16 36 Z" fill="#ffd34d" stroke="{INK}" stroke-width="4"/><circle cx="1560" cy="382" r="6" fill="#e23b3b"/>')
+    for lx in (1424, 1696):
+        d.add(f'<rect x="{lx - 12}" y="760" width="24" height="76" rx="6" fill="#5a2a8a" stroke="{INK}" stroke-width="5"/>')
+    d.add(f'<rect x="1400" y="690" width="320" height="80" rx="14" fill="#7a42b8" stroke="{INK}" stroke-width="6"/>')
+    d.add(f'<rect x="1416" y="660" width="288" height="50" rx="18" fill="#e0567a" stroke="{INK}" stroke-width="5"/><ellipse cx="1510" cy="674" rx="60" ry="9" fill="#fff" opacity="0.25"/>')
+    for ax in (1390, 1680):
+        d.add(f'<path d="M{ax} 680 V590 Q{ax} 570 {ax + 25} 570 Q{ax + 50} 570 {ax + 50} 590 V680 Z" fill="{tg}" stroke="{INK}" stroke-width="5"/>'
+              f'<circle cx="{ax + 25}" cy="586" r="12" fill="#ffd34d" stroke="{INK}" stroke-width="3"/>')
+    for x, y in ((300, 300), (860, 300), (1840, 300)):
         d.add(f'<path d="M{x} 0 V{y - 40}" stroke="#4a3a28" stroke-width="4"/><rect x="{x - 24}" y="{y - 40}" width="48" height="60" rx="10" fill="#ffd77a" stroke="{INK}" stroke-width="4" stroke-opacity="0.6"/>')
         d.add(glow(d, x, y - 10, 90, "#ffd36a", 0.5))
     return d.svg(vignette=0.35)
@@ -388,13 +411,14 @@ def scene_winter_market():
     d = Doc(1011); r = d.r
     sky(d, "dusk")
     hills(d, 560, "#e8eef6", "#cfd8e6", 40, 9)
-    for x in (1500, 1640, 1780, 1880):
+    for x in (1420, 1560, 1700, 1820):
         d.add(pine(x, 640, 0.9, "#3f6e5a", "#2f5a48"))
         d.add(f'<path d="M{x - 40} {560} l40 -60 l40 60 Z" fill="#fff" opacity="0.8"/>')
     g = d.lin([(0, "#f2f6fb"), (1, "#c8d4e4")])
     d.add(f'<path d="M0 760 Q480 748 960 768 Q1440 784 1920 754 L1920 {H} L0 {H} Z" fill="{g}"/>')
     path_ribbon(d, [(-60, 1000), (600, 900), (1300, 780), (1700, 640)], 150, "#e6ecf4", "#b8c4d6")
     cols = ["#e23b3b", "#3fae9a", "#ffd34d"]
+    d.add('<g transform="translate(1180 780) scale(0.72) translate(-1180 -780) translate(0 -40)">')
     for i, x in enumerate((760, 1040, 1320)):
         d.add(f'<rect x="{x}" y="640" width="220" height="140" fill="#c9a06a" stroke="{INK}" stroke-width="4" stroke-opacity="0.5"/>')
         for k in range(7):
@@ -411,7 +435,8 @@ def scene_winter_market():
     for k in range(4):
         x = 1350 + k * 46
         d.add(f'<rect x="{x}" y="726" width="32" height="34" rx="6" fill="#fbf6ee" stroke="{INK}" stroke-width="3" stroke-opacity="0.6"/><path d="M{x + 8} 720 q4 -14 0 -24" stroke="#fff" stroke-width="4" fill="none" opacity="0.7"/>')
-    # snowman, left middle (away from the hero's corner)
+    d.add('</g>')
+    # snowman, right (away from the hero's corner)
     sx = 1680
     d.add(f'<circle cx="{sx}" cy="800" r="60" fill="#fff" stroke="#a8b8cc" stroke-width="4"/><circle cx="{sx}" cy="710" r="42" fill="#fff" stroke="#a8b8cc" stroke-width="4"/>'
           f'<path d="M{sx} 712 l30 6 l-30 6 Z" fill="#f08a20"/><circle cx="{sx - 12}" cy="700" r="5" fill="#2a2a2a"/><circle cx="{sx + 12}" cy="700" r="5" fill="#2a2a2a"/>'

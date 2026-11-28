@@ -22,11 +22,11 @@ def woolly_hat():
     """A knitted winter hat with a folded brim and a pompom, for the Winter Market. The ribs are clipped inside the hat
     so none pokes out, and the pompom sits low enough to stay inside the frame once worn."""
     c = "#3fae9a"
-    dome = "M90 90 C82 20 246 20 238 90 C214 80 188 76 164 76 C140 76 114 80 90 90 Z"
+    dome = "M94 90 C86 22 242 22 234 90 C212 80 188 76 164 76 C140 76 116 80 94 90 Z"
     ribs = "".join(f'<path d="M{104 + k * 15} 88 V24" stroke="{dark(c, 0.3)}" stroke-width="3" opacity="0.6"/>' for k in range(9))
     return G("g", c) + f'<clipPath id="hatclip"><path d="{dome}"/></clipPath>', (
         f'<path d="{dome}" fill="url(#g)"/><g clip-path="url(#hatclip)">{ribs}</g><path d="{dome}" fill="none" {S()}/>'
-        f'<path d="M92 86 C110 76 218 76 236 86 L236 100 C214 90 114 90 92 100 Z" fill="#e8f6f2" {S(INK, 3.5)}/>'
+        f'<path d="M94 86 C112 76 216 76 234 86 L234 100 C212 90 116 90 94 100 Z" fill="#e8f6f2" {S(INK, 3.5)}/>'
         f'<circle cx="164" cy="40" r="13" fill="#fff" {S()}/><circle cx="160" cy="36" r="4" fill="#fff" opacity="0.9"/>'
     ), (86, 12, 156, 92)
 
@@ -34,9 +34,9 @@ def woolly_hat():
 def paper_crown():
     """A paper party crown from the Storybook Ball, cut from a page with little drawings on it."""
     return G("g", "#fff3b0"), (
-        f'<path d="M100 88 L104 40 L128 64 L164 30 L200 64 L224 40 L228 88 C196 80 132 80 100 88 Z" fill="url(#g)" {S()}/>'
-        f'<circle cx="164" cy="58" r="8" fill="#e0567a" {S(INK, 2.5)}/><circle cx="126" cy="74" r="5" fill="#3a8ad6"/><circle cx="202" cy="74" r="5" fill="#3fae52"/>'
-        f'<path d="M110 84 C140 78 188 78 218 84" stroke="#c9b27a" stroke-width="3" fill="none"/>'
+        f'<path d="M106 88 L110 42 L132 64 L164 30 L196 64 L218 42 L222 88 C194 80 134 80 106 88 Z" fill="url(#g)" {S()}/>'
+        f'<circle cx="164" cy="58" r="8" fill="#e0567a" {S(INK, 2.5)}/><circle cx="130" cy="74" r="5" fill="#3a8ad6"/><circle cx="198" cy="74" r="5" fill="#3fae52"/>'
+        f'<path d="M114 84 C142 78 186 78 214 84" stroke="#c9b27a" stroke-width="3" fill="none"/>'
     ), (96, 24, 136, 70)
 
 
@@ -44,13 +44,13 @@ def snow_coat():
     """A puffy red winter vest with white fur trim and toggles: sleeveless, so the hero's own sleeves show, and as
     narrow as the hero's body so the back hand stays in view."""
     c = "#d6453a"
-    puffs = "".join(f'<path d="M142 {y} C156 {y + 8} 176 {y + 8} 196 {y}" stroke="{dark(c, 0.25)}" stroke-width="3" fill="none" opacity="0.7"/>' for y in (192, 214, 236))
+    puffs = "".join(f'<path d="M142 {y} C156 {y + 8} 176 {y + 8} 196 {y}" stroke="{dark(c, 0.25)}" stroke-width="3" fill="none" opacity="0.7"/>' for y in (190, 210, 228))
     return G("g", c, "radial"), (
-        f'<path d="M140 168 C154 158 178 158 198 170 C206 196 206 226 202 250 C176 258 158 258 142 250 C138 226 138 196 140 168 Z" fill="url(#g)" {S()}/>{puffs}'
+        f'<path d="M140 168 C154 158 178 158 198 170 C206 196 206 220 202 238 C176 246 158 246 142 238 C138 220 138 196 140 168 Z" fill="url(#g)" {S()}/>{puffs}'
         f'<path d="M142 164 C154 178 174 178 188 164 C186 156 144 156 142 164 Z" fill="#fbf6ee" {S(INK, 3.5)}/>'
-        f'<path d="M140 246 C158 256 178 256 202 246 L202 256 C178 266 158 266 140 256 Z" fill="#fbf6ee" {S(INK, 3.5)}/>'
-        f'<path d="M166 178 L166 248" stroke="{dark(c, 0.35)}" stroke-width="4"/>'
-        + "".join(f'<rect x="158" y="{y}" width="16" height="6" rx="3" fill="#c9a46a" {S(INK, 2)}/>' for y in (192, 212, 232))
+        f'<path d="M140 234 C158 244 178 244 202 234 L202 244 C178 254 158 254 140 244 Z" fill="#fbf6ee" {S(INK, 3.5)}/>'
+        f'<path d="M166 178 L166 236" stroke="{dark(c, 0.35)}" stroke-width="4"/>'
+        + "".join(f'<rect x="158" y="{y}" width="16" height="6" rx="3" fill="#c9a46a" {S(INK, 2)}/>' for y in (190, 206, 222))
     ), (110, 152, 100, 116)
 
 
@@ -67,10 +67,10 @@ def race_bib():
 
 def snow_boots():
     """Fur-topped snow boots."""
-    g, b = gear._boots("#7a5a8a", "#fbf6ee", shaft=226)
-    fur = ('<path d="M120 226 C130 218 146 218 156 226 C146 234 130 234 120 226 Z M154 226 C164 218 180 218 190 226 C180 234 164 234 154 226 Z" '
+    g, b = gear._boots("#7a5a8a", "#fbf6ee", shaft=246)
+    fur = ('<path d="M118 250 C128 240 148 240 158 250 C148 260 128 260 118 250 Z M154 250 C164 240 184 240 194 250 C184 260 164 260 154 250 Z" '
            f'fill="#fbf6ee" {S(INK, 3)}/>')
-    return g, b + fur, (110, 214, 100, 76)
+    return g, b + fur, (110, 234, 100, 56)
 
 
 GEAR = {"woolly_hat": woolly_hat, "paper_crown": paper_crown, "snow_coat": snow_coat, "race_bib": race_bib, "snow_boots": snow_boots}
@@ -271,16 +271,16 @@ def ink_cloud():
 
 
 def ink_splash():
-    """A splat of ink where a page went missing; the app pops it in with a quick scale."""
-    r = [52, 70, 48, 66, 44, 72, 50, 62, 46, 68]
-    pts = []
-    for k, rr in enumerate(r):
-        a = k * 2 * math.pi / len(r)
-        pts.append(f"{120 + rr * math.cos(a):.1f} {120 + rr * math.sin(a):.1f}")
-    path = "M" + " L".join(pts) + " Z"
-    return fx(240, 240, f'<path d="{path}" fill="#2a1f50" stroke="#120a2a" stroke-width="4" stroke-linejoin="round"/>'
-              + "".join(f'<circle cx="{120 + d * math.cos(a):.0f}" cy="{120 + d * math.sin(a):.0f}" r="{s}" fill="#2a1f50"/>' for a, d, s in ((0.3, 96, 9), (1.9, 100, 7), (3.6, 92, 10), (5.0, 102, 6)))
-              + '<ellipse cx="100" cy="100" rx="16" ry="8" fill="#6a5a9a" opacity="0.5"/>')
+    """A splat of ink where a page went missing: a soft round puddle with rounded lobes and a few flung drops, so it
+    reads as spilled ink, not a star. The app pops it in with a quick scale."""
+    blobs = [(120, 120, 56)] + [(120 + 58 * math.cos(a), 120 + 54 * math.sin(a), rr)
+                                for a, rr in ((0.2, 24), (1.1, 20), (2.0, 26), (2.9, 19), (3.8, 25), (4.7, 21), (5.5, 23))]
+    drops = [(0.6, 104, 10), (2.4, 102, 8), (4.2, 100, 11), (5.9, 104, 7)]
+    allc = blobs + [(120 + d * math.cos(a), 120 + d * math.sin(a), s_) for a, d, s_ in drops]
+    edge = "".join(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r_ + 4}" fill="#120a2a"/>' for x, y, r_ in allc)
+    fill = "".join(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r_}" fill="#2a1f50"/>' for x, y, r_ in allc)
+    return fx(240, 240, edge + fill + '<ellipse cx="100" cy="100" rx="20" ry="10" fill="#6a5a9a" opacity="0.5" transform="rotate(-25 100 100)"/>'
+              '<circle cx="146" cy="88" r="5" fill="#6a5a9a" opacity="0.5"/>')
 
 
 def page_glow():
@@ -315,12 +315,19 @@ def sparkle_burst():
 
 
 def scorch_marks():
-    """The baby dragon's trail of little sooty puffs in the snow, in the last story; the app lays several along the
-    path and fades them in one by one."""
+    """The baby dragon's trail of little scorch marks in the snow, in the last story: each is a blackened, ragged
+    splotch with orange embers still glowing and a curl of smoke, so it reads as 'something warm passed here'. The
+    app lays several along the path and fades them in one by one."""
     body = ""
-    for k, (x, y) in enumerate(((40, 170), (90, 150), (140, 160), (190, 132))):
-        body += f'<ellipse cx="{x}" cy="{y}" rx="22" ry="9" fill="#5a4a44" opacity="0.55"/><ellipse cx="{x}" cy="{y}" rx="12" ry="5" fill="#2a1e1a" opacity="0.6"/>'
-        body += f'<path d="M{x - 4} {y - 10} C{x - 10} {y - 24} {x + 4} {y - 30} {x} {y - 44}" stroke="#a8a0a0" stroke-width="5" fill="none" opacity="0.5" stroke-linecap="round"/>'
+    for k, (x, y) in enumerate(((44, 176), (96, 150), (146, 166), (196, 140))):
+        pts = []
+        for j in range(12):
+            a = j * math.pi / 6
+            rr = (24 if j % 2 else 15)
+            pts.append(f"{x + rr * math.cos(a):.0f} {y + rr * 0.55 * math.sin(a):.0f}")
+        body += f'<path d="M{" L".join(pts)} Z" fill="#3a2a24" stroke="#1e1410" stroke-width="3" stroke-linejoin="round" opacity="0.85"/>'
+        body += f'<ellipse cx="{x}" cy="{y}" rx="9" ry="4" fill="#ff8a2a"/><circle cx="{x - 10}" cy="{y + 3}" r="2.5" fill="#ffd34d"/><circle cx="{x + 9}" cy="{y - 2}" r="2.5" fill="#ffd34d"/>'
+        body += f'<path d="M{x} {y - 8} C{x - 10} {y - 22} {x + 8} {y - 28} {x} {y - 44} C{x - 6} {y - 52} {x + 4} {y - 58} {x + 2} {y - 64}" stroke="#b8b0b0" stroke-width="5" fill="none" opacity="0.55" stroke-linecap="round"/>'
     return fx(240, 240, body)
 
 
@@ -329,7 +336,7 @@ def confetti():
     r = __import__("random").Random(7)
     body = ""
     for _ in range(46):
-        x, y = r.uniform(8, 232), r.uniform(8, 232)
+        x, y = r.uniform(16, 224), r.uniform(16, 224)
         c = r.choice(["#e23b3b", "#ffd34d", "#3a8ad6", "#3fae52", "#e0567a", "#8a5ad6"])
         a = r.uniform(0, 180)
         body += (f'<rect x="{x - 6:.0f}" y="{y - 3:.0f}" width="12" height="6" rx="2" fill="{c}" transform="rotate({a:.0f} {x:.0f} {y:.0f})"/>'

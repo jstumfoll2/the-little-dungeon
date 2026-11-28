@@ -45,11 +45,12 @@ def _person(spec, extra="", extra_under="", arm=None, drop_right_hand=False, tf=
 
 def nurse_maud():
     """Ruby's old nurse, in the castle kitchen: round, grey bun, spectacles, a starched apron with a heart on its pocket,
-    a nurse's cap, and a little bottle of tummy medicine in the pocket."""
+    a nurse's cap with a red cross, and a little bottle of tummy medicine in the pocket."""
     spec = dict(skin="fair", robe="#7a8fc8", trim="#ffffff", hair="#d8d8e0", hairstyle="bun", glasses="#8a6a4a", apron="#fffaf0", build="round")
     _, _, hy = person(spec)
     cap = (f'<path d="M84 {hy - 40} C92 {hy - 62} 148 {hy - 62} 156 {hy - 40} C140 {hy - 46} 100 {hy - 46} 84 {hy - 40} Z" fill="#fff" {S(o, 3.5)}/>'
-           f'<path d="M96 {hy - 46} C106 {hy - 50} 134 {hy - 50} 144 {hy - 46}" stroke="#7a8fc8" stroke-width="3" fill="none"/>')
+           f'<path d="M96 {hy - 46} C106 {hy - 50} 134 {hy - 50} 144 {hy - 46}" stroke="#7a8fc8" stroke-width="3" fill="none"/>'
+           f'<path d="M116 {hy - 60} h8 v5 h5 v8 h-5 v5 h-8 v-5 h-5 v-8 h5 Z" fill="#e23b3b" {S(o, 2)}/>')
     pocket = (f'<rect x="102" y="198" width="36" height="28" rx="5" fill="#fff" {S(o, 3)}/>'
               f'<path d="M120 220 C108 212 110 202 120 208 C130 202 132 212 120 220 Z" fill="#e0567a"/>'
               f'<rect x="126" y="186" width="9" height="16" rx="3" fill="#9ad4ff" {S(o, 2)}/>')
@@ -69,7 +70,7 @@ def sir_dash():
     """The knight who gallops into camp shouting that the princess is gone: silver tunic, a gold-trimmed helmet with a
     tall red plume (so he never looks like the guard), a shield, and the message he carries, a rolled scroll with a red
     seal, held up in the moving arm."""
-    spec = dict(skin="rosy", robe="#b8c2cf", trim="#e23b3b", hair="#c98a32", hairstyle="short", hat="helmet", moustache="#c98a32", build="tall")
+    spec = dict(skin="rosy", robe="#b8c2cf", trim="#e23b3b", hair="#c98a32", hairstyle="short", hat="helmet", build="tall")
     _, _, hy = person(spec)
     plume = (f'<path d="M120 {hy - 74} C116 {hy - 98} 140 {hy - 108} 162 {hy - 96} C148 {hy - 92} 136 {hy - 86} 126 {hy - 72} Z" fill="#e23b3b" {S(o, 3.5)}/>'
              f'<path d="M124 {hy - 80} C130 {hy - 92} 140 {hy - 98} 154 {hy - 98}" stroke="#ff8a8a" stroke-width="3" fill="none" stroke-linecap="round"/>'
@@ -133,13 +134,18 @@ def knitter_nan():
 
 
 def tinker_dob():
-    """Suspect one at Pennywhistle: a tinker in a long red scarf (the thief wore a red scarf too)."""
+    """Suspect one at Pennywhistle: a tinker with a tool belt (hammer and spanner) and a long red scarf (the thief wore a red scarf too)."""
     spec = dict(skin="tan", robe="#6a8a4a", trim="#c9a46a", hair="#5a3320", hairstyle="wild", prop="bag", build="slim")
     _, _, hy = person(spec)
     scarf = (f'<path d="M86 {hy + 44} C100 {hy + 56} 140 {hy + 56} 154 {hy + 44} L156 {hy + 60} C140 {hy + 72} 100 {hy + 72} 84 {hy + 60} Z" fill="#e23b3b" {S(o, 3.5)}/>'
              f'<path d="M136 {hy + 62} L150 {hy + 118} L132 {hy + 116} L126 {hy + 66} Z" fill="#e23b3b" {S(o, 3.5)}/>'
              f'<path d="M134 {hy + 116} l-2 10 M141 {hy + 117} l0 10 M148 {hy + 118} l2 10" stroke="#e23b3b" stroke-width="3" stroke-linecap="round"/>')
-    return _person(spec, extra=scarf)
+    tools = (f'<path d="M70 214 C96 222 144 222 170 214" stroke="#6b4a32" stroke-width="9" fill="none" stroke-linecap="round"/>'
+             f'<path d="M88 214 L84 252" stroke="#8a5a32" stroke-width="7" stroke-linecap="round"/>'
+             f'<rect x="72" y="204" width="30" height="14" rx="3" fill="#9aa4b0" transform="rotate(-6 87 211)" {S(o, 3)}/>'
+             f'<path d="M108 218 L104 250" stroke="#9aa4b0" stroke-width="7" stroke-linecap="round"/>'
+             f'<path d="M98 252 C98 262 112 262 112 252 L108 256 L102 256 Z" fill="#9aa4b0" {S(o, 2.5)}/>')
+    return _person(spec, extra=scarf + tools)
 
 
 def lady_plume():
@@ -189,9 +195,9 @@ def grubnik():
     )
     # arm from the shoulder; the sceptre is a short signpost with a heart picture, held low so it clears his ear,
     # his crown and the edge of the frame at both ends of its swing
-    arm = (f'<path d="M174 242 L196 150" stroke="{o}" stroke-width="12" stroke-linecap="round"/><path d="M174 242 L196 150" stroke="#8a5a32" stroke-width="7" stroke-linecap="round"/>'
-           f'<path d="M180 126 h34 l10 12 l-10 12 h-34 Z" fill="#e9d2a8" {S(o, 3.5)}/>'
-           f'<path d="M197 146 C188 140 190 130 197 134 C204 130 206 140 197 146 Z" fill="#e0567a" {S(o, 1.5)}/>'
+    arm = (f'<path d="M174 242 L194 160" stroke="{o}" stroke-width="12" stroke-linecap="round"/><path d="M174 242 L194 160" stroke="#8a5a32" stroke-width="7" stroke-linecap="round"/>'
+           f'<path d="M180 138 h34 l10 12 l-10 12 h-34 Z" fill="#e9d2a8" {S(o, 3.5)}/>'
+           f'<path d="M197 158 C188 152 190 142 197 146 C204 142 206 152 197 158 Z" fill="#e0567a" {S(o, 1.5)}/>'
            + sleeve("M151 163 C164 172 174 186 178 200", "#7a3fb8", 24, (182, 204), "url(#gk)"))
     eo, ec = eyes(98, 142, 100, r=9, white=True, pupil="#2a4a1c")
     calm = f'<path d="M104 140 C112 134 128 134 136 140" stroke="{o}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M112 137 L114 144 L118 138 Z" fill="#fff" {S(o, 1.5)}/>'
@@ -224,12 +230,12 @@ def snig():
 # ---------------------------------------------------------------- foxes
 
 def masked_thief():
-    """Rascal in disguise, the pie thief of Pennywhistle: a black mask, a red scarf, a feather in his ear, and a
+    """Rascal in disguise, the pie thief of Pennywhistle: a black mask, a red scarf, and a
     stolen pie in his moving arm. Built on Rascal's own painting so the child can spot it's him."""
     svg = fox()
     mask = (f'<path d="M66 92 C84 78 104 82 120 92 C136 82 156 78 174 92 C176 106 164 116 146 112 C134 110 126 104 120 100 '
             f'C114 104 106 110 94 112 C76 116 64 106 66 92 Z" fill="#2a2030" {S(o, 3)}/>'
-            f'<path d="M174 92 C186 94 192 104 196 112 M174 96 C184 104 186 114 186 122" stroke="#2a2030" stroke-width="5" fill="none" stroke-linecap="round"/>')
+            '')
     scarf = (f'<path d="M84 152 C100 166 140 166 156 152 L160 168 C140 182 100 182 80 168 Z" fill="#e23b3b" {S(o, 3.5)}/>'
              f'<path d="M96 170 L84 212 L102 210 L108 174 Z" fill="#e23b3b" {S(o, 3.5)}/>')
     feather = f'<path d="M164 56 C176 30 196 22 206 28 C194 36 182 48 170 64 Z" fill="#ffb3d0" {S(o, 3)}/>'
@@ -238,12 +244,16 @@ def masked_thief():
     # closed eyes are drawn light, so a blink shows against the black mask
     a = svg.index('<g id="eye-closed">'); b = svg.index('</g>', a)
     svg = svg[:a] + svg[a:b].replace(f'stroke="{INK}"', 'stroke="#fff1d6"') + svg[b:]
-    pie = (f'<ellipse cx="190" cy="214" rx="32" ry="11" fill="#c98a4a" {S(o, 3.5)}/>'
-           f'<path d="M158 210 C158 196 222 196 222 210 C222 218 206 222 190 222 C174 222 158 218 158 210 Z" fill="#e8b860" {S(o, 3.5)}/>'
-           + "".join(f'<path d="M{168 + k * 12} 200 L{172 + k * 12} 220" stroke="#c98a4a" stroke-width="4" stroke-linecap="round"/>' for k in range(4))
-           + f'<path d="M162 209 H218" stroke="#c98a4a" stroke-width="4" stroke-linecap="round"/>'
-           f'<circle cx="180" cy="205" r="3.5" fill="#b8324a"/><circle cx="200" cy="212" r="3.5" fill="#b8324a"/>')
-    arm = sleeve("M151 163 C160 180 166 196 166 208", "#f08a35", 20) + pie + f'<circle cx="168" cy="210" r="12" fill="#f08a35" {S(o, 3.5)}/>'
+    # a round pie seen from above and a little in front: crust rim, lattice top and berries all face the viewer
+    px, py = 186, 196
+    pie = (f'<ellipse cx="{px}" cy="{py + 6}" rx="34" ry="24" fill="#c98a4a" {S(o, 3.5)}/>'
+           f'<ellipse cx="{px}" cy="{py}" rx="34" ry="24" fill="#b8324a" {S(o, 3.5)}/>'
+           f'<clipPath id="pietop"><ellipse cx="{px}" cy="{py}" rx="30" ry="20"/></clipPath><g clip-path="url(#pietop)">'
+           + "".join(f'<path d="M{px - 30 + k * 15} {py - 24} V{py + 24}" stroke="#e8b860" stroke-width="6"/>' for k in range(5))
+           + "".join(f'<path d="M{px - 36} {py - 12 + k * 12} H{px + 36}" stroke="#e8b860" stroke-width="6"/>' for k in range(3))
+           + f'</g><ellipse cx="{px}" cy="{py}" rx="34" ry="24" fill="none" stroke="#e8b860" stroke-width="6"/>'
+           f'<ellipse cx="{px}" cy="{py}" rx="37" ry="27" fill="none" {S(o, 3)}/>')
+    arm = sleeve("M151 163 C160 180 164 196 166 214", "#f08a35", 20) + pie + f'<circle cx="166" cy="216" r="12" fill="#f08a35" {S(o, 3.5)}/>'
     return svg.replace('<g id="eye-open">', f'<g id="arm">{arm}</g>\n<g id="eye-open">', 1)
 
 
@@ -269,25 +279,25 @@ def fox_cubs():
                 f'<path d="M190 172 C202 184 202 204 194 220 C190 206 188 190 190 172 Z" fill="url(#cc)" {S(o, 3)}/></g>')
 
     # the tails root under the right cub's back; both sit within the wag pivot's reach
-    body = cub(80, 246, 0.62) + cub(160, 246, 0.66)
-    t = tail(80, 246, 0.62) + tail(160, 246, 0.66)
+    body = cub(74, 248, 0.9) + cub(160, 248, 0.94)
+    t = tail(74, 248, 0.9) + tail(150, 248, 0.94)
 
     def two_eyes(open_):
         out = ""
-        for cx, s in ((80, 0.62), (160, 0.66)):
+        for cx, s in ((74, 0.9), (160, 0.94)):
             e_o, e_c = eyes(104, 136, 128, r=7.5, pupil="#2a1c14")
-            out += f'<g transform="translate({cx} 246) scale({s}) translate(-120 -244)">{e_o if open_ else e_c}</g>'
+            out += f'<g transform="translate({cx} 248) scale({s}) translate(-120 -244)">{e_o if open_ else e_c}</g>'
         return out
 
     def two_mouths(talk):
         out = ""
-        for cx, s in ((80, 0.62), (160, 0.66)):
+        for cx, s in ((74, 0.9), (160, 0.94)):
             m_c, m_t = mouth(120, 160, 14)
-            out += f'<g transform="translate({cx} 246) scale({s}) translate(-120 -244)">{m_t if talk else m_c}</g>'
+            out += f'<g transform="translate({cx} 248) scale({s}) translate(-120 -244)">{m_t if talk else m_c}</g>'
         return out
 
     return rig(defs, body, (two_eyes(True), two_eyes(False)), (two_mouths(False), two_mouths(True)), tail=t,
-               shadow=ground_shadow(rx=92))
+               shadow=ground_shadow(rx=104))
 
 
 # ---------------------------------------------------------------- the Ink Shadow, and what it becomes
@@ -303,7 +313,7 @@ def ink_shadow(scary=False):
     defs = ('<radialGradient id="ik" cx="0.42" cy="0.28" r="0.9"><stop offset="0" stop-color="#6a5a9a"/>'
             '<stop offset="0.6" stop-color="#3a2d66"/><stop offset="1" stop-color="#1e1640"/></radialGradient>'
             '<linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffdf2"/><stop offset="1" stop-color="#e8dcc0"/></linearGradient>'
-            '<radialGradient id="aura" cx="0.5" cy="0.5" r="0.5"><stop offset="0.55" stop-color="#8a5ad6" stop-opacity="0.35"/><stop offset="1" stop-color="#8a5ad6" stop-opacity="0"/></radialGradient>'
+            '<radialGradient id="aura" cx="0.5" cy="0.5" r="0.5"><stop offset="0.55" stop-color="#8a5ad6" stop-opacity="0.2"/><stop offset="1" stop-color="#8a5ad6" stop-opacity="0"/></radialGradient>'
             '<radialGradient id="eyeglow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff3a0"/><stop offset="0.6" stop-color="#ffc040"/><stop offset="1" stop-color="#e88a10"/></radialGradient>')
     edge = "#120a2a"
     top = 26 if scary else 40
@@ -318,7 +328,8 @@ def ink_shadow(scary=False):
         f'<path d="M98 150 L142 146 L146 196 L136 192 L130 200 L120 194 L112 202 L104 196 Z" fill="url(#pg)" {S(edge, 3)}/>'
         f'<path d="M134 146 L142 146 L142 156 Z" fill="#cfc2a4" {S(edge, 2)}/>'
         # drips under the hem
-        + "".join(f'<ellipse cx="{x}" cy="{y}" rx="4" ry="6" fill="#2a1f50"/>' for x, y in [(70, 236), (110, 244), (148, 240), (172, 232)])
+        + "".join(f'<path d="M{x - 6} {y} C{x - 6} {y + 8} {x - 3} {y + 14} {x} {y + 18} C{x + 3} {y + 14} {x + 6} {y + 8} {x + 6} {y} Z" fill="#1e1640"/>'
+                  for x, y in [(76, 222), (126, 232), (160, 222)])
     )
     claw = lambda x, y, d: (f'<path d="M{x} {y} l{-6 * d} 12 M{x + 6 * d} {y + 2} l{-2 * d} 13 M{x + 12 * d} {y} l{2 * d} 12" '
                             f'stroke="{edge}" stroke-width="5" stroke-linecap="round"/>' if scary else f'<circle cx="{x + 4 * d}" cy="{y + 4}" r="5" fill="#2a1f50"/>')
@@ -327,8 +338,8 @@ def ink_shadow(scary=False):
     if scary:
         eo = (f'<path d="M80 100 C84 88 112 88 116 104 C108 120 86 118 80 100 Z" fill="url(#eyeglow)" {S(edge, 3)}/>'
               f'<path d="M160 100 C156 88 128 88 124 104 C132 120 154 118 160 100 Z" fill="url(#eyeglow)" {S(edge, 3)}/>'
-              f'<ellipse cx="100" cy="104" rx="4" ry="8" fill="#3a1a08"/><ellipse cx="140" cy="104" rx="4" ry="8" fill="#3a1a08"/>'
-              f'<path d="M78 84 L112 94 M162 84 L128 94" stroke="#8a7ac8" stroke-width="5" stroke-linecap="round"/>')
+              f'<circle cx="100" cy="104" r="6" fill="#3a1a08"/><circle cx="140" cy="104" r="6" fill="#3a1a08"/>'
+              f'<path d="M80 86 C90 84 104 86 114 92 M160 86 C150 84 136 86 126 92" stroke="#8a7ac8" stroke-width="5" fill="none" stroke-linecap="round"/>')
         ec = f'<path d="M80 104 C90 110 106 110 116 104 M124 104 C134 110 150 110 160 104" stroke="#ffc040" stroke-width="5" fill="none" stroke-linecap="round"/>'
         calm = f'<path d="M100 142 C108 134 114 140 120 134 C126 140 132 134 140 142" stroke="#fff8d0" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
         talk = f'<ellipse cx="120" cy="142" rx="14" ry="11" fill="#120a2a" stroke="#fff8d0" stroke-width="4"/>'
@@ -347,7 +358,7 @@ def ink_shadow(scary=False):
 
 def page_sprite():
     """What the Ink Shadow becomes when the child gives it a story: a little floating page full of bright doodles of
-    the adventures (a sun, the baby dragon, a lantern, a wave), with paper flaps for arms."""
+    the adventures (a sun, a heart, a lantern, a wave), with paper flaps for arms."""
     defs = '<linearGradient id="pp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffdf2"/><stop offset="1" stop-color="#f0e2c0"/></linearGradient>'
     body = (
         f'<path d="M66 60 L160 56 L180 76 L176 214 L70 218 Z" fill="url(#pp)" {S(o)}/>'
@@ -355,7 +366,7 @@ def page_sprite():
         + "".join(f'<path d="M80 {176 + k * 12} h{70 - k * 14}" stroke="#c9b890" stroke-width="3" stroke-linecap="round"/>' for k in range(3))
         # doodles
         + f'<circle cx="88" cy="78" r="9" fill="#ffd34d" {S(o, 2)}/>' + "".join(f'<path d="M{88 + 15 * c} {78 + 15 * s} l{4 * c} {4 * s}" stroke="#e8a020" stroke-width="3" stroke-linecap="round"/>' for c, s in [(1, 0), (-1, 0), (0, 1), (0, -1)])
-        + f'<path d="M136 166 C140 152 158 150 160 162 C166 156 172 164 166 170 Z" fill="#e2574c" {S(o, 2)}/><circle cx="148" cy="158" r="2" fill="#2a1c14"/>'
+        + f'<path d="M152 172 C138 162 140 150 152 156 C164 150 166 162 152 172 Z" fill="#e2574c" {S(o, 2)}/>'
         f'<rect x="76" y="154" width="12" height="16" rx="3" fill="#ffd77a" {S(o, 2)}/>'
         f'<path d="M100 168 q8 -8 16 0 q8 8 16 0" stroke="#3a8ad6" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
         f'{cheeks(94, 150, 128, "#ff9a9a", 8, 5)}'
