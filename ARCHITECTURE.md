@@ -97,13 +97,15 @@ whether a try is right; moving that into the engine is step 2.8 of the improveme
 
 `save.json` has the hero, skill levels and what the world remembers, stored when an adventure ends. While one is under way, `journey.json`
 (its seed and starting state) and `journey.log` (one line per tap) hold it; leaving, closing or losing the phone leaves it waiting at the camp
-(decision #53). `challenges.jsonl` gets each puzzle as it is answered. Nothing leaves the phone: the app has no network permission.
+(decision #53). The save keeps its story, and each tap the signature of the beat it answered, so a newer build of the game
+replays it as closely as it can (decision #68). `challenges.jsonl` gets each puzzle as it is answered. Nothing leaves the phone: the app has no network permission.
 
 ### Art
 
 Art is drawn as code in `art/src/*.py` (SVG), built into layered WebP pictures by `art/build.py` (Chromium and ffmpeg), and committed as
 `app/src/main/res/drawable-nodpi/art_*.webp`. `Rigs` stacks the layers of a character (body, gear, hat) and animates them; `Art.byName` finds a
-picture by name. Backdrops are 1920x1080 scenes. Known layering problems and the fix plan are in the review's section 6.
+picture by name. Every layer is painted on its character's whole canvas and is mostly empty, so `ui/art/Layers` cuts each one down to
+what is drawn when it is first loaded and keeps it in one shared cache (about 83% less memory than the whole pictures). Backdrops are 1920x1080 scenes. Known layering problems and the fix plan are in the review's section 6.
 
 ### Sound
 

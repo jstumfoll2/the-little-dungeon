@@ -1383,3 +1383,32 @@ shows the item instead of the giver's picture and name. Bandit Bess's and Pip's 
 book told him to take magic beans to Sir Ribbit before he had ever met him.
 
 **What might cause us to change it:** Reading children want a faster pace still; then shorten the reading time or add a speed choice.
+
+### 67. The game is GPL-3.0-or-later
+
+**Status:** Accepted · 2026-11-28 · settles area X3 of the improvement plan
+
+**Decision:** The app and the engine are licensed GPL-3.0-or-later (`LICENSE`). Sound effects keep their own CC0 credits
+(`docs/SOUND_CREDITS.md`), and the voice keeps its Apache-2.0 licence and the GPL-3.0 espeak-ng data it ships with.
+
+**Why we made it:** The narrator voice includes espeak-ng data, which is GPL-3.0, so the app it ships in must be compatible.
+GPL-3.0-or-later is the simplest fit, and F-Droid accepts it. Jason chose it after the engine review.
+
+**What might cause us to change it:** A voice without GPL data, if a more permissive licence is ever wanted.
+
+### 68. A saved adventure survives an update
+
+**Status:** Accepted · 2026-11-28 · fixes bug B2 of the engine review
+
+**Decision:** A saved adventure keeps the story it is telling (`story` and `variant` in `journey.json`), and every tap keeps
+the signature of the beat it answered (`Beat.signature`: the kind of beat, the place, and what could be picked, never the
+words). The story is drawn with a single roll of the journey's dice, so adding a story changes nothing else a seed decides.
+When a newer build replays the taps, it steps over lines and nights it added or took out, and stops at the first tap that
+no longer fits; the save is then rewritten from there, so the child carries on as close as possible to where they were.
+Saves made before this keep their old way of drawing the story.
+
+**Why we made it:** With a release on every merge, an update in the middle of an adventure was likely, and the replay
+quietly turned it into a different story (a test showed an adventure at Gloomwood Mine coming back at camp in another story).
+Jason asked to keep saved adventures between updates as well as possible.
+
+**What might cause us to change it:** Saved snapshots at each night (Engine v2), which would replace most of the replay.

@@ -84,7 +84,9 @@ internal fun Journey.roomPuzzle(kind: RoomKind, s: Scene, solved: () -> List<JSt
         )
         RoomKind.STOREROOM -> Room5(rooms.storeroom(), ChallengeFactory.sort(lv(Skill.SORTING), seed), rooms.storeroomOops(), rooms.storeroomYay(), Obstacle.RIDDLE)
         RoomKind.POND -> Room5(rooms.pond(), ChallengeFactory.skipCount(lv(Skill.SKIP_COUNTING), seed), rooms.pondOops(), rooms.pondYay(), Obstacle.CROSS)
-        else -> Room5(rooms.mosaic(), ChallengeFactory.puzzle(lv(Skill.PUZZLES), seed), rooms.mosaicOops(), rooms.mosaicYay(), Obstacle.RIDDLE)
+        RoomKind.MOSAIC_HALL -> Room5(rooms.mosaic(), ChallengeFactory.puzzle(lv(Skill.PUZZLES), seed), rooms.mosaicOops(), rooms.mosaicYay(), Obstacle.RIDDLE)
+        // Every room a dungeon deals is named above, so a new kind fails to compile until it has a puzzle.
+        RoomKind.WORKSHOP -> error("the potion workshop is not dealt as a dungeon room yet")
     }
     return listOf(tell(s, intro), askOnce(s, c, oops, yay, obstacle, onWin = { solved() }, onFail = { listOf(tell(s, say.failedFor(obstacle))) + failed() }))
 }
@@ -143,7 +145,8 @@ internal fun Journey.lairArrival(l: Location): List<JStep> {
             peace(l, 0)
         } else {
             gain(Attribute.COURAGE, 10)
-            battle(boss, s.place, onWin = { ending(l, fought = true) })
+            // A boss won over in the fight (a Friendship Cookie for the Dragon) ends the story as a friend, not as a beaten rival.
+            battle(boss, s.place, onWin = { ending(l, fought = true) }, onBefriend = { ending(l, fought = false) })
         }
     }
     return steps
@@ -171,13 +174,18 @@ private fun Journey.peace(l: Location, i: Int, friend: Boolean = false): List<JS
 }
 
 /** The puzzle a boss sets on the peaceful way, in the boss's own voice. */
-internal fun Journey.peaceChallenge(step: PeaceStep, boss: Monster): Challenge = when (step.kind) {
-    "letters" -> ChallengeFactory.letter(level(Skill.LETTERS), nextSeed(), step.intro)
-    "pattern" -> ChallengeFactory.pattern(level(Skill.PATTERNS), nextSeed(), step.intro)
-    "colors" -> ChallengeFactory.color(level(Skill.COLORS), nextSeed(), step.intro, "gem", speaker = boss.who)
-    "numbers" -> ChallengeFactory.numeral(level(Skill.NUMBERS), nextSeed(), step.intro)
-    else -> ChallengeFactory.count(level(Skill.COUNTING), nextSeed(), Thing.GEM, step.intro + " How many gems?")
+internal fun Journey.peaceChallenge(step: PeaceStep, boss: Monster): Challenge = when (step.skill) {
+    Skill.LETTERS -> ChallengeFactory.letter(level(Skill.LETTERS), nextSeed(), step.intro)
+    Skill.PATTERNS -> ChallengeFactory.pattern(level(Skill.PATTERNS), nextSeed(), step.intro)
+    Skill.COLORS -> ChallengeFactory.color(level(Skill.COLORS), nextSeed(), step.intro, "gem", speaker = boss.who)
+    Skill.NUMBERS -> ChallengeFactory.numeral(level(Skill.NUMBERS), nextSeed(), step.intro)
+    Skill.COUNTING -> ChallengeFactory.count(level(Skill.COUNTING), nextSeed(), Thing.GEM, step.intro + " How many gems?")
+    // A story that asks for another kind of puzzle on the peaceful way fails here, not by quietly becoming counting.
+    else -> error("${step.skill} is not a puzzle a boss can set on the peaceful way; use one of $PEACE_SKILLS")
 }
+
+/** The skills a boss can set on the peaceful way. `ContentRegistryTest` checks every story uses only these. */
+val PEACE_SKILLS = setOf(Skill.LETTERS, Skill.PATTERNS, Skill.COLORS, Skill.NUMBERS, Skill.COUNTING)
 
 /** The story ends: a page of the Storybook comes home, and what the child chose is remembered. */
 private fun Journey.ending(l: Location, fought: Boolean, friend: Boolean = false): List<JStep> {

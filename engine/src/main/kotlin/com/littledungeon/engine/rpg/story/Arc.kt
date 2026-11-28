@@ -1,5 +1,7 @@
 package com.littledungeon.engine.rpg.story
 
+import com.littledungeon.engine.rpg.learn.Skill
+
 /** One way a story can turn out to be about: its own meeting with the boss and its own endings. */
 data class Variant(
     val id: String,
@@ -12,10 +14,10 @@ data class Variant(
 )
 
 /**
- * One step on the peaceful way: a puzzle the boss sets, and what is said before and after. When [skippedBy] is a flag the hero has
+ * One step on the peaceful way: a puzzle the boss sets (one of [PEACE_SKILLS]), and what is said before and after. When [skippedBy] is a flag the hero has
  * (something learned along the road), the boss says [skipNote] and goes straight to the next step: the hero already understands.
  */
-data class PeaceStep(val kind: String, val intro: String, val yay: String, val skippedBy: String? = null, val skipNote: String? = null)
+data class PeaceStep(val skill: Skill, val intro: String, val yay: String, val skippedBy: String? = null, val skipNote: String? = null)
 
 /**
  * Something the story shows when the hero first reaches a place: a clue, a sign, a letter. It can

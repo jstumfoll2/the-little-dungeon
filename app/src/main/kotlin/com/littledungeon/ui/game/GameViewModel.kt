@@ -63,7 +63,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         letGo()
         val seed = System.nanoTime()
         val a = Journey(seed, state.hero, state.skills, state.world)
-        save.begin(seed, state)
+        save.begin(seed, state, a.arc.id, a.variant.id)
         recordsLogged = 0
         canContinue = false
         // So a feedback note can say exactly which adventure this was.
@@ -77,7 +77,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     /** Carries on the adventure that was put down, from the beat it was left at. */
     fun resume() {
         val saved = save.saved() ?: return start()
-        val a = Journey.replay(saved.seed, saved.start.hero, saved.start.skills, saved.start.world, saved.commands)
+        val a = rebuild(saved)
         // Everything answered so far was added to the challenge log when it happened.
         recordsLogged = a.records.size
         // The adventure was begun as this hero, whoever the camp screen last showed.
@@ -119,11 +119,29 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private fun letGo() {
         val saved = save.saved()
         if (saved != null) {
-            val a = Journey.replay(saved.seed, saved.start.hero, saved.start.skills, saved.start.world, saved.commands)
+            val a = rebuild(saved)
             state = state.copy(skills = a.skills)
             save.store(state)
         }
         save.end()
+    }
+
+    /**
+     * The adventure that was put down, rebuilt from its taps. A newer build of the game (a new story, reworded lines) may
+     * step over a little of it or stop part way; then the save is rewritten to match, so the next tap follows on from it.
+     */
+    private fun rebuild(saved: Save.Saved): Journey {
+        val a = Journey.replay(
+            saved.seed, saved.start.hero, saved.start.skills, saved.start.world, saved.commands,
+            storyId = saved.storyId, variantId = saved.variantId,
+            // A save from before the story was kept drew it the old way.
+            legacyStoryDraw = saved.storyId == null,
+        )
+        if (a.commands != saved.commands) {
+            FeedbackLog.note("save", "replayed ${a.commands.size} of ${saved.commands.size} taps (all: ${a.replayedAll}) after an update")
+            save.rewrite(a.commands)
+        }
+        return a
     }
 
     private fun show(b: Beat) {

@@ -32,8 +32,12 @@ class Save(context: Context) {
 
     data class State(val hero: Hero, val skills: SkillBook, val world: WorldMemory)
 
-    /** An adventure that was put down: its seed, the state it started from, and what the child did in it. */
-    class Saved(val seed: Long, val start: State, val commands: List<Command>)
+    /**
+     * An adventure that was put down: its seed, the state it started from, what the child did in it, and the story it is
+     * telling ([storyId], [variantId]), so a newer build of the game carries on the same story. Saves from before these
+     * were kept have them null.
+     */
+    class Saved(val seed: Long, val start: State, val commands: List<Command>, val storyId: String? = null, val variantId: String? = null)
 
     fun load(): State = runCatching { stateFrom(JSONObject(file.readText())) }.getOrDefault(State(Hero(), SkillBook(), WorldMemory()))
 
@@ -42,9 +46,16 @@ class Save(context: Context) {
     // ------------------------------------------------------------- the adventure in progress
 
     /** Starts keeping an adventure: its seed and where the hero stands as it begins. Any earlier one is gone. */
-    fun begin(seed: Long, start: State) {
+    fun begin(seed: Long, start: State, storyId: String, variantId: String) {
         end()
-        write(journeyFile, stateJson(start).put("seed", seed))
+        write(journeyFile, stateJson(start).put("seed", seed).put("story", storyId).put("variant", variantId))
+    }
+
+    /** Replaces the taps kept with these: after a newer build of the game replayed the adventure and let some of them go. */
+    fun rewrite(commands: List<Command>) {
+        val tmp = File(commandFile.path + ".tmp")
+        tmp.writeText(CommandCodec.encodeAll(commands))
+        tmp.renameTo(commandFile)
     }
 
     /** Keeps one tap. A line cut short by the phone dying is ignored when the adventure is read back. */
@@ -63,7 +74,10 @@ class Save(context: Context) {
             // running on from the broken one (which would make every tap after it unreadable).
             val whole = CommandCodec.encodeAll(commands)
             if (whole != text) commandFile.writeText(whole)
-            Saved(json.getLong("seed"), stateFrom(json), commands)
+            Saved(
+                json.getLong("seed"), stateFrom(json), commands,
+                json.optString("story").ifEmpty { null }, json.optString("variant").ifEmpty { null },
+            )
         }.getOrNull()
     }
 

@@ -1,5 +1,7 @@
 package com.littledungeon.engine.rpg.story
 
+import com.littledungeon.engine.rpg.learn.Skill
+
 /**
  * The stories of Book One. Arc one is always the first the player sees; the others come from chapter two on, so every
  * adventure after the first can be a different story. The rest of Book One (Ruby, the lost baby dragon, the Ink Shadow)
@@ -33,12 +35,12 @@ object CoreArcs {
         peaceLabel = "Listen to the Baron",
         peaceSteps = listOf(
             PeaceStep(
-                "letters", "<baron>If you want to hear my story, you must write it down. Find me the right letter.", "<baron>Yes, that is the letter! Nobody has written my words down in years.",
+                Skill.LETTERS, "<baron>If you want to hear my story, you must write it down. Find me the right letter.", "<baron>Yes, that is the letter! Nobody has written my words down in years.",
                 skippedBy = "knows_baron_lonely",
                 skipNote = "<baron>You already know why I stopped writing. Nobody has ever understood me so quickly. We can skip the first page.",
             ),
-            PeaceStep("pattern", "<baron>Every story has a pattern, like a song. Which one comes next?", "<baron>Round and round, just like my days. You understand."),
-            PeaceStep("colors", "<baron>And a story needs color. I only ever had gray ink. Find me the right color.", "<baron>Oh, so bright! I had forgotten what color looks like."),
+            PeaceStep(Skill.PATTERNS, "<baron>Every story has a pattern, like a song. Which one comes next?", "<baron>Round and round, just like my days. You understand."),
+            PeaceStep(Skill.COLORS, "<baron>And a story needs color. I only ever had gray ink. Find me the right color.", "<baron>Oh, so bright! I had forgotten what color looks like."),
         ),
         returnSetup = listOf(
             "Another page of the Great Storybook has gone missing! The ink is spreading again.",
@@ -46,9 +48,9 @@ object CoreArcs {
         ),
         friendMeeting = "The manor door is open, and the Baron waits inside with his hat in his hands. <baron>You came back. My ink got away from me again, and the pages ran off in every direction. I am so sorry. Will you help me write them home? <pet>He is asking us for help, not for a fight!",
         friendSteps = listOf(
-            PeaceStep("letters", "<baron>Help me write the page home. Find the letter that goes first.", "<baron>Yes! That is the letter. The page is nearly home."),
-            PeaceStep("pattern", "<baron>Pages follow patterns, just like days. Which one comes next?", "<baron>Round and round. Thank you, my friend."),
-            PeaceStep("colors", "<baron>And now some color, to cheer the page up. Find the right color.", "<baron>Oh, so bright! The page is whole again."),
+            PeaceStep(Skill.LETTERS, "<baron>Help me write the page home. Find the letter that goes first.", "<baron>Yes! That is the letter. The page is nearly home."),
+            PeaceStep(Skill.PATTERNS, "<baron>Pages follow patterns, just like days. Which one comes next?", "<baron>Round and round. Thank you, my friend."),
+            PeaceStep(Skill.COLORS, "<baron>And now some color, to cheer the page up. Find the right color.", "<baron>Oh, so bright! The page is whole again."),
         ),
         friendEnd = "Every page flutters home, and the Baron writes you into the very first line of the book, in gold. <baron>Whatever else happens, I will always be your friend. <pet>He is smiling again!",
         rivalMeeting = "The Baron slams the door of his study and glares. <baron>You again! The one who beat me. This time my ink is on my side, and I will not be so easily beaten.",
@@ -125,18 +127,18 @@ object CoreArcs {
         peaceLabel = "Talk to the dragon",
         peaceSteps = listOf(
             PeaceStep(
-                "count", "<dragon>If you want to talk, help me count my treasure first. I like to know how many gems I have.", "<dragon>That is right. You count well, little one.",
+                Skill.COUNTING, "<dragon>If you want to talk, help me count my treasure first. I like to know how many gems I have.", "<dragon>That is right. You count well, little one.",
                 skippedBy = "knows_dragon_kind",
                 skipNote = "<dragon>You already know I am not a bad dragon? Nobody ever knew that before. Then we do not need to count. Come in.",
             ),
-            PeaceStep("colors", "<dragon>Every treasure has an owner. Help me find the right color, so it goes back home.", "<dragon>Yes, that one! It belongs to the bakery."),
-            PeaceStep("numbers", "<dragon>The last treasure has a number painted on it. Tell me which number it is, and I will fly it home myself.", "<dragon>Oh! I have never given anything back before. It feels warm, right here."),
+            PeaceStep(Skill.COLORS, "<dragon>Every treasure has an owner. Help me find the right color, so it goes back home.", "<dragon>Yes, that one! It belongs to the bakery."),
+            PeaceStep(Skill.NUMBERS, "<dragon>The last treasure has a number painted on it. Tell me which number it is, and I will fly it home myself.", "<dragon>Oh! I have never given anything back before. It feels warm, right here."),
         ),
         friendMeeting = "The cloud has gone already, and the dragon is waiting at the mouth of the cave, holding something very carefully in its claws. <dragon>My friend! I found more shiny things on the mountain, and I want to give them back the right way, this time. Will you help me? <pet>The dragon is asking for help, not for a fight!",
         friendSteps = listOf(
-            PeaceStep("count", "<dragon>First, let us count the gems, so none get lost on the way.", "<dragon>Good counting! Nothing will be lost."),
-            PeaceStep("colors", "<dragon>Now find the right color, so I know whose door to knock on.", "<dragon>That door! I will knock very gently."),
-            PeaceStep("numbers", "<dragon>And this one has a number on it. Which number is it?", "<dragon>Then that is the last one. Thank you, my friend."),
+            PeaceStep(Skill.COUNTING, "<dragon>First, let us count the gems, so none get lost on the way.", "<dragon>Good counting! Nothing will be lost."),
+            PeaceStep(Skill.COLORS, "<dragon>Now find the right color, so I know whose door to knock on.", "<dragon>That door! I will knock very gently."),
+            PeaceStep(Skill.NUMBERS, "<dragon>And this one has a number on it. Which number is it?", "<dragon>Then that is the last one. Thank you, my friend."),
         ),
         friendEnd = "The dragon flies over the whole kingdom with you on its back, and everyone waves as the treasures float down to their owners. <dragon>A friend is the shiniest thing I ever found. <pet>I am flying! I am really flying!",
         rivalMeeting = "The cloud rolls away, and the dragon is already standing in the mouth of the cave, puffing smoke. <dragon>You again. The one who beat me. This time I am ready for you.",
@@ -212,18 +214,18 @@ object CoreArcs {
         peaceLabel = "Listen to the bats",
         peaceSteps = listOf(
             PeaceStep(
-                "colors", "<critter>If you want to help us, find the right color. We sort our lanterns by color.", "<critter>Yes! That one is the prettiest.",
+                Skill.COLORS, "<critter>If you want to help us, find the right color. We sort our lanterns by color.", "<critter>Yes! That one is the prettiest.",
                 skippedBy = "knows_bats_scared",
                 skipNote = "<critter>You already know that we are scared of the dark? Then you understand us. No sorting needed.",
             ),
-            PeaceStep("count", "<critter>Every bat gets one glow gem for its own little lantern. Count the gems with me.", "<critter>That is right. Not one bat will be left in the dark."),
-            PeaceStep("pattern", "<critter>And a festival needs lanterns hung in a pattern. Which one comes next?", "<critter>Oh, how lovely. Just like the stars."),
+            PeaceStep(Skill.COUNTING, "<critter>Every bat gets one glow gem for its own little lantern. Count the gems with me.", "<critter>That is right. Not one bat will be left in the dark."),
+            PeaceStep(Skill.PATTERNS, "<critter>And a festival needs lanterns hung in a pattern. Which one comes next?", "<critter>Oh, how lovely. Just like the stars."),
         ),
         friendMeeting = "The belfry is already glowing, and the Bat King hangs from the bell rope, waving a tiny lantern. <critter>Our friend is back! Some of my littlest bats are still scared of the dark. Will you help me make them brave, before the festival? <pet>He is asking for help!",
         friendSteps = listOf(
-            PeaceStep("count", "<critter>Count the glow gems with me, so no little bat is forgotten.", "<critter>Every bat is here. Thank you."),
-            PeaceStep("colors", "<critter>Now pick the right color, for the bravest little lantern of all.", "<critter>That is the one. Look how it glows!"),
-            PeaceStep("pattern", "<critter>And last, the pattern for our flying dance. Which one comes next?", "<critter>Wing, wing, twirl! We are ready."),
+            PeaceStep(Skill.COUNTING, "<critter>Count the glow gems with me, so no little bat is forgotten.", "<critter>Every bat is here. Thank you."),
+            PeaceStep(Skill.COLORS, "<critter>Now pick the right color, for the bravest little lantern of all.", "<critter>That is the one. Look how it glows!"),
+            PeaceStep(Skill.PATTERNS, "<critter>And last, the pattern for our flying dance. Which one comes next?", "<critter>Wing, wing, twirl! We are ready."),
         ),
         friendEnd = "The bats fly down to Lantern Hollow in a long, glowing line, and they help Lumi light every lantern in town, all thousand of them. <critter>We are not scared anymore. Not one bit. <pet>It is the brightest festival ever!",
         rivalMeeting = "The Bat King flaps up into the rafters and hisses. <critter>You again! The one who chased us out last time. These lanterns are ours now, and you will not take them.",
@@ -305,18 +307,18 @@ object CoreArcs {
         peaceLabel = "Talk to the Beaver Queen",
         peaceSteps = listOf(
             PeaceStep(
-                "count", "<granny>If you want to talk, help me count the shiny river gems I keep in my dam.", "<granny>That is right. Every one is still there.",
+                Skill.COUNTING, "<granny>If you want to talk, help me count the shiny river gems I keep in my dam.", "<granny>That is right. Every one is still there.",
                 skippedBy = "knows_kit_safe",
                 skipNote = "<granny>You have news of my littlest kit? Kit is safe, with Finn? Oh, thank goodness. Then you are a friend of the family, and we do not need to count.",
             ),
-            PeaceStep("pattern", "<granny>A good dam needs its sticks laid in a pattern, or it falls down. Which one comes next?", "<granny>Clever! You would make a fine beaver."),
-            PeaceStep("letters", "<granny>I am carving a sign for my lodge door. Help me find the right letter.", "<granny>There. Now everybody will know who lives here."),
+            PeaceStep(Skill.PATTERNS, "<granny>A good dam needs its sticks laid in a pattern, or it falls down. Which one comes next?", "<granny>Clever! You would make a fine beaver."),
+            PeaceStep(Skill.LETTERS, "<granny>I am carving a sign for my lodge door. Help me find the right letter.", "<granny>There. Now everybody will know who lives here."),
         ),
         friendMeeting = "The Beaver Queen is sitting on top of the dam with a little wooden door in her paws. <granny>My friend! I want to make a door in my dam, so the river can always sing and my little ones can always swim. Will you help me build it? <pet>She is asking for help, not for a fight!",
         friendSteps = listOf(
-            PeaceStep("count", "<granny>First, let us count the gems to put around the door.", "<granny>Just enough! It will sparkle."),
-            PeaceStep("pattern", "<granny>Now lay the sticks in a pattern, so the door is strong. Which one comes next?", "<granny>Strong as a rock."),
-            PeaceStep("colors", "<granny>And last, pick the right color for the door. My kits love bright colors.", "<granny>Lovely. The kits will love it."),
+            PeaceStep(Skill.COUNTING, "<granny>First, let us count the gems to put around the door.", "<granny>Just enough! It will sparkle."),
+            PeaceStep(Skill.PATTERNS, "<granny>Now lay the sticks in a pattern, so the door is strong. Which one comes next?", "<granny>Strong as a rock."),
+            PeaceStep(Skill.COLORS, "<granny>And last, pick the right color for the door. My kits love bright colors.", "<granny>Lovely. The kits will love it."),
         ),
         friendEnd = "You open the little door together, and the river rushes out, laughing and singing all the way down to the lake. At Fishers' Dock, the boats float up out of the mud. <granny>Now the river can sing, and my kits can swim. <pet>Listen! The river is singing again!",
         rivalMeeting = "The Beaver Queen slaps her big flat tail on the water. Splash! <granny>You again! The one who knocked a hole in my dam. I have built it twice as tall this time.",

@@ -16,7 +16,16 @@ object ArcPicker {
      * The first adventure is always the first story. After that: a story not played last time, not
      * yet unlocked ones left out, and the ones played least come first, with a little shuffle.
      */
-    fun pick(world: WorldMemory, random: Random, arcs: List<Arc> = Content.arcs): Arc {
+    fun pick(world: WorldMemory, random: Random, arcs: List<Arc> = Content.arcs): Arc =
+        // One draw from the journey's dice, whatever the number of stories, so adding a story never changes anything else
+        // a seed decides (a saved adventure replayed by a newer build rolls the same dice after this).
+        pickLegacy(world, Random(random.nextLong()), arcs)
+
+    /**
+     * The pick as adventures saved before the story was kept in the save made it: one draw per story, straight from the journey's dice.
+     * Kept only so those saves replay as they were played.
+     */
+    fun pickLegacy(world: WorldMemory, random: Random, arcs: List<Arc> = Content.arcs): Arc {
         if (world.adventures == 0) return arcs.first()
         val chapter = chapter(world)
         val open = arcs.filter { it.minChapter <= chapter }.ifEmpty { arcs }

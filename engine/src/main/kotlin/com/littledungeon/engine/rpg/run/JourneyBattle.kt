@@ -16,6 +16,8 @@ import com.littledungeon.engine.rpg.world.LocationKind
  * few hits, a boss takes many, and the hero's health, gear and items decide how it goes.
  */
 internal class Fight(val monster: Monster, val maxHp: Int, val attack: Int) {
+    /** Where a fight won by making friends goes, when that is not the same as winning it (a boss at its lair). */
+    var onBefriend: (() -> List<JStep>)? = null
     var hp: Int = maxHp
     var round = 0
     var stunned = 0
@@ -29,11 +31,18 @@ private fun Journey.fightScene(place: Place, f: Fight): Scene =
         battle = BattleView(FoeView(f.monster.id, f.monster.name, f.monster.art, f.hp.coerceAtLeast(0), f.maxHp, f.monster.tier == Tier.BOSS, f.monster.who), hp.coerceAtLeast(0), hero.maxHp, f.round),
     )
 
-/** Stronger heroes meet stronger monsters; a hero who keeps fainting meets gentler ones. */
+/** The hero level after which monsters stop getting tougher. */
+internal const val MONSTER_GROWTH_LEVEL = 8
+
+internal fun Journey.testScaled(m: Monster): Int = scaled(m).maxHp
+
+/** Stronger heroes meet stronger monsters (up to [MONSTER_GROWTH_LEVEL]); a hero who keeps fainting meets gentler ones. */
 private fun Journey.scaled(m: Monster): Fight {
-    val grow = 100 + 12 * (hero.level - 1) - 15 * faints.coerceAtMost(4)
+    // Monsters grow with the hero only up to MONSTER_GROWTH_LEVEL: past it a hero's levels make fights easier, not longer.
+    val level = hero.level.coerceAtMost(MONSTER_GROWTH_LEVEL)
+    val grow = 100 + 12 * (level - 1) - 15 * faints.coerceAtMost(4)
     val maxHp = (m.hp * grow / 100).coerceAtLeast(m.hp / 2).coerceAtLeast(6)
-    val attack = (m.attack + (hero.level - 1) / 3 - faints.coerceAtMost(4)).coerceAtLeast(1)
+    val attack = (m.attack + (level - 1) / 3 - faints.coerceAtMost(4)).coerceAtLeast(1)
     return Fight(m, maxHp, attack)
 }
 
@@ -55,8 +64,11 @@ internal fun Journey.encounter(m: Monster, s: Scene, retreat: () -> List<JStep>,
  * (the camp or a town they have been to) with a quarter of their coins lost; the smoke pearl lets
  * them slip away to [onEscape].
  */
-internal fun Journey.battle(m: Monster, place: Place, onWin: () -> List<JStep>, onEscape: () -> List<JStep> = { emptyList() }): List<JStep> {
+internal fun Journey.battle(
+    m: Monster, place: Place, onWin: () -> List<JStep>, onEscape: () -> List<JStep> = { emptyList() }, onBefriend: (() -> List<JStep>)? = null,
+): List<JStep> {
     val f = scaled(m)
+    f.onBefriend = onBefriend
     val intro = tell(fightScene(place, f), m.taunt)
     return listOf(intro) + turn(f, place, onWin, onEscape)
 }
@@ -217,7 +229,7 @@ private fun Journey.victory(f: Fight, place: Place, onWin: () -> List<JStep>, be
     steps += coins(s, base)
     // Loot: what it drops, and for a guardian the key it was guarding.
     if (!befriended) m.drops.forEach { d -> if (random.nextInt(100) < d.percent) steps += item(s, d.itemId) }
-    return steps + onWin()
+    return steps + if (befriended) (f.onBefriend ?: onWin)() else onWin()
 }
 
 /** Knocked out: carried to the nearest safe place, a quarter of the coins lost. */

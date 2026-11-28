@@ -255,3 +255,26 @@ fun Beat.effortSeconds(): Double {
     }
     return doing + words / WORDS_PER_SECOND
 }
+
+/**
+ * What this beat is, without its words: the kind of beat, where it is, and what can be picked. Two builds of the game that
+ * show the child the same moment give it the same signature, even if a line was reworded, so a saved adventure can tell
+ * whether a newer build still agrees with what was seen (see [Command.beat]). Never holds '@' or '|'.
+ */
+fun Beat.signature(): String {
+    val what = when (this) {
+        is Beat.Tell, is Beat.Found, is Beat.Night, is Beat.Finale -> ""
+        is Beat.Ask -> "${challenge.skill}.${challenge.kind}"
+        is Beat.Roll -> ""
+        is Beat.Choose -> options.joinToString(",") { it.icon }
+        is Beat.Travel -> here + ":" + routes.joinToString(",") { it.to }
+        is Beat.Shop -> shopName
+    }
+    return "${this::class.simpleName}:${scene.place.id}:$what".replace('@', '_').replace('|', '_')
+}
+
+/** A beat the child only listens to and taps on: one a newer build may add or leave out without changing the story. */
+internal val Beat.isPassive: Boolean get() = this is Beat.Tell || this is Beat.Found || this is Beat.Night
+
+internal fun isPassiveSignature(signature: String): Boolean =
+    signature.startsWith("Tell:") || signature.startsWith("Found:") || signature.startsWith("Night:")

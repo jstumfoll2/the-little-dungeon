@@ -49,16 +49,24 @@ class Journey(
     startSkills: SkillBook,
     startWorld: WorldMemory,
     internal val clock: Clock = Clock.System,
-    /** Plays this story instead of the one [ArcPicker] would choose (for tests and tools). The pick is still made, so the seed's dice roll the same. */
+    /**
+     * Plays this story instead of the one [ArcPicker] would choose (for tests, tools, and a saved adventure resumed by a newer
+     * build, which keeps the story it began). The pick is still made, so the seed's dice roll the same.
+     */
     storyId: String? = null,
+    /** Tells the story this way instead of the one the seed would draw (a saved adventure keeps its telling); the draw is still made. */
+    variantId: String? = null,
+    /** The story is drawn the way adventures saved before the story was kept in the save drew it (see [ArcPicker.pickLegacy]). */
+    legacyStoryDraw: Boolean = false,
 ) {
     internal val random = Random(seed)
     internal val say = JourneyLines(Random(random.nextLong()))
     internal val rooms = RoomLines(Random(random.nextLong()))
 
     val kingdom: Kingdom = Content.kingdom
-    val arc: Arc = ArcPicker.pick(startWorld, random).let { picked -> storyId?.let { Content.arc(it) } ?: picked }
-    val variant: Variant = arc.variants.random(random)
+    val arc: Arc = (if (legacyStoryDraw) ArcPicker.pickLegacy(startWorld, random) else ArcPicker.pick(startWorld, random))
+        .let { picked -> storyId?.let { Content.arc(it) } ?: picked }
+    val variant: Variant = arc.variants.random(random).let { drawn -> arc.variants.firstOrNull { it.id == variantId } ?: drawn }
 
     var hero: Hero = startHero
         internal set
@@ -151,12 +159,19 @@ class Journey(
     var day = 1
         internal set
 
-    fun reply(reply: Reply) = play(Command(reply, clock.nowMillis()))
+    fun reply(reply: Reply) {
+        play(Command(reply, clock.nowMillis(), beat.signature()))
+    }
 
-    /** Runs one thing the child did. Every journey, live or replayed, goes through here. */
-    fun play(command: Command) {
-        if (finished) return
-        log += command
+    /**
+     * Runs one thing the child did. Every journey, live or replayed, goes through here. A command that was made for a
+     * different beat (its [Command.beat] is not this beat's signature) is not run, and this returns false.
+     */
+    fun play(command: Command): Boolean {
+        if (finished) return false
+        val signature = beat.signature()
+        if (command.beat != null && command.beat != signature) return false
+        log += if (command.beat == null) command.copy(beat = signature) else command
         now = command.at
         val step = queue.removeFirst()
         dayEffort += step.beat.effortSeconds()
@@ -164,24 +179,33 @@ class Journey(
         for (s in follow.asReversed()) queue.addFirst(s)
         if (queue.isEmpty()) queue += nextAction()
         beat = queue.first().beat
+        return true
     }
 
+    /**
+     * False when this journey was rebuilt from a save by a build that no longer agreed with all of it: the taps after the
+     * point where they part were let go (see [replay]). The app then rewrites the save from [commands].
+     */
+    var replayedAll: Boolean = true
+        internal set
+
     // ------------------------------------------------------------- what the hero can do any time
+    // Internal: anything the child does must be a [Command], or a saved adventure would not replay to the same place.
 
     /** Puts on gear from the bag; health never goes above the new most. */
-    fun equip(itemId: String) {
+    internal fun equip(itemId: String) {
         val item = Content.item(itemId) ?: return
         hero = hero.wear(item)
         hp = hp.coerceAtMost(hero.maxHp)
     }
 
-    fun unequip(slot: Slot) {
+    internal fun unequip(slot: Slot) {
         hero = hero.unwear(slot)
         hp = hp.coerceAtMost(hero.maxHp)
     }
 
     /** Uses a healing item out of a fight; false if it can't be used now. */
-    fun eat(itemId: String): Boolean {
+    internal fun eat(itemId: String): Boolean {
         val item = Content.item(itemId) ?: return false
         if (item.use != com.littledungeon.engine.rpg.items.BattleUse.HEAL || !hero.has(itemId) || hp >= hero.maxHp) return false
         hero = hero.take(itemId)
@@ -342,11 +366,44 @@ class Journey(
          * The journey that [commands] lead to, from the same start: the same beat, hero, skills and world as when they were
          * first played. What the child does next is stamped by [clock].
          */
-        fun replay(seed: Long, hero: Hero, skills: SkillBook, world: WorldMemory, commands: List<Command>, clock: Clock = Clock.System): Journey {
-            val j = Journey(seed, hero, skills, world, clock)
-            commands.forEach { j.play(it) }
+        fun replay(
+            seed: Long, hero: Hero, skills: SkillBook, world: WorldMemory, commands: List<Command>, clock: Clock = Clock.System,
+            storyId: String? = null, variantId: String? = null, legacyStoryDraw: Boolean = false,
+        ): Journey {
+            val j = Journey(seed, hero, skills, world, clock, storyId, variantId, legacyStoryDraw)
+            // A newer build of the game may tell the same adventure a little differently: a new line or scene, a line taken
+            // out, a night that falls a tap sooner or later. Those are stepped over so the child carries on as close as
+            // possible to where they were. Anything else that changed ends the replay there, and the child goes on from
+            // that point instead of answering a question they were never asked.
+            var i = 0
+            var stepped = 0
+            while (i < commands.size && !j.finished) {
+                val c = commands[i]
+                when {
+                    j.play(c) -> {
+                        i++
+                        stepped = 0
+                    }
+                    stepped >= MAX_STEP_OVER -> break
+                    // Something new to listen to that the saved adventure never had: hear it and go on.
+                    j.beat.isPassive -> {
+                        j.play(Command(Reply.Next, c.at))
+                        stepped++
+                    }
+                    // Something the saved adventure listened to that this build no longer says.
+                    c.reply == Reply.Next && c.beat != null && isPassiveSignature(c.beat) -> {
+                        i++
+                        stepped++
+                    }
+                    else -> break
+                }
+            }
+            j.replayedAll = i == commands.size
             return j
         }
+
+        /** How many beats in a row a replay may step over before it decides the adventure changed too much to follow. */
+        private const val MAX_STEP_OVER = 12
     }
 }
 
