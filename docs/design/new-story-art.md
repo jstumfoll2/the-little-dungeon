@@ -15,7 +15,7 @@ Everything is built by `art/build.py` like the rest of the art.
 | `npc_nurse_maud` | Ruby's nurse, castle kitchen | none |
 | `npc_guard_tam` | castle guard | none |
 | `npc_sir_dash` | the knight who says the dragon took Ruby | none |
-| `npc_herald_pim` | Great Race herald | arm (trumpet) |
+| `npc_herald_pim` | Great Race herald | none (the trumpet stays at the lips) |
 | `npc_knitter_nan` | Winter Market knitter | arm (needles and scarf) |
 | `npc_tinker_dob`, `npc_lady_plume` | Pennywhistle suspects (red scarf, feather) | none |
 | `npc_grubnik` (alias `monster_grubnik`) | the Goblin King | arm (signpost sceptre) |

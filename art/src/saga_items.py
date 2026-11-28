@@ -22,13 +22,13 @@ def woolly_hat():
     """A knitted winter hat with a folded brim and a pompom, for the Winter Market. The ribs are clipped inside the hat
     so none pokes out, and the pompom sits low enough to stay inside the frame once worn."""
     c = "#3fae9a"
-    dome = "M92 88 C88 40 240 40 236 88 C214 78 188 74 164 74 C140 74 114 78 92 88 Z"
-    ribs = "".join(f'<path d="M{104 + k * 15} 86 V40" stroke="{dark(c, 0.3)}" stroke-width="3" opacity="0.6"/>' for k in range(9))
+    dome = "M90 90 C82 20 246 20 238 90 C214 80 188 76 164 76 C140 76 114 80 90 90 Z"
+    ribs = "".join(f'<path d="M{104 + k * 15} 88 V24" stroke="{dark(c, 0.3)}" stroke-width="3" opacity="0.6"/>' for k in range(9))
     return G("g", c) + f'<clipPath id="hatclip"><path d="{dome}"/></clipPath>', (
         f'<path d="{dome}" fill="url(#g)"/><g clip-path="url(#hatclip)">{ribs}</g><path d="{dome}" fill="none" {S()}/>'
         f'<path d="M92 86 C110 76 218 76 236 86 L236 100 C214 90 114 90 92 100 Z" fill="#e8f6f2" {S(INK, 3.5)}/>'
-        f'<circle cx="164" cy="46" r="15" fill="#fff" {S()}/><circle cx="159" cy="41" r="5" fill="#fff" opacity="0.9"/>'
-    ), (88, 28, 152, 76)
+        f'<circle cx="164" cy="40" r="13" fill="#fff" {S()}/><circle cx="160" cy="36" r="4" fill="#fff" opacity="0.9"/>'
+    ), (86, 12, 156, 92)
 
 
 def paper_crown():
@@ -44,13 +44,13 @@ def snow_coat():
     """A puffy red winter vest with white fur trim and toggles: sleeveless, so the hero's own sleeves show, and as
     narrow as the hero's body so the back hand stays in view."""
     c = "#d6453a"
-    puffs = "".join(f'<path d="M124 {y} C144 {y + 8} 176 {y + 8} 196 {y}" stroke="{dark(c, 0.25)}" stroke-width="3" fill="none" opacity="0.7"/>' for y in (192, 214, 236))
+    puffs = "".join(f'<path d="M142 {y} C156 {y + 8} 176 {y + 8} 196 {y}" stroke="{dark(c, 0.25)}" stroke-width="3" fill="none" opacity="0.7"/>' for y in (192, 214, 236))
     return G("g", c, "radial"), (
-        f'<path d="M122 170 C142 158 178 158 198 170 C206 196 206 226 202 250 C172 258 146 258 118 250 C114 226 114 196 122 170 Z" fill="url(#g)" {S()}/>{puffs}'
-        f'<path d="M134 164 C148 178 172 178 186 164 C184 156 136 156 134 164 Z" fill="#fbf6ee" {S(INK, 3.5)}/>'
-        f'<path d="M118 246 C146 256 174 256 202 246 L202 256 C174 266 146 266 118 256 Z" fill="#fbf6ee" {S(INK, 3.5)}/>'
-        f'<path d="M160 178 L160 248" stroke="{dark(c, 0.35)}" stroke-width="4"/>'
-        + "".join(f'<rect x="152" y="{y}" width="16" height="6" rx="3" fill="#c9a46a" {S(INK, 2)}/>' for y in (192, 212, 232))
+        f'<path d="M140 168 C154 158 178 158 198 170 C206 196 206 226 202 250 C176 258 158 258 142 250 C138 226 138 196 140 168 Z" fill="url(#g)" {S()}/>{puffs}'
+        f'<path d="M142 164 C154 178 174 178 188 164 C186 156 144 156 142 164 Z" fill="#fbf6ee" {S(INK, 3.5)}/>'
+        f'<path d="M140 246 C158 256 178 256 202 246 L202 256 C178 266 158 266 140 256 Z" fill="#fbf6ee" {S(INK, 3.5)}/>'
+        f'<path d="M166 178 L166 248" stroke="{dark(c, 0.35)}" stroke-width="4"/>'
+        + "".join(f'<rect x="158" y="{y}" width="16" height="6" rx="3" fill="#c9a46a" {S(INK, 2)}/>' for y in (192, 212, 232))
     ), (110, 152, 100, 116)
 
 

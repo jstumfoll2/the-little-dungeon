@@ -83,19 +83,27 @@ def sir_dash():
 
 
 def herald_pim():
-    """The race herald: striped tabard, bandana, and a long golden trumpet with a big bell and a hanging flag, held
-    out level in the moving arm so it never crosses the face."""
+    """The race herald: striped tabard, bandana, and a long golden trumpet with a big bell and a hanging flag, raised
+    to the lips."""
     spec = dict(skin="brown", robe="#e2753a", trim="#ffd34d", hair="#2a1c10", hairstyle="curly", hat="bandana", hatcolor="#3fae52", build="slim")
     stripes = "".join(f'<path d="M{104 + k * 10} 150 L{100 + k * 12} 240" stroke="#ffd34d" stroke-width="4" opacity="0.8"/>' for k in range(4))
-    # a side-on trumpet: a straight tube with a loop and valves, then a wide bell facing out to the right
-    horn = (f'<path d="M190 202 L196 178 L214 204 L208 222 Z" fill="#3fae52" {S(o, 2.5)}/><circle cx="203" cy="200" r="4" fill="#ffd34d"/>'
-            f'<path d="M184 174 H212" stroke="{o}" stroke-width="11" stroke-linecap="round"/><path d="M184 174 H212" stroke="#f2c230" stroke-width="6" stroke-linecap="round"/>'
-            f'<path d="M190 174 C190 160 206 160 206 174" stroke="{o}" stroke-width="9" fill="none"/><path d="M190 174 C190 160 206 160 206 174" stroke="#f2c230" stroke-width="4" fill="none"/>'
-            f'<path d="M210 168 L230 154 L230 194 L210 180 Z" fill="#ffd34d" {S(o, 3.5)}/>'
-            f'<ellipse cx="230" cy="174" rx="5" ry="20" fill="#c98a12" {S(o, 3)}/>'
-            f'<path d="M214 170 L226 162" stroke="#fff6c2" stroke-width="3" stroke-linecap="round"/>')
-    arm = sleeve("M151 163 C162 168 172 172 182 174", "#e2753a", 20) + horn + f'<circle cx="184" cy="174" r="11" fill="url(#skin)" {S(o, 3.5)}/>'
-    return _person(spec, extra=stripes, arm=arm, drop_right_hand=True)
+    # a long side-on trumpet raised to the lips: mouthpiece at the mouth (120, hy + 30), a straight tube with a loop
+    # running out to the right, a wide bell at the end, and a square banner hanging from the tube
+    my = 121
+    tube = f"M128 {my} L210 {my - 12}"
+    horn = (f'<path d="M176 {my - 6} L206 {my - 10} L208 {my + 22} L178 {my + 26} Z" fill="#3fae52" {S(o, 3)}/>'
+            + "".join(f'<path d="M{180 + k * 7} {my + 25 - k} l0 7" stroke="#ffd34d" stroke-width="3" stroke-linecap="round"/>' for k in range(4))
+            + f'<path d="M192 {my + 2} l3 6 6 1 -5 4 2 6 -6 -3 -6 3 2 -6 -5 -4 6 -1 Z" fill="#ffd34d"/>'
+            f'<path d="{tube}" stroke="{o}" stroke-width="12" stroke-linecap="round"/><path d="{tube}" stroke="#f2c230" stroke-width="7" stroke-linecap="round"/>'
+            f'<path d="M150 {my - 3} C148 {my - 22} 172 {my - 26} 174 {my - 7}" stroke="{o}" stroke-width="10" fill="none"/>'
+            f'<path d="M150 {my - 3} C148 {my - 22} 172 {my - 26} 174 {my - 7}" stroke="#f2c230" stroke-width="5" fill="none"/>'
+            f'<rect x="124" y="{my - 6}" width="8" height="12" rx="3" fill="#c98a12" {S(o, 2.5)}/>'
+            f'<path d="M206 {my - 18} L232 {my - 36} L234 {my + 10} L208 {my - 4} Z" fill="#ffd34d" {S(o, 3.5)}/>'
+            f'<ellipse cx="233" cy="{my - 13}" rx="5" ry="23" fill="#c98a12" {S(o, 3)}/>'
+            f'<path d="M212 {my - 17} L226 {my - 28}" stroke="#fff6c2" stroke-width="3" stroke-linecap="round"/>')
+    arm = sleeve(f"M151 163 C160 152 164 140 164 {my + 6}", "#e2753a", 20) + horn + f'<circle cx="164" cy="{my - 2}" r="11" fill="url(#skin)" {S(o, 3.5)}/>'
+    # the trumpet arm is part of the body, not a swinging layer, so the mouthpiece stays at the lips
+    return _person(spec, extra=stripes + arm, drop_right_hand=True)
 
 
 def knitter_nan():
@@ -110,13 +118,17 @@ def knitter_nan():
            f'<circle cx="120" cy="{hy - 72}" r="14" fill="#fff" {S(o, 3.5)}/>')
     shawl = (f'<path d="M70 150 C90 168 150 168 170 150 L178 176 C150 196 90 196 62 176 Z" fill="#e0567a" {S(o, 3.5)}/>'
              + "".join(f'<path d="M{70 + k * 13} {178 + (k % 2) * 4} l-3 12" stroke="#e0567a" stroke-width="3" stroke-linecap="round"/>' for k in range(9)))
-    knit = (f'<path d="M150 196 L162 168 M206 196 L196 166" stroke="#c9a46a" stroke-width="5" stroke-linecap="round"/>'
-            f'<circle cx="162" cy="166" r="4" fill="#e0567a" {S(o, 1.5)}/><circle cx="196" cy="164" r="4" fill="#e0567a" {S(o, 1.5)}/>'
-            f'<path d="M152 194 C168 190 190 190 204 194 L200 236 C186 242 168 242 156 236 Z" fill="#3fae9a" {S(o, 3)}/>'
-            + "".join(f'<path d="M{154 + k} {204 + k * 10} C{170} {200 + k * 10} {188} {200 + k * 10} {202 - k} {204 + k * 10}" stroke="{c}" stroke-width="5" fill="none"/>'
-                      for k, c in enumerate(["#e0567a", "#fff", "#e0567a"]))
-            + f'<path d="M178 242 C180 250 190 252 196 248" stroke="#3fae9a" stroke-width="3" fill="none"/>')
-    arm = sleeve("M151 163 C158 176 160 186 156 196", "#8a5ab8", 20) + knit + f'<circle cx="154" cy="196" r="11" fill="url(#skin)" {S(o, 3.5)}/>'
+    # the knitting: two needles crossing at the hand, and a soft striped scarf hanging from them with a wavy, fringed end
+    stripes = "".join(f'<path d="M136 {y} C150 {y + 4} 166 {y - 4} 180 {y}" stroke="{c}" stroke-width="5" fill="none"/>'
+                      for y, c in ((212, "#e0567a"), (222, "#fff"), (232, "#e0567a")))
+    knit = (f'<clipPath id="nanknit"><path d="M138 198 C150 202 166 202 178 198 C182 214 176 228 180 244 C172 250 164 242 158 248 C150 252 144 244 136 246 C140 230 134 214 138 198 Z"/></clipPath>'
+            f'<path d="M138 198 C150 202 166 202 178 198 C182 214 176 228 180 244 C172 250 164 242 158 248 C150 252 144 244 136 246 C140 230 134 214 138 198 Z" fill="#3fae9a" {S(o, 3)}/>'
+            f'<g clip-path="url(#nanknit)">{stripes}</g>'
+            + "".join(f'<path d="M{140 + k * 8} {246 + (k % 2) * 2} l-1 8" stroke="#3fae9a" stroke-width="3" stroke-linecap="round"/>' for k in range(6))
+            + f'<path d="M132 200 L182 186 M136 186 L184 202" stroke="#c9a46a" stroke-width="5" stroke-linecap="round"/>'
+            f'<circle cx="182" cy="186" r="4" fill="#e0567a" {S(o, 1.5)}/><circle cx="136" cy="186" r="4" fill="#e0567a" {S(o, 1.5)}/>'
+            f'<path d="M178 230 C190 236 192 248 200 250" stroke="#e0567a" stroke-width="3" fill="none"/>')
+    arm = sleeve("M151 163 C160 174 162 184 158 194", "#8a5ab8", 20) + knit + f'<circle cx="158" cy="194" r="11" fill="url(#skin)" {S(o, 3.5)}/>'
     return _person(spec, extra=shawl + hat, arm=arm, drop_right_hand=True)
 
 

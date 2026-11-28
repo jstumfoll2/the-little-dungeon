@@ -467,20 +467,23 @@ def snow_over(svg, seed=5, ground_y=760, tint=0.0):
 
 
 def frost(svg, over, snow=0.55):
-    """Turns a finished painting to winter. Greens and browns (grass, leaves, earth) become snow, but each colour keeps
-    its own lightness, so outlines and shading stay crisp instead of fading into fog. Then [over] goes on top.
-    [snow] is how far the colours move toward their snowy grey-blue."""
+    """Turns a finished painting to winter. Anything green (grass, leaves, hills) is painted over with snow whose
+    shade follows the colour underneath, so hills and trees keep their shape and outlines stay crisp; everything
+    else (sky, water, paths, tents, the fire) only cools a little, so water reads as ice and nothing fades into fog.
+    Then [over] goes on top. [snow] is how strongly the whole picture cools."""
     head, rest = svg.split("</defs>", 1)
     body, tail = rest[:rest.rindex("</svg>")], "</svg>"
-    k = snow
-    # each channel becomes a mix of its own value and the pixel's brightness lifted toward white-blue
     lum = (0.30, 0.55, 0.15)
-    rows = []
-    for ch, lift in ((0, 0.10), (1, 0.12), (2, 0.20)):
-        coef = [round(lum[j] * 1.05 * k + ((1 - k) if j == ch else 0), 3) for j in range(3)]
-        rows.append(f'{coef[0]} {coef[1]} {coef[2]} 0 {round(lift * k, 3)}')
-    rows.append('0 0 0 1 0')
-    filt = f'<filter id="winterwash" x="0" y="0" width="100%" height="100%"><feColorMatrix type="matrix" values="{" ".join(rows)}"/></filter>'
+    def row(scale, add):
+        return " ".join(str(round(c * scale, 3)) for c in lum) + f" 0 {add}"
+    # white-blue snow, shaded by the pixel's own brightness; opaque where the pixel is green
+    mask = " ".join([row(0.42, 0.6), row(0.42, 0.63), row(0.36, 0.72), "-1.9 3.8 -1.9 0 -0.12"])
+    k = snow * 0.3
+    cool = f"{1 - k} 0 0 0 {round(k * 0.85, 3)} 0 {1 - k} 0 0 {round(k * 0.92, 3)} 0 0 {1 - k} 0 {k} 0 0 0 1 0"
+    filt = ('<filter id="winterwash" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">'
+            f'<feColorMatrix in="SourceGraphic" type="matrix" values="{mask}" result="snow"/>'
+            '<feComposite in="snow" in2="SourceGraphic" operator="over" result="snowed"/>'
+            f'<feColorMatrix in="snowed" type="matrix" values="{cool}"/></filter>')
     return f'{head}{filt}</defs><g filter="url(#winterwash)">{body}</g>{over}{tail}'
 
 
