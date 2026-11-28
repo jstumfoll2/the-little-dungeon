@@ -132,6 +132,39 @@ def finish(d, v=0.22):
 
 
 # ------------------------------------------------------------------------------ world map
+def map_landmarks(d):
+    """Little pictures for the places the new stories add, at the map spots their locations will use:
+    castle (0.27, 0.12), goblin den (0.09, 0.31), frost hollow (0.72, 0.11)."""
+    o = INK
+    # Castle Whisperwood: pale walls, three towers with blue roofs and red flags
+    cx, by = 518, 160
+    d.add(f'<ellipse cx="{cx}" cy="{by + 6}" rx="96" ry="16" fill="#2f4a22" opacity="0.25"/>')
+    d.add(f'<rect x="{cx - 70}" y="{by - 60}" width="140" height="60" fill="#e8e0d0" stroke="{o}" stroke-width="4" stroke-opacity="0.6"/>')
+    for k in range(7):
+        d.add(f'<rect x="{cx - 70 + k * 21}" y="{by - 72}" width="12" height="14" fill="#e8e0d0" stroke="{o}" stroke-width="3" stroke-opacity="0.6"/>')
+    for tx, th in ((cx - 78, 100), (cx + 78, 100), (cx, 126)):
+        d.add(f'<rect x="{tx - 18}" y="{by - th}" width="36" height="{th}" fill="#f2ece0" stroke="{o}" stroke-width="4" stroke-opacity="0.6"/>')
+        d.add(f'<path d="M{tx - 24} {by - th} L{tx} {by - th - 40} L{tx + 24} {by - th} Z" fill="#4a7ac8" stroke="{o}" stroke-width="4" stroke-opacity="0.6" stroke-linejoin="round"/>')
+        d.add(f'<path d="M{tx} {by - th - 40} v-22" stroke="{o}" stroke-width="3"/><path d="M{tx} {by - th - 62} l22 6 l-22 6 Z" fill="#e23b3b"/>')
+        d.add(f'<rect x="{tx - 5}" y="{by - th + 22}" width="10" height="16" rx="5" fill="#4a3a30"/>')
+    d.add(f'<path d="M{cx - 16} {by} v-26 a16 16 0 0 1 32 0 v26 Z" fill="#7a4e2e" stroke="{o}" stroke-width="3" stroke-opacity="0.6"/>')
+    # Goblin Den: a grassy hill with a round dark door and a crooked signpost
+    gx, gy = 173, 360
+    d.add(f'<path d="M{gx - 90} {gy} Q{gx} {gy - 110} {gx + 90} {gy} Z" fill="#7fae52" stroke="{o}" stroke-width="4" stroke-opacity="0.5"/>')
+    d.add(f'<path d="M{gx - 22} {gy} v-22 a22 22 0 0 1 44 0 v22 Z" fill="#2a2016" stroke="{o}" stroke-width="4" stroke-opacity="0.6"/>')
+    d.add(f'<circle cx="{gx - 6}" cy="{gy - 20}" r="4" fill="#ffd34d"/><circle cx="{gx + 8}" cy="{gy - 20}" r="4" fill="#ffd34d"/>')
+    d.add(f'<path d="M{gx + 52} {gy - 4} L{gx + 46} {gy - 50}" stroke="#7a4e2a" stroke-width="6" stroke-linecap="round"/>')
+    d.add(f'<path d="M{gx + 26} {gy - 64} h40 l8 10 l-8 10 h-40 Z" fill="#e9d2a8" stroke="{o}" stroke-width="3" stroke-opacity="0.6" transform="rotate(-12 {gx + 46} {gy - 54})"/>')
+    # Frost Hollow: an icy cave under a snowy hump, with icicles
+    fx, fy = 1390, 150
+    d.add(f'<path d="M{fx - 80} {fy} Q{fx} {fy - 100} {fx + 80} {fy} Z" fill="#cfe6f6" stroke="#5a8ab8" stroke-width="4"/>')
+    d.add(f'<path d="M{fx - 60} {fy - 28} Q{fx} {fy - 100} {fx + 60} {fy - 28} Q{fx} {fy - 60} {fx - 60} {fy - 28} Z" fill="#ffffff"/>')
+    d.add(f'<path d="M{fx - 24} {fy} v-20 a24 24 0 0 1 48 0 v20 Z" fill="#3a5a8a" stroke="#2a3a5a" stroke-width="4"/>')
+    for k in range(5):
+        d.add(f'<path d="M{fx - 20 + k * 10} {fy - 40 + abs(k - 2) * 3} l4 14 l4 -14 Z" fill="#e8f6ff" stroke="#5a8ab8" stroke-width="2"/>')
+    d.add(sparkle(fx + 50, fy - 70, 12, "#ffffff"))
+
+
 def scene_world_map():
     d = Doc(900)
     r = d.r
@@ -163,6 +196,8 @@ def scene_world_map():
             x, y = cx + r.uniform(-rx, rx), cy + r.uniform(-ry, ry)
             if abs(x - 1212) < 110 and abs(y - 110) < 90:
                 continue  # keep the Beaver Dam clear
+            if abs(x - 173) < 90 and abs(y - 335) < 80:
+                continue  # keep the Goblin Den clear
             d.add(pine(x, y, r.uniform(0.35, 0.55), "#3f7a4a", "#2f6040"))
     # swamp
     for _ in range(14):
@@ -200,6 +235,9 @@ def scene_world_map():
     d.add(f'<rect x="{vx - 50}" y="{vy - 22}" width="100" height="22" rx="10" fill="#7a5a3c" stroke="{INK}" stroke-width="4"/>')
     for k in range(5):
         d.add(f'<path d="M{vx - 44 + k * 20} {vy - 16 + (k % 2) * 6} h22" stroke="#a07a50" stroke-width="4" stroke-linecap="round"/>')
+    # Castle Whisperwood in the north, the Goblin Den in the western hills and the Frost Hollow up the winter road
+    # (Ruby's Quest and Book Two; see the storyline document)
+    map_landmarks(d)
     # compass
     cx, cy = 150, 910
     d.add(f'<circle cx="{cx}" cy="{cy}" r="70" fill="#f6ead0" stroke="{INK}" stroke-width="5" opacity="0.92"/>')

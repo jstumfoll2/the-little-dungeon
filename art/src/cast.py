@@ -78,15 +78,34 @@ def fit(scale, cx=120, base=248):
     return f'translate({cx} {base}) scale({scale}) translate({-cx} {-base})'
 
 
-def rig(defs, body, eye, mth, shadow=None, tf=None):
-    """Assemble the layered SVG. [tf] is applied to body, eyes and mouths alike so they stay lined up."""
+def rig(defs, body, eye, mth, shadow=None, tf=None, tail=None, arm=None, wings=None):
+    """Assemble the layered SVG. [tf] is applied to body, eyes and mouths alike so they stay lined up.
+
+    Optional moving parts get their own layers so the app can swing them: [tail] is drawn behind the body and
+    wags about its root at (168, 218); [arm] is drawn over the body and swings at the shoulder (151, 161);
+    [wings] is a (left, right) pair drawn behind the body that flap in mirror about (108, 117) and (132, 117).
+    Each part must tuck its root well under the body so no gap opens when it moves."""
     eo, ec = eye
     mc, mt = mth
     shadow = shadow or ground_shadow()
     t = f' transform="{tf}"' if tf else ""
+    back = ""
+    if wings:
+        back += f'<g id="wing-left"{t}>{wings[0]}</g>\n<g id="wing-right"{t}>{wings[1]}</g>\n'
+    if tail:
+        back += f'<g id="tail"{t}>{tail}</g>\n'
+    front = f'<g id="arm"{t}>{arm}</g>\n' if arm else ""
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">\n<defs>{defs}</defs>\n'
-            f'<g id="shadow">{shadow}</g>\n<g id="body"{t}>{body}</g>\n<g id="eye-open"{t}>{eo}</g>\n<g id="eye-closed"{t}>{ec}</g>\n'
+            f'<g id="shadow">{shadow}</g>\n{back}<g id="body"{t}>{body}</g>\n{front}<g id="eye-open"{t}>{eo}</g>\n<g id="eye-closed"{t}>{ec}</g>\n'
             f'<g id="mouth-calm"{t}>{mc}</g>\n<g id="mouth-talk"{t}>{mt}</g>\n</svg>')
+
+
+ALL_LAYERS = ["shadow", "wing-left", "wing-right", "tail", "body", "arm", "eye-open", "eye-closed", "mouth-calm", "mouth-talk"]
+
+
+def layers_of(svg):
+    """The layers a character actually has, so the plain ones keep exactly the six they always had."""
+    return [l for l in ALL_LAYERS if f'id="{l}"' in svg]
 
 
 # ---------------------------------------------------------------- the people
@@ -135,7 +154,7 @@ def person(spec):
     parts.append(f'<path d="M104 {top + 4} L120 {top + 22} L136 {top + 4}" fill="none" stroke="{dark(robe, 0.3)}" stroke-width="4" stroke-linecap="round"/>')
     if s.get("apron"):
         ap = s["apron"]
-        parts.append(f'<path d="M92 {top + 14} C96 {top + 8} 144 {top + 8} 148 {top + 14} L156 240 L84 240 Z" fill="{ap}" {S(o, 3.5)}/><path d="M92 {top + 14} L104 {top - 6} M148 {top + 14} L136 {top - 6}" stroke="{ap}" stroke-width="5" {S(o, 2)}/>')
+        parts.append(f'<path d="M92 {top + 14} C96 {top + 8} 144 {top + 8} 148 {top + 14} L156 240 L84 240 Z" fill="{ap}" {S(o, 3.5)}/><path d="M92 {top + 14} L104 {top - 6} M148 {top + 14} L136 {top - 6}" stroke="{ap}" stroke-width="5" stroke-linecap="round"/>')
     # arms (little round hands at the sides)
     parts.append(f'<circle cx="{120 - w_bot + 8}" cy="{214}" r="11" fill="url(#skin)" {S(o, 3.5)}/><circle cx="{120 + w_bot - 8}" cy="214" r="11" fill="url(#skin)" {S(o, 3.5)}/>')
     # head
@@ -229,5 +248,6 @@ PEOPLE = {
 def sprites() -> dict:
     out = {}
     for pid, spec in PEOPLE.items():
-        out[f"npc_{pid}"] = (build_person(spec), LAYERS)
+        svg = build_person(spec)
+        out[f"npc_{pid}"] = (svg, layers_of(svg))
     return out

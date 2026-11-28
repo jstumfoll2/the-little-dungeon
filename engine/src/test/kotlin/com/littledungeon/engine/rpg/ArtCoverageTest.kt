@@ -47,4 +47,23 @@ class ArtCoverageTest {
         val gone = missing(places) + missing(Icons.all)
         assertTrue(gone.isEmpty(), "missing pictures: $gone")
     }
+
+    /** The art drawn ahead of the planned stories (docs/design/new-story-art.md) is all there, with its faces. */
+    @Test
+    fun artForThePlannedStoriesIsPainted() {
+        if (res == null) return
+        val cast = listOf(
+            "npc_nurse_maud", "npc_guard_tam", "npc_sir_dash", "npc_herald_pim", "npc_knitter_nan", "npc_tinker_dob",
+            "npc_lady_plume", "npc_grubnik", "npc_snig", "npc_fox_cubs", "npc_ink_shadow", "npc_page_sprite",
+            "monster_masked_thief", "monster_ink_shadow_big", "monster_grubnik", "npc_moon_wolf",
+        ).map { ArtAliases.resolve(it) }
+        val pictures = cast.flatMap { a -> faceLayers.map { "${a}_$it" } } +
+            listOf("woolly_hat", "paper_crown", "snow_coat", "race_bib", "snow_boots").flatMap { listOf("gear_$it", "item_$it") } +
+            listOf("scene_castle_whisperwood", "scene_undercroft", "scene_inkdeep", "scene_storybook_ball", "scene_goblin_throne",
+                "scene_winter_market", "scene_frost_hollow", "scene_camp_winter", "fx_snowfall", "fx_ink_cloud", "item_letter_sign")
+        val gone = missing(pictures)
+        assertTrue(gone.isEmpty(), "missing art for the planned stories: $gone")
+        // Characters that float are told apart by their resolved art name.
+        assertTrue(ArtAliases.hovers("npc_ink_shadow") && ArtAliases.hovers("npc_pip_bat") && !ArtAliases.hovers("npc_grubnik"))
+    }
 }

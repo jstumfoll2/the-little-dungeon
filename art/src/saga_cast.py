@@ -1,0 +1,325 @@
+"""The new cast for Ruby's Quest, the Ink Shadow finale and Book Two (see the storyline document).
+
+Same contract and house style as cast.py and creatures.py: one 240x260 SVG per character, split into
+shadow, body, eyes and mouths, plus the moving parts cast.rig() knows about (tail, arm, wings), which the
+app swings. Each moving part tucks its root under the body, so nothing opens up when it moves.
+"""
+import re
+
+from cast import INK, S, cheeks, eyes, fit, grad, ground_shadow, layers_of, mouth, person, rig
+from creatures import fox
+from props import dark, light, mix
+
+o = INK
+GOBLIN = "#8fcf5a"
+
+
+# ---------------------------------------------------------------- people
+
+def _person(spec, extra="", extra_under="", arm=None, drop_right_hand=False, tf=None):
+    """A townsperson from cast.person, with [extra] drawn over the body, [extra_under] under it, and an optional
+    [arm] layer that replaces the resting right hand."""
+    defs, body, hy = person(spec)
+    if drop_right_hand:
+        w_bot = {"slim": 52, "round": 66, "tall": 56}[spec.get("build", "round")]
+        hand = f'<circle cx="{120 + w_bot - 8}" cy="214" r="11" fill="url(#skin)" {S(o, 3.5)}/>'
+        assert hand in body, "right hand not found"
+        body = body.replace(hand, "")
+    body = extra_under + body + extra
+    eye = eyes(103, 137, hy + 2, pupil=spec.get("pupil", "#2a170b"))
+    mth = mouth(120, hy + (33 if (spec.get("beard") or spec.get("moustache")) else 30), 14 if spec.get("beard") else 16)
+    if tf is None:
+        tf = fit(0.84) if spec.get("hat") in ("wizard", "tophat") else (fit(0.92) if spec.get("hat") in ("helmet", "chef") or spec.get("prop") in ("spear", "staff") else None)
+    return rig(defs, body, eye, mth, tf=tf, arm=arm)
+
+
+def nurse_maud():
+    """Ruby's old nurse, in the castle kitchen: round, grey bun, spectacles, a starched apron and a cap."""
+    spec = dict(skin="fair", robe="#7a8fc8", trim="#ffffff", hair="#d8d8e0", hairstyle="bun", glasses="#8a6a4a", apron="#fffaf0", build="round")
+    _, _, hy = person(spec)
+    cap = (f'<path d="M84 {hy - 40} C92 {hy - 62} 148 {hy - 62} 156 {hy - 40} C140 {hy - 46} 100 {hy - 46} 84 {hy - 40} Z" fill="#fff" {S(o, 3.5)}/>'
+           f'<path d="M96 {hy - 46} C106 {hy - 50} 134 {hy - 50} 144 {hy - 46}" stroke="#7a8fc8" stroke-width="3" fill="none"/>')
+    return _person(spec, extra=cap)
+
+
+def guard_tam():
+    """A castle guard: tall, castle-blue tabard with a gold tower, helmet and spear."""
+    spec = dict(skin="tan", robe="#3a6ac8", trim="#ffd34d", hair="#3a2a1c", hairstyle="short", hat="helmet", prop="spear", build="tall")
+    tower = (f'<path d="M110 196 v-18 h6 v6 h8 v-6 h6 v18 Z" fill="#ffd34d" {S(o, 2.5)}/>')
+    return _person(spec, extra=tower)
+
+
+def sir_dash():
+    """The knight who gallops into camp shouting that the princess is gone: silver tunic, red plume, a little breathless."""
+    spec = dict(skin="rosy", robe="#b8c2cf", trim="#e23b3b", hair="#c98a32", hairstyle="short", hat="helmet", moustache="#c98a32", build="tall")
+    _, _, hy = person(spec)
+    plume = (f'<path d="M120 {hy - 74} C116 {hy - 98} 140 {hy - 108} 162 {hy - 96} C148 {hy - 92} 136 {hy - 86} 126 {hy - 72} Z" fill="#e23b3b" {S(o, 3.5)}/>'
+             f'<path d="M124 {hy - 80} C130 {hy - 92} 140 {hy - 98} 154 {hy - 98}" stroke="#ff8a8a" stroke-width="3" fill="none" stroke-linecap="round"/>')
+    shield = (f'<path d="M58 176 C58 168 90 166 92 176 L90 214 C86 230 64 230 60 214 Z" fill="#e23b3b" {S(o)}/>'
+              f'<path d="M75 178 v40 M62 196 h28" stroke="#ffd34d" stroke-width="5"/>')
+    return _person(spec, extra=plume + shield)
+
+
+def herald_pim():
+    """The race herald: striped tabard, floppy hat, and a long trumpet held up in the moving arm."""
+    spec = dict(skin="brown", robe="#e2753a", trim="#ffd34d", hair="#2a1c10", hairstyle="curly", hat="bandana", hatcolor="#3fae52", build="slim")
+    stripes = "".join(f'<path d="M{104 + k * 10} 150 L{100 + k * 12} 240" stroke="#ffd34d" stroke-width="4" opacity="0.8"/>' for k in range(4))
+    # shoulder at (151, 161): the sleeve starts tucked inside the body, the hand holds the trumpet up and out
+    arm = (f'<path d="M144 172 C156 156 168 148 178 140" stroke="#e2753a" stroke-width="20" stroke-linecap="round" fill="none"/>'
+           f'<path d="M222 120 L226 156 L198 150 L204 118 Z" fill="#3fae52" {S(o, 2.5)}/><path d="M210 128 l8 10 M208 142 l10 -2" stroke="#ffd34d" stroke-width="3"/>'
+           f'<path d="M172 146 L214 104" stroke="#e8b830" stroke-width="9" stroke-linecap="round"/><path d="M172 146 L214 104" stroke="#fff3b0" stroke-width="3" stroke-linecap="round" opacity="0.7"/>'
+           f'<path d="M204 116 L216 86 L238 108 Z" fill="#ffd34d" {S(o, 3.5)}/>'
+           f'<ellipse cx="227" cy="97" rx="16" ry="7" transform="rotate(45 227 97)" fill="#c98a12" {S(o, 3)}/>'
+           f'<circle cx="190" cy="128" r="6" fill="#ffd34d" {S(o, 2.5)}/>'
+           f'<circle cx="178" cy="140" r="11" fill="url(#skin)" {S(o, 3.5)}/>')
+    return _person(spec, extra=stripes, arm=arm, drop_right_hand=True)
+
+
+def knitter_nan():
+    """The knitter at the Winter Market: a shawl, a woolly hat, and needles with a half-knitted striped scarf in the
+    moving arm."""
+    spec = dict(skin="rosy", robe="#8a5ab8", trim="#ffffff", hair="#f2f2f8", hairstyle="short", build="round")
+    _, _, hy = person(spec)
+    hat = (f'<path d="M72 {hy - 14} C68 {hy - 80} 172 {hy - 80} 168 {hy - 14} C150 {hy - 26} 90 {hy - 26} 72 {hy - 14} Z" fill="#3fae9a" {S(o)}/>'
+           + "".join(f'<path d="M{80 + k * 16} {hy - 22} v-38" stroke="#2f8a7a" stroke-width="3" opacity="0.7"/>' for k in range(6))
+           + f'<circle cx="120" cy="{hy - 72}" r="14" fill="#fff" {S(o, 3.5)}/>')
+    shawl = (f'<path d="M70 150 C90 168 150 168 170 150 L178 176 C150 196 90 196 62 176 Z" fill="#e0567a" {S(o, 3.5)}/>'
+             + "".join(f'<path d="M{70 + k * 13} {178 + (k % 2) * 4} l-3 12" stroke="#e0567a" stroke-width="3" stroke-linecap="round"/>' for k in range(9)))
+    scarf = "".join(f'<rect x="{128 + k * 12}" y="196" width="12" height="26" fill="{c}" {S(o, 2)}/>'
+                    for k, c in enumerate(["#e23b3b", "#fff", "#e23b3b", "#fff", "#e23b3b"]))
+    arm = (f'<path d="M156 168 C164 182 166 196 160 206" stroke="#8a5ab8" stroke-width="20" stroke-linecap="round" fill="none"/>'
+           f'{scarf}<path d="M150 186 L196 230 M196 186 L150 230" stroke="#c9a46a" stroke-width="5" stroke-linecap="round"/>'
+           f'<circle cx="156" cy="206" r="11" fill="url(#skin)" {S(o, 3.5)}/><circle cx="190" cy="208" r="11" fill="url(#skin)" {S(o, 3.5)}/>')
+    return _person(spec, extra=shawl + hat, arm=arm, drop_right_hand=True)
+
+
+def tinker_dob():
+    """Suspect one at Pennywhistle: a tinker in a long red scarf (the thief wore a red scarf too)."""
+    spec = dict(skin="tan", robe="#6a8a4a", trim="#c9a46a", hair="#5a3320", hairstyle="wild", prop="bag", build="slim")
+    _, _, hy = person(spec)
+    scarf = (f'<path d="M86 {hy + 44} C100 {hy + 56} 140 {hy + 56} 154 {hy + 44} L156 {hy + 60} C140 {hy + 72} 100 {hy + 72} 84 {hy + 60} Z" fill="#e23b3b" {S(o, 3.5)}/>'
+             f'<path d="M136 {hy + 62} L150 {hy + 118} L132 {hy + 116} L126 {hy + 66} Z" fill="#e23b3b" {S(o, 3.5)}/>'
+             f'<path d="M134 {hy + 116} l-2 10 M141 {hy + 117} l0 10 M148 {hy + 118} l2 10" stroke="#e23b3b" stroke-width="3" stroke-linecap="round"/>')
+    return _person(spec, extra=scarf)
+
+
+def lady_plume():
+    """Suspect two: a grand lady with a big feathered hat (the thief had a feather too)."""
+    spec = dict(skin="brown", robe="#3a9a9a", trim="#ffd34d", hair="#2a1c10", hairstyle="long", build="tall")
+    _, _, hy = person(spec)
+    hat = (f'<ellipse cx="120" cy="{hy - 30}" rx="74" ry="14" fill="#5a3a8a" {S(o)}/>'
+           f'<path d="M84 {hy - 32} C86 {hy - 70} 154 {hy - 70} 156 {hy - 32} Z" fill="#6a4a9a" {S(o)}/>'
+           f'<path d="M86 {hy - 40} L154 {hy - 40}" stroke="#ffd34d" stroke-width="7"/>'
+           f'<path d="M150 {hy - 46} C176 {hy - 96} 214 {hy - 110} 226 {hy - 96} C206 {hy - 90} 182 {hy - 70} 158 {hy - 40} Z" fill="#ffb3d0" {S(o, 3.5)}/>'
+           f'<path d="M156 {hy - 46} C178 {hy - 80} 200 {hy - 94} 220 {hy - 98}" stroke="#e0567a" stroke-width="3" fill="none"/>')
+    return _person(spec, extra=hat, tf=fit(0.9))
+
+
+# ---------------------------------------------------------------- goblins
+
+def _ears(cx, y, span, size, skin, inner="#ff9ab0"):
+    l = f'M{cx - span} {y} C{cx - span - size} {y - size * 0.5} {cx - span - size * 1.4} {y - size * 0.2} {cx - span - size * 1.6} {y - size * 0.35} C{cx - span - size} {y + size * 0.35} {cx - span - size * 0.4} {y + size * 0.4} {cx - span} {y + size * 0.3} Z'
+    r = f'M{cx + span} {y} C{cx + span + size} {y - size * 0.5} {cx + span + size * 1.4} {y - size * 0.2} {cx + span + size * 1.6} {y - size * 0.35} C{cx + span + size} {y + size * 0.35} {cx + span + size * 0.4} {y + size * 0.4} {cx + span} {y + size * 0.3} Z'
+    il = f'M{cx - span - 4} {y + 2} C{cx - span - size * 0.8} {y - size * 0.2} {cx - span - size * 1.1} {y - size * 0.1} {cx - span - size * 1.3} {y - size * 0.2} C{cx - span - size * 0.8} {y + size * 0.2} {cx - span - size * 0.3} {y + size * 0.22} {cx - span - 4} {y + size * 0.18} Z'
+    ir = f'M{cx + span + 4} {y + 2} C{cx + span + size * 0.8} {y - size * 0.2} {cx + span + size * 1.1} {y - size * 0.1} {cx + span + size * 1.3} {y - size * 0.2} C{cx + span + size * 0.8} {y + size * 0.2} {cx + span + size * 0.3} {y + size * 0.22} {cx + span + 4} {y + size * 0.18} Z'
+    return (f'<path d="{l}" fill="url(#{skin})" {S(o)}/><path d="{r}" fill="url(#{skin})" {S(o)}/>'
+            f'<path d="{il}" fill="{inner}" opacity="0.8"/><path d="{ir}" fill="{inner}" opacity="0.8"/>')
+
+
+def grubnik():
+    """Grubnik, King of the Goblins: round and grumpy-shy, a too-big crown, a purple robe with a white fur collar,
+    and a sceptre made from a stolen signpost in his moving arm."""
+    defs = grad("gk", GOBLIN) + grad("gr", "#7a3fb8", "lin") + grad("gf", "#fbf6ee")
+    body = (
+        f'<path d="M50 246 C46 196 66 152 96 142 C110 138 130 138 144 142 C174 152 194 196 190 246 Z" fill="url(#gr)" {S(o)}/>'
+        f'<path d="M56 236 L184 236" stroke="#ffd34d" stroke-width="8" stroke-linecap="round"/>'
+        f'<path d="M120 150 L120 236" stroke="{dark("#7a3fb8", 0.3)}" stroke-width="4"/>'
+        f'<circle cx="120" cy="176" r="5" fill="#ffd34d" {S(o, 2)}/><circle cx="120" cy="200" r="5" fill="#ffd34d" {S(o, 2)}/>'
+        f'<path d="M76 152 C90 136 150 136 164 152 C170 168 150 176 120 172 C90 176 70 168 76 152 Z" fill="url(#gf)" {S(o, 3.5)}/>'
+        + "".join(f'<path d="M{86 + k * 14} {156 + (k % 2) * 6} l3 6" stroke="#2a2a2a" stroke-width="3" stroke-linecap="round"/>' for k in range(6))
+        + f'<ellipse cx="86" cy="246" rx="20" ry="8" fill="url(#gk)" {S(o, 3.5)}/><ellipse cx="154" cy="246" rx="20" ry="8" fill="url(#gk)" {S(o, 3.5)}/>'
+        f'<circle cx="62" cy="208" r="13" fill="url(#gk)" {S(o, 3.5)}/>'
+        + _ears(120, 96, 46, 40, "gk")
+        + f'<ellipse cx="120" cy="100" rx="54" ry="50" fill="url(#gk)" {S(o)}/>'
+        f'<path d="M110 100 C104 120 110 132 124 130 C134 128 134 118 128 110" fill="{dark(GOBLIN, 0.1)}" {S(o, 3)}/>'
+        f'{cheeks(84, 156, 120, "#ff9a9a", 9, 5)}'
+        # the crown is too big, and slips to one side
+        f'<g transform="rotate(-10 120 52)"><path d="M74 66 L78 20 L98 44 L120 12 L142 44 L162 20 L166 66 C140 58 100 58 74 66 Z" fill="#ffd34d" {S(o)}/>'
+        f'<circle cx="120" cy="40" r="7" fill="#e23b3b" {S(o, 2.5)}/><circle cx="96" cy="56" r="4" fill="#3a9ad6"/><circle cx="144" cy="56" r="4" fill="#3fae52"/></g>'
+        f'<path d="M84 80 C92 74 102 72 110 76 M156 80 C148 74 138 72 130 76" stroke="{o}" stroke-width="4" fill="none" stroke-linecap="round"/>'
+    )
+    # arm from the shoulder (151, 161), sleeve tucked into the robe; the sceptre is a little signpost with a picture
+    arm = (f'<path d="M146 170 C162 176 172 188 176 202" stroke="url(#gr)" stroke-width="24" stroke-linecap="round" fill="none"/>'
+           f'<path d="M146 170 C162 176 172 188 176 202" stroke="{o}" stroke-width="4" fill="none" opacity="0.5"/>'
+           f'<path d="M186 238 L194 56" stroke="#8a5a32" stroke-width="8" stroke-linecap="round"/>'
+           f'<path d="M170 30 h50 l12 14 l-12 14 h-50 Z" fill="#e9d2a8" {S(o, 3.5)}/>'
+           f'<path d="M186 52 C186 40 202 36 206 46 C210 36 224 42 216 52 L200 58 Z" fill="#e0567a" {S(o, 2)}/>'
+           f'<circle cx="180" cy="206" r="13" fill="url(#gk)" {S(o, 3.5)}/>')
+    eo, ec = eyes(98, 142, 100, r=9, white=True, pupil="#2a4a1c")
+    calm = f'<path d="M104 140 C112 134 128 134 136 140" stroke="{o}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M112 137 L114 144 L118 138 Z" fill="#fff" {S(o, 1.5)}/>'
+    talk = f'<ellipse cx="120" cy="142" rx="14" ry="11" fill="#7a1f22" {S(o, 3)}/><path d="M110 134 L113 142 L117 135 Z" fill="#fff"/><ellipse cx="120" cy="148" rx="7" ry="3" fill="#ff7b8a"/>'
+    return rig(defs, body, (eo, ec), (calm, talk), arm=arm, shadow=ground_shadow(rx=72))
+
+
+def snig():
+    """Snig, Grubnik's nephew and the little goblin from the first dungeon: patched tunic, a satchel of
+    stolen letters, and a waving arm."""
+    defs = grad("sk", GOBLIN) + grad("st", "#a8794a", "lin")
+    body = (
+        f'<path d="M150 170 C176 180 182 214 168 232 C160 214 150 200 140 196 Z" fill="#c9a46a" {S(o, 3.5)}/>'
+        f'<path d="M80 244 C76 210 86 180 98 170 C110 164 130 164 142 170 C154 180 164 210 160 244 Z" fill="url(#st)" {S(o)}/>'
+        f'<rect x="102" y="208" width="18" height="14" fill="#7aa8d8" {S(o, 2)}/>'
+        f'<path d="M92 172 L156 222" stroke="#6b4a32" stroke-width="5"/>'
+        f'<path d="M148 214 h28 v26 h-28 Z" fill="#c9a46a" {S(o, 3.5)}/><text x="152" y="236" font-family="Arial Black, sans-serif" font-size="20" fill="#e0567a">B</text>'
+        f'<ellipse cx="100" cy="246" rx="15" ry="7" fill="url(#sk)" {S(o, 3)}/><ellipse cx="140" cy="246" rx="15" ry="7" fill="url(#sk)" {S(o, 3)}/>'
+        f'<circle cx="84" cy="214" r="10" fill="url(#sk)" {S(o, 3.5)}/>'
+        + _ears(120, 112, 38, 34, "sk")
+        + f'<ellipse cx="120" cy="116" rx="44" ry="42" fill="url(#sk)" {S(o)}/>'
+        f'<path d="M100 76 C104 64 112 62 116 68 M126 66 C132 58 140 62 138 72" stroke="{o}" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
+        f'<ellipse cx="120" cy="124" rx="7" ry="5" fill="{dark(GOBLIN, 0.15)}"/>'
+        f'{cheeks(90, 150, 132, "#ff9a9a", 7, 4)}'
+    )
+    arm = (f'<path d="M144 176 C156 168 164 156 168 142" stroke="url(#st)" stroke-width="18" stroke-linecap="round" fill="none"/>'
+           f'<circle cx="168" cy="138" r="10" fill="url(#sk)" {S(o, 3.5)}/>')
+    return rig(defs, body, eyes(102, 138, 114, r=9, white=True, pupil="#2a4a1c"), mouth(120, 140, 14), arm=arm,
+               tf=fit(0.86), shadow=ground_shadow(rx=46))
+
+
+# ---------------------------------------------------------------- foxes
+
+def masked_thief():
+    """Rascal in disguise, the pie thief of Pennywhistle: a black mask, a red scarf, a feather in his ear, and a
+    stolen pie in his moving arm. Built on Rascal's own painting so the child can spot it's him."""
+    svg = fox()
+    mask = (f'<path d="M66 92 C84 78 104 82 120 92 C136 82 156 78 174 92 C176 106 164 116 146 112 C134 110 126 104 120 100 '
+            f'C114 104 106 110 94 112 C76 116 64 106 66 92 Z" fill="#2a2030" {S(o, 3)}/>'
+            f'<path d="M174 92 C186 94 192 104 196 112 M174 96 C184 104 186 114 186 122" stroke="#2a2030" stroke-width="5" fill="none" stroke-linecap="round"/>')
+    scarf = (f'<path d="M84 152 C100 166 140 166 156 152 L160 168 C140 182 100 182 80 168 Z" fill="#e23b3b" {S(o, 3.5)}/>'
+             f'<path d="M96 170 L84 212 L102 210 L108 174 Z" fill="#e23b3b" {S(o, 3.5)}/>')
+    feather = f'<path d="M164 56 C176 30 196 22 206 28 C194 36 182 48 170 64 Z" fill="#ffb3d0" {S(o, 3)}/>'
+    # the body group ends right before the eye-open group
+    svg = svg.replace('</g>\n<g id="eye-open">', mask + scarf + feather + '</g>\n<g id="eye-open">', 1)
+    arm = (f'<path d="M150 176 C162 186 168 198 166 210" stroke="#e8792a" stroke-width="20" stroke-linecap="round" fill="none"/>'
+           f'<ellipse cx="178" cy="216" rx="34" ry="12" fill="#c98a4a" {S(o, 3.5)}/>'
+           f'<path d="M146 214 C148 196 208 196 210 214 Z" fill="#e8b860" {S(o, 3.5)}/>'
+           + "".join(f'<path d="M{156 + k * 12} 204 l6 6" stroke="#a8603a" stroke-width="3" stroke-linecap="round"/>' for k in range(4))
+           + f'<circle cx="166" cy="212" r="12" fill="#f08a35" {S(o, 3.5)}/>')
+    return svg.replace('<g id="eye-open">', f'<g id="arm">{arm}</g>\n<g id="eye-open">', 1)
+
+
+def fox_cubs():
+    """Rascal's two hungry cubs, sitting together; their tails wag as one layer."""
+    orange, cream = "#f39a4a", "#fff1d6"
+    defs = grad("cb", orange) + grad("cc", cream)
+
+    def cub(cx, by, s):
+        return (f'<g transform="translate({cx} {by}) scale({s}) translate(-120 -244)">'
+                f'<path d="M84 244 C80 210 92 184 104 176 C114 170 126 170 136 176 C148 184 160 210 156 244 Z" fill="url(#cb)" {S(o)}/>'
+                f'<ellipse cx="120" cy="222" rx="20" ry="22" fill="url(#cc)" {S(o, 3)}/>'
+                f'<path d="M80 118 L72 66 L106 96 Z M160 118 L168 66 L134 96 Z" fill="url(#cb)" {S(o)}/>'
+                f'<path d="M82 108 L78 80 L98 98 Z M158 108 L162 80 L142 98 Z" fill="#3a2418"/>'
+                f'<path d="M70 136 C68 100 94 90 120 90 C146 90 172 100 170 136 C168 158 148 170 120 170 C92 170 72 158 70 136 Z" fill="url(#cb)" {S(o)}/>'
+                f'<path d="M72 140 C88 148 104 152 120 152 C136 152 152 148 168 140 C164 160 146 172 120 172 C94 172 76 160 72 140 Z" fill="url(#cc)" {S(o, 3)}/>'
+                f'<ellipse cx="120" cy="144" rx="8" ry="6" fill="#2a1c14"/>'
+                f'{cheeks(88, 152, 146, "#ff9a9a", 7, 4)}</g>')
+
+    def tail(cx, by, s):
+        return (f'<g transform="translate({cx} {by}) scale({s}) translate(-120 -244)">'
+                f'<path d="M150 238 C196 234 206 196 190 168 C186 196 176 210 148 214 Z" fill="url(#cb)" {S(o)}/>'
+                f'<path d="M190 172 C202 184 202 204 194 220 C190 206 188 190 190 172 Z" fill="url(#cc)" {S(o, 3)}/></g>')
+
+    # the tails root under the right cub's back; both sit within the wag pivot's reach
+    body = cub(80, 246, 0.62) + cub(160, 246, 0.66)
+    t = tail(80, 246, 0.62) + tail(160, 246, 0.66)
+
+    def two_eyes(open_):
+        out = ""
+        for cx, s in ((80, 0.62), (160, 0.66)):
+            e_o, e_c = eyes(104, 136, 128, r=7.5, pupil="#2a1c14")
+            out += f'<g transform="translate({cx} 246) scale({s}) translate(-120 -244)">{e_o if open_ else e_c}</g>'
+        return out
+
+    def two_mouths(talk):
+        out = ""
+        for cx, s in ((80, 0.62), (160, 0.66)):
+            m_c, m_t = mouth(120, 160, 14)
+            out += f'<g transform="translate({cx} 246) scale({s}) translate(-120 -244)">{m_t if talk else m_c}</g>'
+        return out
+
+    return rig(defs, body, (two_eyes(True), two_eyes(False)), (two_mouths(False), two_mouths(True)), tail=t,
+               shadow=ground_shadow(rx=92))
+
+
+# ---------------------------------------------------------------- the Ink Shadow, and what it becomes
+
+def ink_shadow():
+    """The Ink Shadow as the child finally meets it: a tall, soft, sad shape of spilled ink that floats, with a blank
+    torn page where its heart should be (it is a page that never got a story). Big wet eyes, drooping wispy arms
+    as the two wing layers, and a ragged hem of drips. Sad, never scary."""
+    defs = ('<radialGradient id="ik" cx="0.42" cy="0.28" r="0.9"><stop offset="0" stop-color="#6a5a9a"/>'
+            '<stop offset="0.6" stop-color="#3a2d66"/><stop offset="1" stop-color="#1e1640"/></radialGradient>'
+            '<linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffdf2"/><stop offset="1" stop-color="#e8dcc0"/></linearGradient>')
+    edge = "#120a2a"
+    body = (
+        f'<path d="M58 222 C44 160 54 74 120 40 C186 74 196 160 182 222 C172 214 166 236 154 224 C146 242 134 222 126 238 '
+        f'C116 222 104 242 94 226 C84 238 72 216 58 222 Z" fill="url(#ik)" {S(edge)}/>'
+        f'<ellipse cx="96" cy="84" rx="12" ry="26" fill="#fff" opacity="0.12" transform="rotate(24 96 84)"/>'
+        # the blank page on its chest, with a torn edge
+        f'<path d="M98 150 L142 146 L146 196 L136 192 L130 200 L120 194 L112 202 L104 196 Z" fill="url(#pg)" {S(edge, 3)}/>'
+        f'<path d="M134 146 L142 146 L142 156 Z" fill="#cfc2a4" {S(edge, 2)}/>'
+        # drips under the hem
+        + "".join(f'<ellipse cx="{x}" cy="{y}" rx="4" ry="6" fill="#2a1f50"/>' for x, y in [(70, 236), (110, 244), (148, 240), (172, 232)])
+    )
+    wl = (f'<path d="M70 118 C40 128 30 160 36 192 C42 204 52 200 52 188 C50 164 58 146 76 138 Z" fill="url(#ik)" {S(edge)}/>'
+          f'<circle cx="44" cy="196" r="5" fill="#2a1f50"/>')
+    wr = (f'<path d="M170 118 C200 128 210 160 204 192 C198 204 188 200 188 188 C190 164 182 146 164 138 Z" fill="url(#ik)" {S(edge)}/>'
+          f'<circle cx="196" cy="196" r="5" fill="#2a1f50"/>')
+    eo = (f'<ellipse cx="98" cy="108" rx="18" ry="22" fill="#fff8d0" {S(edge, 3)}/><ellipse cx="142" cy="108" rx="18" ry="22" fill="#fff8d0" {S(edge, 3)}/>'
+          f'<circle cx="100" cy="114" r="10" fill="#1e1640"/><circle cx="144" cy="114" r="10" fill="#1e1640"/>'
+          f'<circle cx="104" cy="109" r="4" fill="#fff"/><circle cx="148" cy="109" r="4" fill="#fff"/>'
+          # sad brows and one tear
+          f'<path d="M80 82 C88 88 100 88 110 82 M130 82 C140 88 152 88 160 82" stroke="#8a7ac8" stroke-width="4" fill="none" stroke-linecap="round" transform="rotate(0)"/>'
+          f'<path d="M86 130 C82 140 84 146 88 146 C92 146 94 140 86 130 Z" fill="#9ad4ff" {S("#4a6a9a", 1.5)}/>')
+    ec = f'<path d="M80 112 C88 122 108 122 116 112 M124 112 C132 122 152 122 160 112" stroke="#fff8d0" stroke-width="5" fill="none" stroke-linecap="round"/>'
+    calm = f'<path d="M108 140 C116 134 124 134 132 140" stroke="#fff8d0" stroke-width="4.5" fill="none" stroke-linecap="round"/>'
+    talk = f'<ellipse cx="120" cy="140" rx="10" ry="9" fill="#120a2a" stroke="#fff8d0" stroke-width="4"/>'
+    return rig(defs, body, (eo, ec), (calm, talk), wings=(wl, wr), shadow=ground_shadow(rx=60, op=0.12))
+
+
+def page_sprite():
+    """What the Ink Shadow becomes when the child gives it a story: a little floating page full of bright doodles of
+    the adventures (a sun, the baby dragon, a lantern, a wave), with paper flaps for arms."""
+    defs = '<linearGradient id="pp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffdf2"/><stop offset="1" stop-color="#f0e2c0"/></linearGradient>'
+    body = (
+        f'<path d="M66 60 L160 56 L180 76 L176 214 L70 218 Z" fill="url(#pp)" {S(o)}/>'
+        f'<path d="M160 56 L160 78 L180 76 Z" fill="#e2d2aa" {S(o, 3)}/>'
+        + "".join(f'<path d="M80 {176 + k * 12} h{70 - k * 14}" stroke="#c9b890" stroke-width="3" stroke-linecap="round"/>' for k in range(3))
+        # doodles
+        + f'<circle cx="88" cy="78" r="9" fill="#ffd34d" {S(o, 2)}/>' + "".join(f'<path d="M{88 + 15 * c} {78 + 15 * s} l{4 * c} {4 * s}" stroke="#e8a020" stroke-width="3" stroke-linecap="round"/>' for c, s in [(1, 0), (-1, 0), (0, 1), (0, -1)])
+        + f'<path d="M136 166 C140 152 158 150 160 162 C166 156 172 164 166 170 Z" fill="#e2574c" {S(o, 2)}/><circle cx="148" cy="158" r="2" fill="#2a1c14"/>'
+        f'<rect x="76" y="154" width="12" height="16" rx="3" fill="#ffd77a" {S(o, 2)}/>'
+        f'<path d="M100 168 q8 -8 16 0 q8 8 16 0" stroke="#3a8ad6" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
+        f'{cheeks(94, 150, 128, "#ff9a9a", 8, 5)}'
+    )
+    wl = f'<path d="M74 130 C52 124 38 136 36 152 C50 148 60 150 72 158 Z" fill="url(#pp)" {S(o, 3.5)}/>'
+    wr = f'<path d="M172 130 C194 124 206 136 208 152 C194 148 184 150 172 158 Z" fill="url(#pp)" {S(o, 3.5)}/>'
+    return rig(defs, body, eyes(104, 140, 112, r=8), mouth(122, 134, 16), wings=(wl, wr), shadow=ground_shadow(rx=46, op=0.1))
+
+
+PEOPLE = {
+    "nurse_maud": nurse_maud, "guard_tam": guard_tam, "sir_dash": sir_dash, "herald_pim": herald_pim,
+    "knitter_nan": knitter_nan, "tinker_dob": tinker_dob, "lady_plume": lady_plume,
+    "grubnik": grubnik, "snig": snig, "fox_cubs": fox_cubs, "ink_shadow": ink_shadow, "page_sprite": page_sprite,
+}
+MONSTERS = {"masked_thief": masked_thief, "ink_shadow": ink_shadow}
+
+
+def sprites() -> dict:
+    out = {}
+    for pid, fn in PEOPLE.items():
+        svg = fn()
+        out[f"npc_{pid}"] = (svg, layers_of(svg))
+    for mid, fn in MONSTERS.items():
+        svg = fn()
+        out[f"monster_{mid}_big" if mid == "ink_shadow" else f"monster_{mid}"] = (svg, layers_of(svg))
+    return out
