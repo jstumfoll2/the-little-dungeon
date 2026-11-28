@@ -61,7 +61,7 @@ def guard_tam():
     """A castle guard: tall, castle-blue tabard with a gold tower, helmet, and a spear gripped in the moving arm."""
     spec = dict(skin="tan", robe="#3a6ac8", trim="#ffd34d", hair="#3a2a1c", hairstyle="short", hat="helmet", build="tall")
     tower = f'<path d="M110 196 v-18 h6 v6 h8 v-6 h6 v18 Z" fill="#ffd34d" {S(o, 2.5)}/>'
-    arm = (f'<path d="M188 244 L192 56" {S("#7a4a26", 6)}/><path d="M192 40 L202 68 L182 68 Z" fill="#c9ced6" {S(o, 4)}/>'
+    arm = (f'<path d="M190 244 L200 78" {S("#7a4a26", 6)}/><path d="M201 62 L210 90 L190 89 Z" fill="#c9ced6" {S(o, 4)}/>'
            + sleeve("M151 163 C164 172 176 184 186 196", "#3a6ac8", 20, (190, 198)))
     return _person(spec, extra=tower, arm=arm, drop_right_hand=True, tf=fit(0.92))
 
@@ -195,7 +195,7 @@ def grubnik():
     )
     # arm from the shoulder; the sceptre is a short signpost with a heart picture, held low so it clears his ear,
     # his crown and the edge of the frame at both ends of its swing
-    arm = (f'<path d="M174 242 L194 160" stroke="{o}" stroke-width="12" stroke-linecap="round"/><path d="M174 242 L194 160" stroke="#8a5a32" stroke-width="7" stroke-linecap="round"/>'
+    arm = (f'<path d="M178 226 L194 160" stroke="{o}" stroke-width="12" stroke-linecap="round"/><path d="M178 226 L194 160" stroke="#8a5a32" stroke-width="7" stroke-linecap="round"/>'
            f'<path d="M180 138 h34 l10 12 l-10 12 h-34 Z" fill="#e9d2a8" {S(o, 3.5)}/>'
            f'<path d="M197 158 C188 152 190 142 197 146 C204 142 206 152 197 158 Z" fill="#e0567a" {S(o, 1.5)}/>'
            + sleeve("M151 163 C164 172 174 186 178 200", "#7a3fb8", 24, (182, 204), "url(#gk)"))

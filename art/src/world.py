@@ -185,17 +185,17 @@ def scene_world_map():
     for _ in range(26):
         x, y = r.uniform(120, 1800), r.uniform(100, 980)
         d.add(f'<ellipse cx="{x:.0f}" cy="{y:.0f}" rx="{r.uniform(60, 160):.0f}" ry="{r.uniform(30, 70):.0f}" fill="#c4e08a" opacity="0.35"/>')
-    # lake bottom right
-    lake = blob_pts(r, 1400, 940, 330, 120, 12, 0.1)
-    d.add(f'<path d="{smooth(lake)}" fill="#3f8fb8"/>')
-    d.add(f'<path d="{smooth([(x * 0.97 + 1400 * 0.03, y * 0.95 + 940 * 0.05) for x, y in lake])}" fill="#6fc3e6"/>')
-    for k in range(4):
-        d.add(f'<path d="M{1200 + k * 120} {930 + (k % 2) * 30} q30 -12 60 0" stroke="#bfeaf7" stroke-width="4" fill="none" stroke-linecap="round"/>')
     # rivers
     # the west river runs down through the woods and into the lake, like the east one
     d.add('<ellipse cx="316" cy="128" rx="44" ry="20" fill="#3f8fb8"/><ellipse cx="316" cy="126" rx="38" ry="15" fill="#6fc3e6"/>')
-    river(d, [(318, 132), (336, 260), (520, 420), (580, 630), (700, 790), (860, 850), (1000, 895), (1110, 935)], 34)
-    river(d, [(1212, 130), (1234, 300), (1280, 560), (1330, 780), (1380, 900)], 28)
+    river(d, [(318, 132), (336, 260), (520, 420), (580, 630), (700, 790), (860, 850), (1000, 895), (1110, 920), (1200, 930)], 34)
+    river(d, [(1212, 130), (1234, 300), (1280, 560), (1330, 780), (1370, 900), (1390, 940)], 28)
+    # the lake is drawn over the rivers' ends, so they flow into it
+    lake = blob_pts(r, 1400, 922, 330, 96, 12, 0.1)
+    d.add(f'<path d="{smooth(lake)}" fill="#3f8fb8"/>')
+    d.add(f'<path d="{smooth([(x * 0.97 + 1400 * 0.03, y * 0.95 + 922 * 0.05) for x, y in lake])}" fill="#6fc3e6"/>')
+    for k in range(4):
+        d.add(f'<path d="M{1200 + k * 120} {915 + (k % 2) * 26} q30 -12 60 0" stroke="#bfeaf7" stroke-width="4" fill="none" stroke-linecap="round"/>')
     # forests
     for cx, cy, rx, ry, n in [(300, 880, 280, 90, 26), (240, 560, 160, 220, 18), (700, 330, 150, 80, 12), (1110, 190, 200, 50, 14), (1000, 800, 160, 70, 12)]:
         for _ in range(n):
@@ -237,7 +237,8 @@ def scene_world_map():
     # the Beaver Dam: a wall of sticks across the top of the east river, with its pond and lodge behind it
     vx, vy = 1212, 138
     d.add(f'<ellipse cx="{vx - 6}" cy="{vy - 44}" rx="70" ry="30" fill="#3f8fb8"/><ellipse cx="{vx - 6}" cy="{vy - 46}" rx="62" ry="24" fill="#6fc3e6"/>')
-    d.add(f'<path d="M{vx + 6} {vy - 44} q16 -34 32 0 Z" fill="#8a6a48" stroke="{INK}" stroke-width="3"/>')
+    d.add(f'<path d="M{vx + 2} {vy - 42} C{vx + 2} {vy - 66} {vx + 42} {vy - 66} {vx + 42} {vy - 42} Z" fill="#8a6a48" stroke="{INK}" stroke-width="3"/>'
+          f'<path d="M{vx + 8} {vy - 52} h28 M{vx + 12} {vy - 60} h20" stroke="#5a4028" stroke-width="3" stroke-linecap="round"/>')
     d.add(f'<rect x="{vx - 50}" y="{vy - 22}" width="100" height="22" rx="10" fill="#7a5a3c" stroke="{INK}" stroke-width="4"/>')
     for k in range(5):
         d.add(f'<path d="M{vx - 44 + k * 20} {vy - 16 + (k % 2) * 6} h22" stroke="#a07a50" stroke-width="4" stroke-linecap="round"/>')

@@ -46,9 +46,9 @@ def castle(d, cx, base, s=1.0, lit=False):
     # Ruby's tower window, high on the keep, with her bedsheet rope hanging out
     out.append(f'<path d="M{cx + r(40)} {base - r(420)} v{-r(56)} a{r(24)} {r(24)} 0 0 1 {r(48)} 0 v{r(56)} Z" fill="#2a2a4a" stroke="{o}" stroke-width="4" stroke-opacity="0.6"/>')
     rope = f'M{cx + r(64)} {base - r(420)} C{cx + r(80)} {base - r(380)} {cx + r(50)} {base - r(340)} {cx + r(70)} {base - r(300)}'
-    out.append(f'<path d="{rope}" stroke="{o}" stroke-width="{r(20)}" fill="none" stroke-linecap="round" stroke-opacity="0.6"/><path d="{rope}" stroke="#fbf6ee" stroke-width="{r(14)}" fill="none" stroke-linecap="round"/>')
+    out.append(f'<path d="{rope}" stroke="{o}" stroke-width="{r(30)}" fill="none" stroke-linecap="round" stroke-opacity="0.6"/><path d="{rope}" stroke="#fbf6ee" stroke-width="{r(22)}" fill="none" stroke-linecap="round"/>')
     for ky in (380, 340):  # the knots where the sheets are tied together
-        out.append(f'<circle cx="{cx + r(66)}" cy="{base - r(ky)}" r="{r(14)}" fill="#fbf6ee" stroke="{o}" stroke-width="3" stroke-opacity="0.6"/>')
+        out.append(f'<circle cx="{cx + r(66)}" cy="{base - r(ky)}" r="{r(20)}" fill="#fbf6ee" stroke="{o}" stroke-width="3" stroke-opacity="0.6"/>')
     # gate
     out.append(f'<path d="{arch_path(cx - r(90), cx + r(90), base - r(140), base)}" fill="#4a3424" stroke="{o}" stroke-width="6" stroke-opacity="0.7"/>')
     for k in range(5):
@@ -67,7 +67,7 @@ def scene_castle_whisperwood():
     # the road runs right up to the gate; the castle is drawn over its end, so it disappears through the gate
     path_ribbon(d, [(-60, 1060), (500, 990), (900, 900), (1220, 840), (1380, 806)], 120, "#e6d3a8", "#b8a070")
     d.add(castle(d, 1380, 820, 0.58))
-    for x in (560, 1820):
+    for x in (760, 1820):
         d.add(f'<path d="M{x} 900 v-260" stroke="#8a5a32" stroke-width="12" stroke-linecap="round"/>')
         d.add(banner(x + 6, 650, 80, 150, "#3a6ac8", "#24448a", "star"))
     flowers(d, 30, 840)
@@ -199,8 +199,8 @@ def scene_inkdeep():
             d.add(f'<g transform="rotate({r.uniform(-28, 28):.0f} {x:.0f} {y:.0f})"><rect x="{x - 46:.0f}" y="{y - 30:.0f}" width="92" height="60" rx="4" fill="#efe6d0" stroke="#8a7a9a" stroke-width="3"/>'
                   f'<path d="M{x - 34:.0f} {y - 12:.0f} h60 M{x - 34:.0f} {y + 2:.0f} h50" stroke="#c9b8d8" stroke-width="3"/></g>')
     # drifting pages
-    for _ in range(14):
-        x, y, a = r.uniform(460, 1460), r.uniform(330, 640), r.uniform(-30, 30)
+    for k in range(14):
+        x, y, a = ((r.uniform(420, 660), r.uniform(290, 470)) if k % 2 else (r.uniform(1580, 1860), r.uniform(60, 270))) + (r.uniform(-30, 30),)
         d.add(f'<rect x="{x - 34:.0f}" y="{y - 44:.0f}" width="68" height="88" rx="4" fill="#f6eedc" stroke="#8a7a9a" stroke-width="3" opacity="0.85" transform="rotate({a:.0f} {x:.0f} {y:.0f})"/>')
     # ink floor and pool
     d.add(f'<path d="M0 820 Q960 760 1920 820 V1080 H0 Z" fill="#241a48"/>')
@@ -278,17 +278,17 @@ def scene_goblin_hills():
     d.add(glow(d, 1430, 790, 120, "#ffc777", 0.4))
     ground(d, 820, "#a9cf6c", "#5e9440", 20)
     # stolen signs, crooked
-    for x, y, a in ((700, 860, -12), (880, 900, 9), (1100, 880, -6), (1700, 900, 14)):
+    for x, y, a in ((780, 880, -12), (930, 910, 9), (1150, 890, -6), (1700, 900, 14)):
         d.add(f'<g transform="rotate({a} {x} {y})"><path d="M{x} {y} v-130" stroke="#7a4e2a" stroke-width="12" stroke-linecap="round"/>'
               f'<path d="M{x - 60} {y - 170} h110 l20 22 l-20 22 h-110 Z" fill="#e9d2a8" stroke="{INK}" stroke-width="4" stroke-opacity="0.6"/>'
               f'<circle cx="{x - 30}" cy="{y - 148}" r="14" fill="{r.choice(["#e0567a", "#3a8ad6", "#3fae52"])}"/></g>')
     # washing line of socks
-    for px in (560, 1000):
+    for px in (760, 1200):
         d.add(f'<path d="M{px} 880 V550" stroke="#7a4e2a" stroke-width="12" stroke-linecap="round"/>')
-    d.add(f'<path d="M560 560 Q780 640 1000 560" stroke="#6b4a32" stroke-width="4" fill="none"/>')
+    d.add(f'<path d="M760 560 Q980 640 1200 560" stroke="#6b4a32" stroke-width="4" fill="none"/>')
     for k in range(5):
-        x = 600 + k * 80
-        y = 560 + 80 * 4 * ((x - 560) / 440) * (1 - (x - 560) / 440) * 0.9
+        x = 800 + k * 80
+        y = 560 + 80 * 4 * ((x - 760) / 440) * (1 - (x - 760) / 440) * 0.9
         d.add(f'<path d="M{x} {y:.0f} v40 h24 v-10 h-12 v-30 Z" fill="{["#e23b3b", "#3fae52", "#ffd34d", "#8a5ad6", "#3a8ad6"][k]}" stroke="{INK}" stroke-width="3" stroke-opacity="0.6"/>')
     frame_trees(d, right=False)
     return finish(d)
@@ -306,7 +306,7 @@ def scene_goblin_throne():
     d.add(f'<path d="M0 800 Q960 770 1920 800 V1080 H0 Z" fill="{fl}"/>')
     d.add(rug(d, 1120, 940, 520, 70, "#3fae52", "#ffd34d", "#2e7a3a"))
     # heaps of stolen signposts: arrow boards with picture dots, and posts sticking out, resting on the floor
-    for cx, base in ((520, 860), (960, 850)):
+    for cx, base in ((860, 850), (1230, 840)):
         for k in range(3):
             x = cx + (k - 1) * 70
             d.add(f'<path d="M{x} {base} L{x + (k - 1) * 40} {base - 230}" stroke="#7a4e2a" stroke-width="12" stroke-linecap="round"/>')
@@ -394,7 +394,7 @@ def scene_lake_race():
     d.add(f'<path d="M{ax - 220} 600 Q{ax} 520 {ax + 220} 600 L{ax + 220} 640 Q{ax} 560 {ax - 220} 640 Z" fill="#ffd34d" stroke="{INK}" stroke-width="4" stroke-opacity="0.6"/>')
     d.add(f'<rect x="{ax - 200}" y="880" width="400" height="16" fill="#fbf6ee"/>' + "".join(f'<rect x="{ax - 200 + k * 40}" y="880" width="20" height="8" fill="#2a2a2a"/><rect x="{ax - 180 + k * 40}" y="888" width="20" height="8" fill="#2a2a2a"/>' for k in range(10)))
     # tents
-    for x, c in ((180, "#3a8ad6"), (1700, "#e0567a")):
+    for x, c in ((1560, "#3a8ad6"), (1790, "#e0567a")):
         d.add(f'<path d="M{x - 110} 760 L{x} 620 L{x + 110} 760 Z" fill="{c}" stroke="{INK}" stroke-width="4" stroke-opacity="0.6"/><path d="M{x - 30} 760 L{x} 690 L{x + 30} 760 Z" fill="#2a2a3a" opacity="0.6"/>')
     # pennants with number dots (one to five dots, no digits)
     for k in range(5):
@@ -513,12 +513,56 @@ def frost(svg, over, snow=0.55):
 
 
 def scene_camp_winter():
-    return snow_over(ds.scene_camp(), seed=5, ground_y=820)  # the camp fire stays orange-warm after the wash
+    """Camp under snow: the summer painting (same tent and fire, which sit at the back of the hero's patch so the
+    hero is always by the fire at camp) washed to snow, without the summer flowers, and with snow caps on the two
+    side trees. The camp fire stays orange-warm after the wash."""
+    caps = ""
+    for k, (cx, cy, rr) in enumerate(((-20, 532, 216), (1960, 538, 204))):  # the frame trees' crowns (tree(), s 1.8 / 1.7)
+        caps += (f'<clipPath id="cap{k}"><circle cx="{cx}" cy="{cy}" r="{rr}"/></clipPath><g clip-path="url(#cap{k})">'
+                 f'<path d="M{cx - rr} {cy - rr * 0.45} Q{cx - rr * 0.5} {cy - rr * 0.3} {cx} {cy - rr * 0.42} Q{cx + rr * 0.5} {cy - rr * 0.3} {cx + rr} {cy - rr * 0.45} V{cy - rr} H{cx - rr} Z" fill="#f8fbff"/></g>'
+                 f'<path d="M{cx - rr * 0.9} {cy - rr * 0.44} Q{cx - rr * 0.5} {cy - rr * 0.3} {cx} {cy - rr * 0.42} Q{cx + rr * 0.5} {cy - rr * 0.3} {cx + rr * 0.9} {cy - rr * 0.44}" stroke="#a8bcd4" stroke-width="5" fill="none" opacity="0.7"/>')
+    svg = snow_over(ds.scene_camp(flowers=False), seed=5, ground_y=820)
+    return svg.replace("</svg>", caps + "</svg>")
 
 
 def scene_lair_peak_winter():
-    """Dragon's Peak in winter, for the Lost Baby Dragon."""
-    return snow_over(world.scene_lair_peak(), seed=6, ground_y=860)
+    """Dragon's Peak in winter, for the Lost Baby Dragon: the same mountains and cave as the summer painting, but
+    the meadow is deep snow, the road up is a trodden track in it, and the rocks wear snow caps."""
+    import random
+    d = Doc(934); r = d.r
+    sky(d, "dusk", (260, 460))
+    mountain(d, 1420, 900, 1500, 860, ("#9a82b8", "#6a5288"))
+    mountain(d, 360, 900, 900, 400, ("#b8a0cc", "#8a72a6"))
+    d.add(f'<path d="M1360 330 Q1420 270 1480 330 L1500 400 Q1420 370 1340 400 Z" fill="#17101f"/>')
+    d.add(glow(d, 1420, 380, 150, "#ff9a4a", 0.55))
+    for k in range(5):
+        d.add(f'<circle cx="{1440 + k * 26}" cy="{250 - k * 50}" r="{18 + k * 8}" fill="#6a5a6a" opacity="{0.6 - k * 0.1:.2f}"/>')
+    # snow on the lower slopes, then the snowy meadow
+    d.add(f'<path d="M0 860 Q300 800 700 820 Q1100 760 1500 800 Q1760 820 1920 790 L1920 900 L0 900 Z" fill="#e6eef8" opacity="0.9"/>')
+    sg = d.lin([(0, "#f6f9fd"), (0.6, "#e2eaf4"), (1, "#c6d4e6")])
+    d.add(f'<path d="M0 840 Q480 810 960 848 Q1440 876 1920 834 L1920 {H} L0 {H} Z" fill="{sg}" stroke="#a8bcd4" stroke-width="4" stroke-opacity="0.6"/>')
+    for _ in range(9):
+        x, y = r.uniform(0, W), r.uniform(900, 1060)
+        d.add(f'<path d="M{x - 120:.0f} {y:.0f} Q{x:.0f} {y - 26:.0f} {x + 120:.0f} {y:.0f}" stroke="#ffffff" stroke-width="6" fill="none" opacity="0.8" stroke-linecap="round"/>'
+              f'<path d="M{x - 100:.0f} {y + 8:.0f} Q{x:.0f} {y - 10:.0f} {x + 100:.0f} {y + 8:.0f}" stroke="#b8c8dc" stroke-width="4" fill="none" opacity="0.5" stroke-linecap="round"/>')
+    # the road up is a trodden track in the snow, with footprints
+    path_ribbon(d, [(300, 1070), (800, 950), (1200, 760), (1380, 560), (1420, 420)], 90, "#d6dfea", "#a4b4c8")
+    for k in range(10):
+        t = k / 10
+        x, y = 360 + t * 760, 1050 - t * 260
+        d.add(f'<ellipse cx="{x + (12 if k % 2 else -12):.0f}" cy="{y:.0f}" rx="7" ry="4" fill="#9aaac0" opacity="0.7"/>')
+    for x, y in [(170, 960), (1700, 940), (1800, 1020)]:
+        d.add(f'<ellipse cx="{x}" cy="{y}" rx="46" ry="26" fill="#8f8a9a" stroke="{INK}" stroke-width="3" stroke-opacity="0.4"/>'
+              f'<path d="M{x - 44} {y - 6} Q{x - 30} {y - 34} {x} {y - 30} Q{x + 30} {y - 34} {x + 44} {y - 6} Q{x} {y - 16} {x - 44} {y - 6} Z" fill="#f8fbff" stroke="#a8bcd4" stroke-width="3"/>')
+        d.add(f'<ellipse cx="{x + 8}" cy="{y + 24}" rx="50" ry="8" fill="#8aa0c0" opacity="0.35"/>')
+    for x, y, c in [(1376, 404, "#ffd34d"), (1398, 412, "#ffe08a"), (1446, 408, "#ffd34d"), (1466, 400, "#9fe0ff"), (1424, 414, "#ff9fb8")]:
+        d.add(f'<circle cx="{x}" cy="{y}" r="9" fill="{c}" stroke="{INK}" stroke-width="2" stroke-opacity="0.6"/>')
+    for x, y in [(1360, 360), (1490, 370), (1420, 330)]:
+        d.add(sparkle(x, y, 12, "#fff6c2"))
+    fr = random.Random(6)
+    for _ in range(110):
+        d.add(f'<circle cx="{fr.uniform(0, W):.0f}" cy="{fr.uniform(0, H):.0f}" r="{fr.uniform(2, 6):.1f}" fill="#fff" opacity="0.85"/>')
+    return finish(d, 0.3)
 
 
 def scene_world_map_winter():
