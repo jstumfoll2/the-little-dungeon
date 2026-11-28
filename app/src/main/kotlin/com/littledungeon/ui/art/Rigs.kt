@@ -11,7 +11,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
 import com.littledungeon.R
 import com.littledungeon.engine.rpg.content.ArtAliases
 import com.littledungeon.engine.rpg.hero.HeroClass
@@ -330,7 +328,8 @@ fun Character(
 
 @Composable
 private fun Layer(@DrawableRes id: Int, modifier: Modifier = Modifier) {
-    Image(painterResource(id), contentDescription = null, modifier = modifier.fillMaxSize())
+    // Cut down to what is drawn and shared between screens (see [Layers]): most of every layer is empty canvas.
+    CutLayer(id, modifier)
 }
 
 /** A character standing still: the same layers, no animation. */

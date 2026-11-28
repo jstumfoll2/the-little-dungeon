@@ -96,6 +96,7 @@ import com.littledungeon.engine.rpg.run.Beat
 import com.littledungeon.engine.rpg.run.Prop
 import com.littledungeon.engine.rpg.run.Reply
 import com.littledungeon.engine.rpg.run.Say
+import com.littledungeon.ui.art.CutLayer
 import com.littledungeon.ui.art.Art
 import com.littledungeon.ui.art.HueMark
 import com.littledungeon.ui.art.RuneIcon
@@ -537,15 +538,10 @@ private fun RuneDoor(c: PatternChallenge, turn: Turn, z: Zone) {
     val t = rememberInfiniteTransition(label = "rune")
     val pulse by t.animateFloat(0.75f, 1.15f, infiniteRepeatable(tween(600), RepeatMode.Reverse), label = "pulse")
     Box(Modifier.at(doorX, doorY, doorW, doorH)) {
-        Image(
-            painterResource(R.drawable.art_door_rune_left), null,
-            Modifier.fillMaxSize().graphicsLayer { translationX = -size.width * 0.4f * open },
-        )
-        Image(
-            painterResource(R.drawable.art_door_rune_right), null,
-            Modifier.fillMaxSize().graphicsLayer { translationX = size.width * 0.4f * open },
-        )
-        Image(painterResource(R.drawable.art_door_rune_frame), null, Modifier.fillMaxSize())
+        // The door's three layers are bigger than the screen and mostly empty: read at half size and cut down (see [Layers]).
+        CutLayer(R.drawable.art_door_rune_left, Modifier.fillMaxSize().graphicsLayer { translationX = -size.width * 0.4f * open })
+        CutLayer(R.drawable.art_door_rune_right, Modifier.fillMaxSize().graphicsLayer { translationX = size.width * 0.4f * open })
+        CutLayer(R.drawable.art_door_rune_frame, Modifier.fillMaxSize())
         val s = doorW * (62f / 600f)
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - open }) {
             shown.forEachIndexed { i, rune ->
