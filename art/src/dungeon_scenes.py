@@ -538,7 +538,7 @@ def vine(r, x, y, length, sway=1, leaf="#5fae45", stem="#3f7a35"):
 # Scenes
 # --------------------------------------------------------------------------------------------
 
-def scene_camp():
+def scene_camp(flowers=True):
     d = Doc(101)
     r = d.r
     sky = d.lin([(0, "#9c8fd0"), (0.38, "#f2b6a0"), (0.68, "#ffd796"), (1, "#ffe9b6")])
@@ -626,7 +626,8 @@ def scene_camp():
         if 720 < x < 1880 and y < 1000:
             continue
         col = r.choice(["#ffffff", "#ffd36a", "#ff9fb8", "#c7a6ff"])
-        d.add(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="7" fill="{col}" stroke="{INK}" stroke-width="1.5" stroke-opacity="0.4"/><circle cx="{x:.0f}" cy="{y:.0f}" r="2.5" fill="#e09a2a"/>')
+        if flowers:
+            d.add(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="7" fill="{col}" stroke="{INK}" stroke-width="1.5" stroke-opacity="0.4"/><circle cx="{x:.0f}" cy="{y:.0f}" r="2.5" fill="#e09a2a"/>')
     # framing trees at the edges
     d.add(tree(d, r, -20, 1000, 1.8, ("#4f7d3e", "#66974b", "#86b25c")))
     d.add(tree(d, r, 1960, 980, 1.7, ("#4f7d3e", "#66974b", "#86b25c")))

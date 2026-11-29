@@ -1,10 +1,14 @@
 package com.littledungeon.engine.rpg.art
 
+import com.littledungeon.engine.rpg.content.ArtAliases
 import com.littledungeon.engine.rpg.items.Slot
 import java.io.File
 
-/** How a painted layer moves. FACE is where the eyes and mouth are drawn. */
-enum class Motion { STILL, BODY, HEAD, FACE, TAIL, WING, ARM }
+/**
+ * How a painted layer moves. FACE is where the eyes and mouth are drawn. WING_MIRROR is the right-hand wing of a creature
+ * seen from the front, which flaps opposite the left one. SHADOW stays on the ground while the rest hops or hovers.
+ */
+enum class Motion { STILL, BODY, HEAD, FACE, TAIL, WING, WING_MIRROR, ARM, SHADOW }
 
 /** A point on a character's canvas, 0 to 1 across and down: where a part turns. */
 data class Pivot(val x: Float, val y: Float)
@@ -50,6 +54,10 @@ data class RigSpec(
     val tailRoot: Pivot = Pivot(0.36f, 0.72f),
     val shoulder: Pivot = Pivot(0.62f, 0.6f),
     val wingRoot: Pivot = Pivot(0.45f, 0.43f),
+    /** Floats up and down instead of standing (ghosts, fairies, bats, the Ink Shadow). */
+    val hover: Boolean = false,
+    /** The whole figure sways as one, so tails, arms and wings stay joined to a body that sways. */
+    val swayAll: Boolean = false,
 ) {
     /** Every picture this character needs painted (not gear overlays). */
     val painted: List<String> get() = layers.filter { it.gear == null && !it.isFace && !it.optional }.map { "art_${id}_${it.name}" } + faces.all.map { "art_${id}_$it" }
@@ -141,8 +149,27 @@ object ArtManifest {
     val wizard = onePiece("wizard", 240f / 260f)
     val shadow = onePiece("shadow", 1f)
 
-    /** A person or monster of the open content, painted as `art_<art>_body` and its faces. */
-    fun person(art: String) = onePiece(art, 240f / 260f)
+    /**
+     * A person or monster of the open content, painted as `art_<art>_body` and its faces. Moving parts are painted as
+     * their own layers where a character has them (see art/src/cast.py rig()): wings and tail behind the body, the arm
+     * over it, with pivots where the art roots them.
+     */
+    fun person(art: String) = RigSpec(
+        art,
+        listOf(
+            LayerSpec("shadow", Motion.SHADOW, optional = true),
+            LayerSpec("wing_left", Motion.WING, optional = true),
+            LayerSpec("wing_right", Motion.WING_MIRROR, optional = true),
+            LayerSpec("tail", Motion.TAIL, optional = true),
+            LayerSpec("body", Motion.STILL),
+            LayerSpec("arm", Motion.ARM, optional = true),
+            LayerSpec("face", Motion.FACE),
+        ),
+        faces = Faces(mouthHappy = "mouth_calm"),
+        aspect = 240f / 260f, neck = Pivot(0.5f, 0.95f),
+        tailRoot = Pivot(0.70f, 0.84f), shoulder = Pivot(0.63f, 0.62f), wingRoot = Pivot(0.45f, 0.45f),
+        hover = ArtAliases.hovers(art), swayAll = true,
+    )
 
     val all: List<RigSpec> get() = listOf(babyDragon, bigDragon) + heroes + listOf(ruby, goblin, wizard, shadow)
 

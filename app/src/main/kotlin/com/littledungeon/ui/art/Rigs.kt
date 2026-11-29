@@ -34,8 +34,12 @@ import com.littledungeon.engine.rpg.items.Slot
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 
-/** How a painted layer moves. FACE marks where the eyes and mouth are drawn. */
-enum class Part { STILL, BODY, HEAD, FACE, TAIL, WING, ARM }
+/**
+ * How a painted layer moves. FACE marks where the eyes and mouth are drawn. WING_MIRROR is the right-hand wing of a
+ * creature seen from the front, which flaps opposite the left one. SHADOW stays on the ground while the rest hops or
+ * hovers, and shrinks a little as a hovering creature rises.
+ */
+enum class Part { STILL, BODY, HEAD, FACE, TAIL, WING, WING_MIRROR, ARM, SHADOW }
 
 data class Piece(@DrawableRes val res: Int, val part: Part)
 
@@ -52,6 +56,10 @@ data class Rig(
     val tailRoot: TransformOrigin = TransformOrigin(0.36f, 0.72f),
     val shoulder: TransformOrigin = TransformOrigin(0.62f, 0.6f),
     val wingRoot: TransformOrigin = TransformOrigin(0.45f, 0.43f),
+    /** Floats up and down instead of standing (ghosts, fairies, bats, the Ink Shadow). */
+    val hover: Boolean = false,
+    /** The whole figure sways as one, so tails, arms and wings stay joined to a body that sways. */
+    val swayAll: Boolean = false,
 )
 
 enum class Mood { CALM, TALKING, HAPPY, SCARED, LISTENING }
@@ -82,7 +90,7 @@ object Rigs {
             painted(f.eyeOpen) ?: R.drawable.art_goblin_eye_open, painted(f.eyeClosed) ?: R.drawable.art_goblin_eye_closed,
             calm, painted(f.mouthHappy) ?: calm, painted(f.mouthTalk) ?: calm,
             aspect = spec.aspect, neck = origin(spec.neck), tailRoot = origin(spec.tailRoot),
-            shoulder = origin(spec.shoulder), wingRoot = origin(spec.wingRoot),
+            shoulder = origin(spec.shoulder), wingRoot = origin(spec.wingRoot), hover = spec.hover, swayAll = spec.swayAll,
         )
     }
 
@@ -93,7 +101,9 @@ object Rigs {
         Motion.FACE -> Part.FACE
         Motion.TAIL -> Part.TAIL
         Motion.WING -> Part.WING
+        Motion.WING_MIRROR -> Part.WING_MIRROR
         Motion.ARM -> Part.ARM
+        Motion.SHADOW -> Part.SHADOW
     }
 
     val babyDragon = build(ArtManifest.babyDragon)
@@ -115,6 +125,7 @@ object Rigs {
     fun byArt(name: String): Rig {
         val art = ArtAliases.resolve(name)
         if (art == "dragon_big") return bigDragon
+        if (art == "ruby") return ruby
         val spec = ArtManifest.person(art)
         if (spec.painted.any { Art.byName(it) == null }) return goblin
         return build(spec)
@@ -179,26 +190,51 @@ fun Character(
         }
     }
     val tilt by animateFloatAsState(if (mood == Mood.LISTENING) 10f else 0f, label = "tilt")
+    // A slow float for creatures that hover; out of step with the breath so it never looks mechanical.
+    val float by idle.animateFloat(0f, 1f, infiniteRepeatable(tween(2300, easing = EaseInOutSine), RepeatMode.Reverse), label = "float")
+    val lift = if (rig.hover) float else 0f
 
     Box(modifier.aspectRatio(rig.aspect).graphicsLayer { scaleX = if (facingLeft) -1f else 1f }) {
+        // The shadow stays on the ground, and shrinks as a hovering creature rises or a happy one hops.
+        for (piece in rig.pieces) if (piece.part == Part.SHADOW) {
+            Layer(
+                piece.res,
+                Modifier.graphicsLayer {
+                    transformOrigin = TransformOrigin(0.5f, 0.95f)
+                    val up = lift * 0.6f - hop.value * 3f
+                    scaleX = 1f - up * 0.12f
+                    alpha = 1f - up * 0.3f
+                },
+            )
+        }
+        val sway = Modifier.graphicsLayer {
+            transformOrigin = rig.neck
+            rotationZ = tilt + (breath - 0.5f) * 2.5f
+            translationY = -breath * size.height * 0.012f
+        }
         Box(
             Modifier.fillMaxSize().graphicsLayer {
-                translationY = hop.value * size.height
+                translationY = (hop.value - lift * 0.05f) * size.height
                 translationX = if (mood == Mood.SCARED) shiver * size.width * 0.006f else 0f
-            },
+            }.then(if (rig.swayAll) sway else Modifier),
         ) {
             for (piece in rig.pieces) {
-                val head = Modifier.graphicsLayer {
-                    transformOrigin = rig.neck
-                    rotationZ = tilt + (breath - 0.5f) * 2.5f
-                    translationY = -breath * size.height * 0.012f
-                }
+                // When the whole figure sways, the head needs no sway of its own.
+                val head = if (rig.swayAll) Modifier else sway
                 when (piece.part) {
+                    Part.SHADOW -> Unit
                     Part.STILL -> Layer(piece.res)
                     Part.BODY -> Layer(piece.res, Modifier.graphicsLayer { transformOrigin = TransformOrigin(0.5f, 0.95f); scaleY = 1f + breath * 0.02f })
                     Part.HEAD -> Layer(piece.res, head)
                     Part.TAIL -> Layer(piece.res, Modifier.graphicsLayer { transformOrigin = rig.tailRoot; rotationZ = wag })
                     Part.WING -> Layer(piece.res, Modifier.graphicsLayer { transformOrigin = rig.wingRoot; rotationZ = if (flap) wing else 0f })
+                    Part.WING_MIRROR -> Layer(
+                        piece.res,
+                        Modifier.graphicsLayer {
+                            transformOrigin = TransformOrigin(1f - rig.wingRoot.pivotFractionX, rig.wingRoot.pivotFractionY)
+                            rotationZ = if (flap) -wing else 0f
+                        },
+                    )
                     Part.ARM -> Layer(
                         piece.res,
                         Modifier.graphicsLayer {
