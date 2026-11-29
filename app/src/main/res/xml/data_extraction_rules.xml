@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  PROJECT_DECISIONS.md #18: nothing goes to cloud backup, but moving to a new phone or tablet brings the adventure along
+  (the save, the adventure in progress, the dragon's name and its recorded voice, and the settings). The voice files the
+  app makes for itself are left behind and made again.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="save.json" />
+        <include domain="file" path="challenges.jsonl" />
+        <include domain="file" path="journey.json" />
+        <include domain="file" path="journey.log" />
+        <include domain="file" path="journey.night.json" />
+        <include domain="file" path="dino_name.m4a" />
+        <include domain="sharedpref" path="dragon.xml" />
+        <include domain="sharedpref" path="settings.xml" />
+    </device-transfer>
+</data-extraction-rules>

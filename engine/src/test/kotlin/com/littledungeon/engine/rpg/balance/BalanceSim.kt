@@ -14,6 +14,8 @@ import com.littledungeon.engine.rpg.run.Reply
 import com.littledungeon.engine.rpg.run.effortSeconds
 import com.littledungeon.engine.rpg.run.speech
 import com.littledungeon.engine.rpg.world.WorldMemory
+import com.littledungeon.engine.rpg.run.bestRoad
+import com.littledungeon.engine.rpg.run.roadsHere
 import com.littledungeon.engine.util.Clock
 import java.io.File
 import kotlin.random.Random
@@ -129,7 +131,9 @@ object BalanceSim {
                 is Beat.Travel -> {
                     batch.travels++
                     val open = b.routes.indices.filter { !b.routes[it].blocked }
-                    val marked = b.routes.indexOfFirst { it.marked }
+                    // Where nobody points (a story whose way is said aloud), the child follows the way that was said.
+                    val marked = b.routes.indexOfFirst { it.marked }.takeIf { it >= 0 }
+                        ?: j.bestRoad(j.roadsHere())?.let { best -> b.routes.indexOfFirst { it.to == best.other(b.here) } } ?: -1
                     Reply.Picked(if (marked >= 0 && r.nextDouble() < 0.6) marked else open.random(r))
                 }
                 is Beat.Shop -> {
@@ -159,6 +163,24 @@ object BalanceSim {
         batch.beats += guard
         batch.minutes += seconds / 60.0
         return j
+    }
+
+    /** One child playing [adventures] journeys in a row: the worlds after each, in order. */
+    fun saga(accuracy: Double, adventures: Int, seed: Int = 5): Pair<Batch, List<WorldMemory>> {
+        val batch = Batch(accuracy, 1, adventures)
+        val r = Random(seed)
+        var hero = Hero()
+        var skills = SkillBook()
+        var world = WorldMemory()
+        val worlds = mutableListOf<WorldMemory>()
+        repeat(adventures) {
+            val j = playJourney(accuracy, r.nextLong(), hero, skills, world, batch, r)
+            hero = j.hero
+            skills = j.skills
+            world = j.world
+            worlds += world
+        }
+        return batch to worlds
     }
 
     /** [children] simulated children, each playing [journeysEach] journeys in a row (hero, skills and world carry forward). */
