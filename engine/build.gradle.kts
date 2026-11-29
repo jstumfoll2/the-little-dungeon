@@ -42,3 +42,12 @@ tasks.register<JavaExec>("balanceReport") {
     mainClass.set("com.littledungeon.engine.rpg.balance.BalanceSimKt")
     args(layout.buildDirectory.file("balance/report.md").get().asFile.absolutePath)
 }
+
+// Writes the art manifest (every character's layers and pivots, and the stage) for scripts/art-review.py.
+tasks.register<JavaExec>("artManifest") {
+    group = "build"
+    description = "Writes the art manifest to build/art/manifest.json for the art review tool."
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("com.littledungeon.engine.rpg.art.ArtManifestKt")
+    args(layout.buildDirectory.file("art/manifest.json").get().asFile.absolutePath)
+}

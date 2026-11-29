@@ -47,4 +47,14 @@ class ArtCoverageTest {
         val gone = missing(places) + missing(Icons.all)
         assertTrue(gone.isEmpty(), "missing pictures: $gone")
     }
+
+    @Test
+    fun everyRigInTheManifestIsPainted() {
+        if (res == null) return
+        val people = (Content.npcs.map { it.art } + Content.monsters.map { it.art }).map { ArtAliases.resolve(it) }.distinct()
+            .filter { a -> com.littledungeon.engine.rpg.art.ArtManifest.all.none { it.id == a } }
+        val rigs = com.littledungeon.engine.rpg.art.ArtManifest.all + people.map { com.littledungeon.engine.rpg.art.ArtManifest.person(it) }
+        val gone = rigs.flatMap { r -> r.painted.map { it.removePrefix("art_") } }.filterNot { has(it) }
+        assertTrue(gone.isEmpty(), "missing layers: $gone")
+    }
 }
