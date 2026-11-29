@@ -1412,3 +1412,44 @@ quietly turned it into a different story (a test showed an adventure at Gloomwoo
 Jason asked to keep saved adventures between updates as well as possible.
 
 **What might cause us to change it:** Saved snapshots at each night (Engine v2), which would replace most of the replay.
+
+### 69. Story Engine v2: books, a story's own pack, and saved nights
+
+**Status:** Accepted · 2026-11-29 · issue #29
+
+**Decision:** The Storybook is read in two books. Book One, "The Fading Storybook", has six pages: the four built stories, then
+Ruby's Quest, then the Ink Shadow finale and the Storybook Ball. Book Two, "The Hero's Own Story", has five: the Goblin King, Rascal in
+Disguise, the Great Race and the Winter Market, then the Lost Baby Dragon. (The storyline plan said six pages for Book Two; it has four
+stories and a finale, so it has five.) Each story is its own content pack. The shared world (every place, road, person, item and monster
+that was in the game before) stays in `CorePack`, because the order of those lists is part of what a seed decides. A story's new places,
+roads and people only come onto the map while it is told (or after it), so they change nothing in the other stories. The journey's state is
+one `JourneyState`, saved at each night, and the morning's dice are rolled from the seed and the day, so a resume replays one day at most.
+
+**Why we made it:** Six of the nine planned stories needed a shape the old engine could not hold, and the replay of a whole adventure was
+the weakest part of keeping a save across updates.
+
+**What might cause us to change it:** A third book, or a story that needs to change the shared world itself.
+
+### 70. Places that come with their story may sit nearer camp
+
+**Status:** Accepted · 2026-11-29
+
+**Decision:** A lair that is always on the map is at least five roads from camp. One that appears with its story (the Tapestry Hall,
+Grubnik's Throne, the Finish Line) needs at least three, because the story's own places (the castle and its cellars, the Goblin Den) are
+the journey to it. Every lair still has two roads to it that share nothing.
+
+**Why we made it:** The storyline puts Castle Whisperwood north of camp and the Goblin Den in the western hills, close to home.
+
+### 71. Tablets and new devices
+
+**Status:** Accepted · 2026-11-29
+
+**Decision:** The game keeps its landscape lock where Android 16 still allows it (`PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY`), and in
+any tall window it draws itself in a 16:9 frame instead of squashing. Decision #18 is now what the manifest does: no cloud backup, but a
+move to a new phone or tablet brings the save, the adventure in progress and the dragon's recorded name.
+
+**Why we made it:** Android 16 ignores orientation locks on large screens for apps that target it, and the son's tablet is a likely second
+device.
+
+**What might cause us to change it:** A real portrait layout.
+

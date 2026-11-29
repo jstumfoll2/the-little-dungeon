@@ -36,18 +36,27 @@ Everything the child does happens in `rpg/run`:
   time). `Journey.replay(seed, hero, skills, world, commands)` rebuilds the same journey beat for beat. This is how the app saves after every
   tap and how a playtest note can be replayed. Nothing in the engine may use another source of randomness or time.
 - **Days.** `Beat.effortSeconds()` estimates how long a beat takes a child. After `Journey.DAY_SECONDS` of it, the party camps (`Beat.Night`).
+- **Nights are saved.** At each night the journey's state is copied into a `JourneyState` (`Journey.atNight()`), and the morning's dice are
+  rolled fresh from the seed and the day. Resuming loads the last night (`Journey.fromNight`) and replays only that day's taps (decision #69).
+- **Stories have a shape of their own (Story Engine v2).** The Storybook is a `Campaign` of `Book`s, each with chapters that open when the
+  chapters they need are done, and a finale. A story (`Arc`) has a list of `Objective`s (get, reach, talk, gather, clear) and one `Climax`
+  (`BossChoice`: fight or make peace; `PuzzleScene`: puzzles with nobody to fight; `Circuit`: a ring of stops and a choice at the end). Friends
+  can travel with the hero (`Effect.Join`); places and roads can appear with a story (`shownWhen`); a story can be set in winter, have its
+  way said instead of pointed (`Guide.DIRECTIONS`), or lose the baby dragon until the end. `StoryContractTest` plays every story every way it
+  can end and holds it to the same promises.
 
 What the journey is made from, in `rpg/*`:
 
 | Package | What is in it |
 |---|---|
-| `content` | `Content`: the registry. Items, monsters, locations, roads, arcs, people, shops and flag-opened roads are `ContentPack`s built once, looked up by id. |
+| `content` | `Content`: the registry. Items, monsters, locations, roads, arcs, people, shops and flag-opened roads are `ContentPack`s built once, looked up by id. `CorePack` holds the shared world; every story has its own pack (`StoryPacks.kt`, `BookOnePacks.kt`, `BookTwoPacks.kt`) with its new people, places and items. A `Journey` takes a `Registry`, so tests can pass their own. |
 | `world` | `Kingdom` (places and roads, `CoreKingdom`), `Terrain`, `RoomKind`, `WorldMemory` (what is remembered between adventures). |
-| `story` | `Arc` (a story with variants, moments, setup, peace and fight steps), `ArcPicker`, `Npc` and dialog graphs (`Dialog.kt`: conditions and effects), `Quest` (favors for the quest book, read from flags), `CoreArcs`, `CoreNpcs`, `CoreQuests`. |
+| `story` | `Arc` (a story with variants, moments, setup, objectives and a climax), `Book`/`Campaign`/`CoreBooks` (the two books of the Storybook), `ArcPicker`, `Npc` and dialog graphs (`Dialog.kt`: conditions and effects), `Quest` (favors for the quest book, read from flags), `CoreArcs`, `CoreNpcs`, `CoreQuests`. |
 | `hero` | `Hero` (class, stars, coins, bag, worn gear), `HeroClass`, `Power`, `Progression` (levels and unlocks). |
 | `battle` | `Monster`, `Tier`, `CoreMonsters`; fights are rounds with a puzzle each. |
 | `items` | `Item`, `Slot`, `Obstacle`, shops. |
-| `learn` | `Skill`, `SkillBook` (levels), `ChallengeRecord`, `Challenge` kinds, `ChallengeFactory` (makes puzzles), `Coach` (hints and explanations), `Words` (numbers and letters said right). |
+| `learn` | `Skill`, `SkillBook` (levels), `ChallengeRecord`, `Challenge` kinds, `ChallengeFactory` (makes puzzles), `Coach` (hints and explanations), `Words` (numbers and letters said right), `SkillModule`s (directions, ordering, same and different, first/second/third, more and fewer, coins: each makes, explains and lists its own sentences), `Judging` (whether a try is right, for the screens). |
+| `art` | `ArtManifest`: every character's layers, order, pivots and faces, and the `Stage` (where feet and choices go on a backdrop). The app builds its rigs from it, `scripts/art-review.py` stacks the same layers, and CI checks them. |
 | `rpg/VoiceCatalog.kt` | Lists every sentence the game can say, for the build to record. |
 
 ### Content is data
@@ -86,25 +95,28 @@ ui/game/QuestBookUi.kt  the quest book: story so far, open quests, next stop, an
 ui/game/MagicFx.kt      magic effects the narrator's words set off (sparkles, poofs, the wizard's hat); Finale.kt: the end of an adventure
 ui/art                  Rigs (layered characters), Pictures (art by name), Pictos (button symbols drawn in code)
 audio                   Narrator (plays recordings, makes missing sentences), Sfx, VoiceBank, KokoroVoice
-data/Save.kt            save.json, journey.json + journey.log, challenges.jsonl; all in the app's private storage
+data/Save.kt            save.json, journey.json + journey.log + journey.night.json, challenges.jsonl; all in the app's private storage
 feedback                FeedbackLog: the playtest note (screen, seed, taps, last things said)
 ```
 
-The UI decides nothing about the story: it shows a beat and sends back a reply. (One known exception: the puzzle screens still judge
-whether a try is right; moving that into the engine is step 2.8 of the improvement plan.)
+The UI decides nothing about the story: it shows a beat and sends back a reply. Whether a try is right is decided by the engine's `Judging`.
+In a tall window (a tablet on Android 16 may no longer be locked to landscape) the game is drawn in a 16:9 frame (`LandscapeFrame`).
 
 ### Saving
 
 `save.json` has the hero, skill levels and what the world remembers, stored when an adventure ends. While one is under way, `journey.json`
 (its seed and starting state) and `journey.log` (one line per tap) hold it; leaving, closing or losing the phone leaves it waiting at the camp
 (decision #53). The save keeps its story, and each tap the signature of the beat it answered, so a newer build of the game
-replays it as closely as it can (decision #68). `challenges.jsonl` gets each puzzle as it is answered. Nothing leaves the phone: the app has no network permission.
+replays it as closely as it can (decision #68). `journey.night.json` is the state at the last night, so a resume replays one day at most
+(decision #69). `challenges.jsonl` gets each puzzle as it is answered. Nothing leaves the phone: the app has no network permission, and no
+cloud backup; moving to a new device brings the save along (decision #18, `res/xml/data_extraction_rules.xml`).
 
 ### Art
 
 Art is drawn as code in `art/src/*.py` (SVG), built into layered WebP pictures by `art/build.py` (Chromium and ffmpeg), and committed as
 `app/src/main/res/drawable-nodpi/art_*.webp`. `Rigs` stacks the layers of a character (body, gear, hat) and animates them; `Art.byName` finds a
-picture by name. Every layer is painted on its character's whole canvas and is mostly empty, so `ui/art/Layers` cuts each one down to
+picture by name. The layers of every character, their order and pivots are listed once in the engine's `ArtManifest`; `Rigs` is built from
+it. Every layer is painted on its character's whole canvas and is mostly empty, so `ui/art/Layers` cuts each one down to
 what is drawn when it is first loaded and keeps it in one shared cache (about 83% less memory than the whole pictures). Backdrops are 1920x1080 scenes. Known layering problems and the fix plan are in the review's section 6.
 
 ### Sound
@@ -116,7 +128,10 @@ Spoken words are the recordings above. Sound effects are small files in `assets/
 
 - `./gradlew :engine:test` runs about 80 tests: rules, content, learning rules, the command log, voice coverage, and the **balance
   harness** (`rpg/balance`): simulated children play many journeys and the tests hold what matters (levels follow ability, answers can't be
-  guessed from where they sit, no forced fights, a sitting is about ten minutes). `./gradlew :engine:balanceReport` prints the full table.
+  guessed from where they sit, no forced fights, a sitting is about ten minutes, and one child playing thirty adventures reads both books).
+  `./gradlew :engine:balanceReport` prints the full table. `StoryContractTest` holds every story to its promises.
+- The `check` job runs the engine tests (all but the slow voice catalog), builds the release app, and checks the art layers against the
+  manifest (`scripts/art-review.py --check`).
 - The `Build` workflow: fetches the voice, lists and records every sentence, runs the engine tests, builds the debug APK, prints the balance
   report in the run summary, and on `main` publishes a new numbered release (`build-N`) with the APK (decision #65).
 - The app has no tests yet (they need the Android SDK); screenshot tests are step 4.6 of the plan.
