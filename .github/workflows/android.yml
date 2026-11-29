@@ -73,7 +73,7 @@ jobs:
         run: python3 scripts/render-voice.py engine/build/voice/lines.txt app/src/main/assets/kokoro voice-cache app/src/main/assets/voice
 
       - name: Test the engine and build the app
-        run: ./gradlew :engine:test :app:assembleDebug --stacktrace ${{ steps.release.outputs.number && format('-PbuildNumber={0}', steps.release.outputs.number) || '' }}
+        run: ./gradlew :engine:test :app:assembleRelease --stacktrace ${{ steps.release.outputs.number && format('-PbuildNumber={0}', steps.release.outputs.number) || '' }}
 
       # Simulated children play many journeys: how long it takes, which skills come up, whether levels drift.
       - name: Balance report
@@ -84,8 +84,8 @@ jobs:
       - name: Keep the APK with this run
         uses: actions/upload-artifact@v4
         with:
-          name: the-little-dungeon-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: the-little-dungeon
+          path: app/build/outputs/apk/release/app-release.apk
 
       # On main, publish a new numbered release with the APK. The file keeps one name, so
       # https://github.com/<owner>/<repo>/releases/latest/download/the-little-dungeon.apk is always the newest build.
@@ -95,7 +95,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ steps.release.outputs.number }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk the-little-dungeon.apk
+          cp app/build/outputs/apk/release/app-release.apk the-little-dungeon.apk
           gh release create "build-$NUMBER" the-little-dungeon.apk \
             --target "$GITHUB_SHA" \
             --title "Build $NUMBER" \

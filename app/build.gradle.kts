@@ -38,8 +38,14 @@ android {
     }
 
     buildTypes {
+        // The build that is released: optimized and not debuggable, which makes the screens and animations much smoother.
+        // It is signed with the same shared key as the debug build, so it installs over every earlier build and keeps progress.
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            // Pictures are found by name (Art.byName), so no resource may be dropped for looking unused.
+            isShrinkResources = false
+            signingConfig = signingConfigs.getByName("debug")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 
@@ -68,4 +74,6 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui.tooling.preview)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    // Installs the startup profiles Compose ships with, so a sideloaded APK is smooth from its first launch.
+    implementation(libs.androidx.profileinstaller)
 }

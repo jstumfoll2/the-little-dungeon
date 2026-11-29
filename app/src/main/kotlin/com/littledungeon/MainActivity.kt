@@ -37,9 +37,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         hideSystemBars()
-        dragon = DragonName(this)
-        sfx = Sfx(this)
-        narrator = Narrator(this) { dragon.name }
+        val app = application as LittleDungeonApp
+        dragon = app.dragon
+        sfx = app.sfx
+        narrator = app.narrator
         setContent {
             LittleDungeonTheme {
                 CompositionLocalProvider(LocalNarrator provides narrator, LocalDragonName provides dragon, LocalSfx provides sfx) {
@@ -81,8 +82,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        narrator.shutdown()
-        sfx.release()
+        // The narrator and the sounds belong to the app (LittleDungeonApp), so a rebuilt screen keeps them.
+        narrator.stop()
         super.onDestroy()
     }
 

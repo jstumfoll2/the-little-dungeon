@@ -95,6 +95,7 @@ class Narrator(context: Context, private val name: () -> String) {
     private val pending = ConcurrentHashMap<Voice.Piece, Deferred<Pcm?>>()
 
     init {
+        scope.launch(Dispatchers.IO) { bank.preload() }
         // A name typed on the phone means some sentences must be made here; get the voice ready.
         if (name() != Voice.DEFAULT_NAME) scope.launch(Dispatchers.Default) { bank.warmUp() }
     }
