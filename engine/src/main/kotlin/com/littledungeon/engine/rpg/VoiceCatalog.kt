@@ -171,6 +171,11 @@ private fun enumerateDomains(hear: (List<Speech>) -> Unit) {
     for (npc in Content.npcs) {
         hear(Speech.of("<${npc.who.tag}>${npc.intro}"))
         for (n in npc.nodes) hear(Speech.of("<${npc.who.tag}>${n.says}"))
+        // A friend in the party who helps with a puzzle.
+        if (npc.helpsWith != null) {
+            hear(Speech.of(JourneyLines(Random(1)).askFriend(npc.name)))
+            hear(Speech.of("<${npc.who.tag}>${npc.helpLine ?: JourneyLines(Random(1)).friendHelps()}"))
+        }
     }
     for (m in Content.monsters) for (t in listOf(m.taunt, m.beaten, m.wins)) hear(Speech.of(t))
     // Every line that takes nothing in, every way it can be said: a rare variant is drawn by asking many times.

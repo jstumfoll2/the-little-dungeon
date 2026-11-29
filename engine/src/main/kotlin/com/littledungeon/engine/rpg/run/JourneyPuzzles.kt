@@ -13,6 +13,7 @@ import com.littledungeon.engine.rpg.learn.PickOne
 import com.littledungeon.engine.rpg.learn.Skill
 import com.littledungeon.engine.rpg.learn.Thing
 import com.littledungeon.engine.rpg.learn.Words
+import com.littledungeon.engine.rpg.story.Npc
 
 /**
  * A puzzle dressed for a place: which skill it practices, and the words that set it up. The place decides
@@ -174,14 +175,23 @@ private fun Journey.rescue(
     val charms = if (charmUsed) emptyList() else owned.filter { it.isCharm }.sortedBy { it.guess }.take(2)
     // Sparkle magic (the Wizard's, the Spellkeeper's, the baby dragon's breath) works like a charm that is never in the bag.
     val sparkle = if (!charmUsed && sparkleLeft > 0 && c is PickOne) SPARKLE else null
-    if (tool == null && charms.isEmpty() && sparkle == null) return onFail()
+    // A friend in the party who knows this kind of puzzle helps once an adventure, the same way.
+    val friend = if (!charmUsed && c is PickOne) partyHelper(c.skill) else null
+    if (tool == null && charms.isEmpty() && sparkle == null && friend == null) return onFail()
     val options = buildList {
         tool?.let { add(it to "tool") }
         charms.forEach { add(it to "charm") }
         sparkle?.let { add(it to "sparkle") }
+        friend?.let { add(Item("friend_${it.id}", it.name, ItemKind.CHARM, it.helpLine ?: "", guess = 1) to "friend") }
     }
-    // Sparkle magic has no picture of its own: it is shown as the wand it comes from.
-    val choices = options.map { (item, kind) -> Choice(if (kind == "sparkle") "item_magic_wand" else "item_${item.id}", "Use the ${item.name}") } + Choice("hub_leave", "Give up")
+    // Sparkle magic has no picture of its own: it is shown as the wand it comes from. A friend is asked with the talk picture.
+    val choices = options.map { (item, kind) ->
+        when (kind) {
+            "sparkle" -> Choice("item_magic_wand", "Use the ${item.name}")
+            "friend" -> Choice("talk_ask", say.askFriend(item.name))
+            else -> Choice("item_${item.id}", "Use the ${item.name}")
+        }
+    } + Choice("hub_leave", "Give up")
     val ask = Speech.of(say.rescueAsk())
     return listOf(
         JStep(Beat.Choose(scene, ask, choices)) { reply ->
@@ -195,10 +205,19 @@ private fun Journey.rescue(
                 }
                 else -> {
                     val sparkling = picked.second == "sparkle"
-                    if (sparkling) sparkleLeft-- else hero = hero.take(picked.first.id)
+                    val helper = friend?.takeIf { picked.second == "friend" }
+                    when {
+                        sparkling -> sparkleLeft--
+                        helper != null -> runFlags += "helped:${helper.id}"
+                        else -> hero = hero.take(picked.first.id)
+                    }
                     val more = extraWrong(c, picked.first, wrong)
                     listOf(
-                        tell(scene, if (sparkling) say.sparkleWorks() else say.charmWorks(picked.first.name)),
+                        when {
+                            sparkling -> tell(scene, say.sparkleWorks())
+                            helper != null -> tell(scene, "<${helper.who.tag}>${helper.helpLine ?: say.friendHelps()}")
+                            else -> tell(scene, say.charmWorks(picked.first.name))
+                        },
                         askOnce(scene, c, oops, yay, obstacle, prop, wrong + more, charmUsed = true, onWin = onWin, onFail = onFail),
                     )
                 }
@@ -206,6 +225,10 @@ private fun Journey.rescue(
         },
     )
 }
+
+/** The first friend in the party who helps with [skill] and has not helped yet this adventure. */
+internal fun Journey.partyHelper(skill: Skill): Npc? =
+    party.mapNotNull { Content.npc(it) }.firstOrNull { it.helpsWith == skill && "helped:${it.id}" !in runFlags }
 
 /** Sparkle magic as an item: not in any bag or shop, it takes one wrong answer away. */
 private val SPARKLE = Item("sparkle_magic", "Sparkle Magic", ItemKind.CHARM, "Sparkle magic takes one wrong answer away.", guess = 1)

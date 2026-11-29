@@ -80,6 +80,9 @@ class Journey(
         internal set
     val records = mutableListOf<ChallengeRecord>()
 
+    /** Friends travelling with the hero this adventure (npc ids), in the order they joined. */
+    val party = mutableListOf<String>()
+
     internal val levelBefore = startHero.level
     internal val coinsBefore = startHero.coins
     internal val stars = mutableMapOf<Attribute, Int>()
@@ -222,7 +225,8 @@ class Journey(
 
     // ------------------------------------------------------------- helpers shared by the parts
 
-    internal val cast: Set<Actor> get() = setOf(Actor.HERO, Actor.COMPANION)
+    /** The hero, the baby dragon, and every friend in the party. */
+    internal val cast: Set<Actor> get() = setOf(Actor.HERO, Actor.COMPANION) + party.mapNotNull { Content.npc(it)?.actor }
 
     internal fun scene(
         place: Place, vararg extra: Actor, mood: Mood = Mood.CALM, cleared: Boolean = false,
@@ -316,7 +320,7 @@ class Journey(
         if (delta > 0) gain(Attribute.KINDNESS, delta * KINDNESS_PER_FRIENDSHIP)
     }
 
-    internal fun holds(c: Cond): Boolean = when (c) {
+    fun holds(c: Cond): Boolean = when (c) {
         is Cond.HasItem -> hero.count(c.itemId) >= c.n
         is Cond.Coins -> hero.coins >= c.atLeast
         // A Guardian is a magnet for friends: kind choices are always open to them.

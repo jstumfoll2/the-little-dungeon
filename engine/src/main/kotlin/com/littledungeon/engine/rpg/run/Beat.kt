@@ -132,7 +132,8 @@ sealed interface Beat {
     }
 
     /** A story choice between pictures. Reply [Reply.Picked]. */
-    data class Choose(override val scene: Scene, val prompt: List<Speech>, val options: List<Choice>) : Beat
+    /** [nameOptions] false: the pictures are known already (a town visited before), so they appear at once, unnamed. */
+    data class Choose(override val scene: Scene, val prompt: List<Speech>, val options: List<Choice>, val nameOptions: Boolean = true) : Beat
 
     /**
      * Pick where to go on the map of the kingdom. Reply [Reply.Picked] with the index of the route.

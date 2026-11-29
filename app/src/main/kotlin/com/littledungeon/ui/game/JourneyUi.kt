@@ -52,6 +52,8 @@ import com.littledungeon.engine.rpg.run.BattleView
 import com.littledungeon.engine.rpg.run.Beat
 import com.littledungeon.engine.rpg.run.Journey
 import com.littledungeon.engine.rpg.run.NpcView
+import com.littledungeon.engine.rpg.run.shownLocations
+import com.littledungeon.engine.rpg.run.shownRoads
 import com.littledungeon.engine.rpg.world.LocationKind
 import com.littledungeon.engine.rpg.world.Terrain
 import com.littledungeon.ui.art.Art
@@ -127,7 +129,7 @@ fun TravelBeat(beat: Beat.Travel, journey: Journey, say: (List<Speech>) -> Unit,
         KingdomPainting(w, h)
         // Every road, faint; the ones out of here, bold.
         Canvas(Modifier.fillMaxSize()) {
-            kingdom.roads.forEach { r ->
+            journey.shownRoads.forEach { r ->
                 val a = kingdom.location(r.a)
                 val b = kingdom.location(r.b)
                 val here = r.touches(beat.here)
@@ -141,7 +143,7 @@ fun TravelBeat(beat: Beat.Travel, journey: Journey, say: (List<Speech>) -> Unit,
         }
         val size = h * 0.085f
         // Places that are not down a road from here.
-        kingdom.locations.forEach { l ->
+        journey.shownLocations.forEach { l ->
             if (beat.routes.any { it.to == l.id } || l.id == beat.here) return@forEach
             val seen = l.id in journey.visited
             Marker(l.name, kindColor(l.kind), size * 0.7f, Modifier.at(box.x(l.x), box.y(l.y), size * 2.6f, size * 1.6f), faded = !seen)

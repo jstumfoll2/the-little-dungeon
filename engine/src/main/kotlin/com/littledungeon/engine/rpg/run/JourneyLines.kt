@@ -287,6 +287,16 @@ internal class JourneyLines(private val r: Random) {
 
     // ------------------------------------------------------------- the story
 
+    fun morePeople() = "Meet more people"
+
+    fun whoElse() = "Who else would you like to talk to?"
+
+    fun backToTown() = "Go back"
+
+    fun askFriend(name: String) = "Ask $name for help"
+
+    fun friendHelps() = "I know this kind! Let me cross one out for you."
+
     fun peaceOops() = pick("<pet>Not quite! Try again, gently.", "<pet>Hmm, not that one. Have another look!")
 
     fun chapter(n: Int, title: String) = "Chapter ${Words.number(n)}: $title."

@@ -4,6 +4,7 @@ import com.littledungeon.engine.model.Speech
 import com.littledungeon.engine.rpg.content.Content
 import com.littledungeon.engine.rpg.items.Obstacle
 import com.littledungeon.engine.rpg.learn.Thing
+import com.littledungeon.engine.rpg.story.Cond
 import com.littledungeon.engine.rpg.story.Effect
 import com.littledungeon.engine.rpg.story.Npc
 import com.littledungeon.engine.rpg.story.ShopDef
@@ -39,21 +40,52 @@ internal fun Journey.townHub(l: Location, first: Boolean, woke: Boolean = false)
 /** The things to do in a town: talk to the people who live there, rest, or move on. */
 internal fun Journey.hub(l: Location): List<JStep> {
     val s = sceneAt(l)
-    val people = l.residents.mapNotNull { Content.npc(it) }
+    val home = l.residents.mapNotNull { Content.npc(it) }.filter { n -> n.presentWhen?.let { holds(it) } ?: true }
+    // At most [TOWN_PEOPLE] faces: the ones with something new to say in this story first, and a picture for the rest.
+    val people = if (home.size <= TOWN_PEOPLE) home else home.sortedByDescending { hasNews(it) }.take(TOWN_PEOPLE - 1)
+    val more = home - people.toSet()
     val canRest = l.shops.contains("healer") || l.kind == LocationKind.CAMP
     val choices = people.map { Choice("${it.art}_body", "Talk to ${it.name}") } +
+        (if (more.isNotEmpty()) listOf(Choice("talk_listen", say.morePeople())) else emptyList()) +
         (if (canRest) listOf(Choice("hub_inn", if (l.kind == LocationKind.CAMP) "Rest by the fire" else "Rest at the inn")) else emptyList()) +
         Choice("hub_leave", "Move on")
+    // The pictures are named the first time this town's menu is seen in an adventure; after that they just appear.
+    val named = "named:${l.id}" !in runFlags
+    runFlags += "named:${l.id}"
     return listOf(
-        JStep(Beat.Choose(s, Speech.of(say.hubAsk(l.name)), choices)) { reply ->
+        JStep(Beat.Choose(s, Speech.of(say.hubAsk(l.name)), choices, nameOptions = named)) { reply ->
             val i = (reply as? Reply.Picked)?.index ?: choices.lastIndex
+            val restAt = people.size + if (more.isNotEmpty()) 1 else 0
             when {
                 i in people.indices -> talk(people[i]) { hub(l) }
-                canRest && i == people.size -> rest(l, if (l.kind == LocationKind.CAMP) 0 else INN_COST) + hub(l)
+                more.isNotEmpty() && i == people.size -> morePeople(l, more)
+                canRest && i == restAt -> rest(l, if (l.kind == LocationKind.CAMP) 0 else INN_COST) + hub(l)
                 else -> emptyList()
             }
         },
     )
+}
+
+/** The people in a town; the rest of a menu is rest and leave, so a town shows at most six pictures. */
+internal const val TOWN_PEOPLE = 4
+
+/** The rest of a town's people, and the way back to the town. */
+private fun Journey.morePeople(l: Location, people: List<Npc>): List<JStep> {
+    val choices = people.map { Choice("${it.art}_body", "Talk to ${it.name}") } + Choice("hub_leave", say.backToTown())
+    return listOf(
+        JStep(Beat.Choose(sceneAt(l), Speech.of(say.whoElse()), choices)) { reply ->
+            val i = (reply as? Reply.Picked)?.index ?: choices.lastIndex
+            if (i in people.indices) talk(people[i]) { hub(l) } else hub(l)
+        },
+    )
+}
+
+/** Whether [npc] has something new for the hero: not met yet, a favor to ask or finish, or words about this story. */
+internal fun Journey.hasNews(npc: Npc): Boolean {
+    if (!hasFlag("met:${npc.id}")) return true
+    if (Content.quests.any { it.giver == npc.id && !holds(it.done) && holds(it.starts) }) return true
+    val start = npc.starts.firstOrNull { holds(it.needs) } ?: return false
+    return start.needs.any { it is Cond.ArcIs }
 }
 
 internal fun Journey.rest(l: Location, cost: Int): List<JStep> {
@@ -249,6 +281,14 @@ internal fun Journey.runEffects(list: List<Effect>, npc: Npc?, back: () -> List<
             shop(def, npc) { cont() }
         }
         is Effect.Rest -> rest(kingdom.location(here), e.cost) + cont()
+        is Effect.Join -> {
+            if (e.npcId !in party) party += e.npcId
+            cont()
+        }
+        is Effect.Leave -> {
+            party -= e.npcId
+            cont()
+        }
     }
 }
 

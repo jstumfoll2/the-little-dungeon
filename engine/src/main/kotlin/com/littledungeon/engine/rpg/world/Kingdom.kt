@@ -1,6 +1,7 @@
 package com.littledungeon.engine.rpg.world
 
 import com.littledungeon.engine.rpg.items.Obstacle
+import com.littledungeon.engine.rpg.story.Cond
 
 enum class LocationKind { CAMP, TOWN, DUNGEON, WILD, LAIR }
 
@@ -36,10 +37,12 @@ data class Location(
     val guardian: String? = null,
     /** In a dungeon: how many puzzle rooms before the guardian. */
     val rooms: Int = 3,
+    /** Null for a place always on the map; otherwise it appears only once this is true (Castle Whisperwood, the Goblin Den). */
+    val shownWhen: Cond? = null,
 )
 
 /** A road between two places. Roads go both ways. */
-data class Road(val a: String, val b: String, val terrain: Terrain, val danger: Int) {
+data class Road(val a: String, val b: String, val terrain: Terrain, val danger: Int, val shownWhen: Cond? = null) {
     val id: String get() = if (a < b) "$a~$b" else "$b~$a"
     fun other(from: String): String = if (from == a) b else a
     fun touches(id: String): Boolean = a == id || b == id

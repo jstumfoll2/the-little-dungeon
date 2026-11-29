@@ -424,10 +424,11 @@ private fun ChooseBeat(beat: Beat.Choose, say: (List<Speech>) -> Unit, pick: (In
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         say(beat.prompt)
-        if (!narrator.talking) {
-            // With the voice off the question is on screen; every picture is there at once, ready to tap.
+        if (!narrator.talking || !beat.nameOptions) {
+            // With the voice off, or pictures already named in this town, every picture is there at once, ready to tap.
             shown = beat.options.size
             ready = true
+            if (narrator.talking) narrator.speak(beat.prompt)
             return@LaunchedEffect
         }
         narrator.speak(beat.prompt)

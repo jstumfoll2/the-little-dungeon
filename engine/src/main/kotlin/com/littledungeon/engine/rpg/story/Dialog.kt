@@ -1,5 +1,6 @@
 package com.littledungeon.engine.rpg.story
 
+import com.littledungeon.engine.rpg.run.Actor
 import com.littledungeon.engine.model.Who
 import com.littledungeon.engine.rpg.hero.Attribute
 import com.littledungeon.engine.rpg.learn.Skill
@@ -72,6 +73,12 @@ sealed interface Effect {
     /** A night's rest at an inn: heals fully for [cost] coins. */
     data class Rest(val cost: Int) : Effect
 
+    /** [npcId] travels with the hero from now on, for the rest of this adventure. */
+    data class Join(val npcId: String) : Effect
+
+    /** [npcId] stops travelling with the hero. */
+    data class Leave(val npcId: String) : Effect
+
 }
 
 /** One thing the hero can say or do. It shows a picture ([icon], a painted icon name) and is read aloud. */
@@ -124,6 +131,14 @@ data class Npc(
      * way they came after talking to them unless one of these things is true (paid, befriended, beaten).
      */
     val passFlags: List<String> = emptyList(),
+    /** Where they stand on screen while they travel with the hero ([Effect.Join]). Only someone with a place can join. */
+    val actor: Actor? = null,
+    /** A friend in the party helps once an adventure with a puzzle of this skill, like a charm: one wrong answer goes. */
+    val helpsWith: Skill? = null,
+    /** What they say when they help. */
+    val helpLine: String? = null,
+    /** Null for someone always at home; otherwise they are in their town only while this is true. */
+    val presentWhen: Cond? = null,
 ) {
     val art: String get() = "npc_$id"
     fun node(id: String): DialogNode = nodes.first { it.id == id }

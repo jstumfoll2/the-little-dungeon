@@ -14,3 +14,6 @@ internal fun Journey.sparklesLeft(): Int = sparkleLeft
 
 /** The health a monster starts a fight with, for this hero (tests). */
 internal fun testFightHp(j: Journey, m: com.littledungeon.engine.rpg.battle.Monster): Int = j.testScaled(m)
+
+/** The friend in the party who would help with a puzzle of [skill] (tests). */
+fun testPartyHelper(j: Journey, skill: com.littledungeon.engine.rpg.learn.Skill) = j.partyHelper(skill)

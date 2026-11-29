@@ -19,16 +19,31 @@ internal fun roadPlace(t: Terrain) = Place("road_${t.name.lowercase()}")
 /** The roads out of where the hero is. Lairs that belong to other stories are not on this map. */
 internal fun Journey.roadsHere(): List<Road> = kingdom.roadsFrom(here).filter { r ->
     val to = kingdom.location(r.other(here))
-    to.kind != LocationKind.LAIR || to.id == arc.lairId
+    isShown(r) && (to.kind != LocationKind.LAIR || to.id == arc.lairId)
 }
+
+/** Whether [l] is on the map now: a place that appears with the story is hidden until then. */
+fun Journey.isShown(l: Location): Boolean = l.shownWhen?.let { holds(it) } ?: true
+
+/** Whether [r] is on the map now: it and both its ends are shown. */
+fun Journey.isShown(r: Road): Boolean =
+    (r.shownWhen?.let { holds(it) } ?: true) && isShown(kingdom.location(r.a)) && isShown(kingdom.location(r.b))
+
+/** The places on the map now, for the map screen. */
+val Journey.shownLocations: List<Location> get() = kingdom.locations.filter { isShown(it) }
+
+/** The roads on the map now, for the map screen. */
+val Journey.shownRoads: List<Road> get() = kingdom.roads.filter { isShown(it) }
 
 /** The road that leads fastest toward [goal], for the baby dragon to point at. */
 internal fun Journey.markedRoad(roads: List<Road>): Road? {
     val target = goal().id
-    val others = kingdom.lairs.map { it.id }.toSet() - arc.lairId
+    // Other stories' lairs and places not on the map yet are not a way through.
+    val others = kingdom.lairs.map { it.id }.toSet() - arc.lairId + kingdom.locations.filter { !isShown(it) }.map { it.id }
+    val hidden = kingdom.roads.filter { !isShown(it) }.map { it.id }.toSet()
     return roads.filter { !isClosed(it) }.minByOrNull { r ->
         val next = r.other(here)
-        if (next == target) 0 else (kingdom.hops(next, target, avoid = others) ?: 99) + 1
+        if (next == target) 0 else (kingdom.hops(next, target, avoid = others, blocked = hidden) ?: 99) + 1
     }
 }
 
