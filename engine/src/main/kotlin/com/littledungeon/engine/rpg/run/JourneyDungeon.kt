@@ -6,6 +6,7 @@ import com.littledungeon.engine.rpg.hero.Attribute
 import com.littledungeon.engine.rpg.items.Obstacle
 import com.littledungeon.engine.rpg.learn.ChallengeFactory
 import com.littledungeon.engine.rpg.learn.Skill
+import com.littledungeon.engine.rpg.learn.SkillModules
 import com.littledungeon.engine.rpg.learn.Thing
 import com.littledungeon.engine.rpg.learn.Words
 import com.littledungeon.engine.rpg.learn.Challenge
@@ -209,12 +210,14 @@ internal fun Journey.peaceChallenge(step: PeaceStep, who: Who?): Challenge = whe
     Skill.COLORS -> ChallengeFactory.color(level(Skill.COLORS), nextSeed(), step.intro, "gem", speaker = who ?: Who.NARRATOR)
     Skill.NUMBERS -> ChallengeFactory.numeral(level(Skill.NUMBERS), nextSeed(), step.intro)
     Skill.COUNTING -> ChallengeFactory.count(level(Skill.COUNTING), nextSeed(), Thing.GEM, step.intro + " How many gems?")
-    // A story that asks for another kind of puzzle on the peaceful way fails here, not by quietly becoming counting.
-    else -> error("${step.skill} is not a puzzle a boss can set on the peaceful way; use one of $PEACE_SKILLS")
+    // A puzzle module (ordering, directions and the rest) makes its own.
+    else -> SkillModules[step.skill]?.make(level(step.skill), nextSeed(), step.intro)
+        // A story that asks for another kind of puzzle on the peaceful way fails here, not by quietly becoming counting.
+        ?: error("${step.skill} is not a puzzle a boss can set on the peaceful way; use one of $PEACE_SKILLS")
 }
 
 /** The skills a boss can set on the peaceful way. `ContentRegistryTest` checks every story uses only these. */
-val PEACE_SKILLS = setOf(Skill.LETTERS, Skill.PATTERNS, Skill.COLORS, Skill.NUMBERS, Skill.COUNTING)
+val PEACE_SKILLS = setOf(Skill.LETTERS, Skill.PATTERNS, Skill.COLORS, Skill.NUMBERS, Skill.COUNTING) + SkillModules.all.keys
 
 /**
  * The story ends ([kind] is "fight", "peace" or "done"): what is said, a page of the Storybook comes home, and what the

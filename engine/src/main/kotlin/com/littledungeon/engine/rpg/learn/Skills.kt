@@ -17,6 +17,13 @@ enum class Skill(val attribute: Attribute) {
     SORTING(Attribute.WISDOM),
     SKIP_COUNTING(Attribute.CLEVERNESS),
     PUZZLES(Attribute.MAGIC),
+    // Added with the stories that need them (Story Engine v2, step 10); each is a [SkillModule].
+    DIRECTIONS(Attribute.WISDOM),
+    ORDERING(Attribute.WISDOM),
+    SAME_DIFFERENT(Attribute.MAGIC),
+    ORDINALS(Attribute.CLEVERNESS),
+    MORE_FEWER(Attribute.CLEVERNESS),
+    COINS(Attribute.CLEVERNESS),
 }
 
 /**

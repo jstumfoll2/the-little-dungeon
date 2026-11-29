@@ -83,7 +83,7 @@ internal fun Journey.puzzleFor(skill: Skill, intro: String, thing: Thing = Thing
         Skill.PATTERNS -> ChallengeFactory.pattern(lvl, seed, "$intro Which symbol comes next?")
         Skill.LETTERS -> ChallengeFactory.letter(lvl, seed, intro)
         Skill.SKIP_COUNTING -> ChallengeFactory.skipCount(lvl, seed, intro)
-        else -> error("$skill has no pick-one puzzle")
+        else -> com.littledungeon.engine.rpg.learn.SkillModules[skill]?.make(lvl, seed, intro) ?: error("$skill has no pick-one puzzle")
     }
 }
 

@@ -185,6 +185,8 @@ private fun enumerateDomains(hear: (List<Speech>) -> Unit) {
         }
     }
     for (m in Content.monsters) for (t in listOf(m.taunt, m.beaten, m.wins)) hear(Speech.of(t))
+    // Every puzzle module's questions and explanations.
+    for (module in com.littledungeon.engine.rpg.learn.SkillModules.all.values) module.sentences().forEach { hear(Speech.of(it)) }
     // Every line that takes nothing in, every way it can be said: a rare variant is drawn by asking many times.
     fun everyPlainLine(from: Any) {
         for (method in from::class.java.declaredMethods) {

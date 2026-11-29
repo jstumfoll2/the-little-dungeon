@@ -92,6 +92,14 @@ import com.littledungeon.engine.rpg.learn.SkipCountChallenge
 import com.littledungeon.engine.rpg.learn.PuzzleChallenge
 import com.littledungeon.engine.rpg.learn.Sortable
 import com.littledungeon.engine.rpg.learn.Words
+import com.littledungeon.engine.rpg.learn.Judging
+import com.littledungeon.engine.rpg.learn.CoinsChallenge
+import com.littledungeon.engine.rpg.learn.DirectionChallenge
+import com.littledungeon.engine.rpg.learn.MoreFewerChallenge
+import com.littledungeon.engine.rpg.learn.OddOneChallenge
+import com.littledungeon.engine.rpg.learn.OrderChallenge
+import com.littledungeon.engine.rpg.learn.OrdinalChallenge
+import com.littledungeon.engine.rpg.learn.Way
 import com.littledungeon.engine.rpg.run.Beat
 import com.littledungeon.engine.rpg.run.Prop
 import com.littledungeon.engine.rpg.run.Reply
@@ -303,6 +311,12 @@ fun AskBeat(beat: Beat.Ask, sparkle: Boolean, say: (List<Speech>) -> Unit, celeb
             is SortChallenge -> SortRoom(c, turn, zone)
             is SkipCountChallenge -> PondRoom(c, turn, zone)
             is PuzzleChallenge -> PuzzleRoom(c, turn, zone)
+            is DirectionChallenge -> DirectionRoom(c, turn, zone)
+            is OrderChallenge -> OrderRoom(c, turn, zone)
+            is OddOneChallenge -> ThingRow(c, c.items, null, turn, zone)
+            is OrdinalChallenge -> ThingRow(c, c.items, "→", turn, zone)
+            is MoreFewerChallenge -> PilesRoom(c, c.thing, c.piles, null, turn, zone)
+            is CoinsChallenge -> PilesRoom(c, Thing.COIN, c.purses, c.price, turn, zone)
         }
     }
 }
@@ -657,10 +671,7 @@ private fun TraceRoom(c: TraceChallenge, turn: Turn, z: Zone) {
     val travel by t.animateFloat(0f, 1f, infiniteRepeatable(tween(2200)), label = "travel")
     val glowDone by animateFloatAsState(if (turn.done) 1f else 0f, tween(600), label = "lit")
 
-    fun reachable(k: Int, i: Int): Boolean {
-        val cov = covered[k]
-        return i == 0 || (maxOf(0, i - 3)..minOf(cov.size - 1, i + 3)).any { it != i && cov[it] }
-    }
+    fun reachable(k: Int, i: Int): Boolean = Judging.traceReachable(covered[k], i)
 
     Canvas(
         Modifier
@@ -829,12 +840,12 @@ private fun MemoryRoom(c: MemoryChallenge, turn: Turn, z: Zone) {
                 .clickable(NoRipple, null) {
                     if (!hidden || peeking || turn.done || turn.locked || i in found) return@clickable
                     val want = c.sequence[step]
-                    if (i == want) {
+                    if (Judging.memoryRight(c, step, i)) {
                         found += i
                         step += 1
                         glow = -1
                         narrator.blurt(Say.doorName(c.doors[i]))
-                        if (step == c.sequence.size) turn.win()
+                        if (Judging.memoryDone(c, step)) turn.win()
                     } else {
                         wrong = i
                         wrongTick += 1
@@ -894,10 +905,9 @@ private fun PotionRoom(c: RecipeChallenge, turn: Turn, z: Zone) {
     val have = added.values.sum()
     val stirring = have >= need && c.stirs > 0
 
-    fun left(s: RecipeStep) = s.count - (added[s.ingredient] ?: 0)
-    fun nextStep(): RecipeStep? = c.steps.firstOrNull { left(it) > 0 }
-    fun fits(i: Ingredient): Boolean =
-        if (c.ordered) nextStep()?.ingredient == i else c.steps.any { it.ingredient == i && left(it) > 0 }
+    fun left(s: RecipeStep) = Judging.recipeLeft(s, added)
+    fun nextStep(): RecipeStep? = Judging.recipeNext(c, added)
+    fun fits(i: Ingredient): Boolean = Judging.recipeFits(c, added, i)
 
     LaunchedEffect(Unit) {
         if (c.hideRecipe) {
@@ -1186,7 +1196,7 @@ private fun SortItem(
                                 px in (cx - hw)..(cx + hw) && py in (cy - hh * 1.3f)..(cy + hh)
                             }
                             when {
-                                over == c.home[i] -> {
+                                over >= 0 && Judging.sortRight(c, i, over) -> {
                                     placed[i] = over
                                     sfx.play("poof", 0.6f)
                                     if (placed.size == count) turn.win()
@@ -1370,7 +1380,7 @@ private fun LoosePiece(
                                 px in frameLeft.toPx()..(frameLeft + frameW).toPx() && py in frameTop.toPx()..(frameTop + frameH).toPx()
                             }
                             when {
-                                inFrame && near == p -> {
+                                inFrame && near != null && Judging.puzzleRight(p, near) -> {
                                     placed += p
                                     setHint(-1)
                                     sfx.play("unlock", 0.6f)
@@ -1417,5 +1427,115 @@ private fun PuzzlePiece(image: ImageBitmap, c: PuzzleChallenge, p: Int, modifier
             dstSize = IntSize(size.width.toInt(), size.height.toInt()),
         )
         drawRect(Color(0xCCFFF3C4), style = Stroke(3f))
+    }
+}
+
+// ------------------------------------------------------------------ the puzzle modules (engine learn/Modules.kt)
+
+/** A little map: the hero's star in the middle, the treasure straight one way; the answers are four arrows. */
+@Composable
+private fun DirectionRoom(c: DirectionChallenge, turn: Turn, z: Zone) {
+    val pick = remember { Pick(turn, c) }
+    val grid = z.h * 0.42f
+    val cell = grid / c.size
+    val gx = z.cx - grid / 2
+    val gy = z.h * 0.18f
+    Canvas(Modifier.offset(gx, gy).size(grid, grid)) {
+        val s = size.width / c.size
+        for (i in 0..c.size) {
+            drawLine(Color(0x993B2A1A), Offset(i * s, 0f), Offset(i * s, size.height), 3f)
+            drawLine(Color(0x993B2A1A), Offset(0f, i * s), Offset(size.width, i * s), 3f)
+        }
+        drawCircle(Palette.Gold, s * 0.38f, Offset((c.hero.first + 0.5f) * s, (c.hero.second + 0.5f) * s))
+    }
+    Image(painterResource(Art.thing(Thing.GEM)), null, Modifier.at(gx + cell * (c.goal.first + 0.5f), gy + cell * (c.goal.second + 0.5f), cell * 0.8f, cell * 0.8f))
+    val tile = z.tile(c.options.size, z.h * 0.2f)
+    val fs = with(LocalDensity.current) { (tile * 0.6f).toSp() }
+    z.row(c.options.size, tile).forEachIndexed { i, x ->
+        Tile(pick, i, Modifier.at(x, z.h * 0.8f, tile, tile).spot()) {
+            Text(arrow(c.options[i]), fontSize = fs, lineHeight = fs, fontWeight = FontWeight.Black, color = Palette.Ink)
+        }
+    }
+}
+
+private fun arrow(w: Way) = when (w) {
+    Way.UP -> "↑"
+    Way.DOWN -> "↓"
+    Way.LEFT -> "←"
+    Way.RIGHT -> "→"
+}
+
+/** Things growing (or shrinking) along a row, an empty space, and the sizes to choose from. */
+@Composable
+private fun OrderRoom(c: OrderChallenge, turn: Turn, z: Zone) {
+    val pick = remember { Pick(turn, c) }
+    val res = Art.thing(c.thing)
+    val slot = z.h * 0.26f
+    fun scale(n: Int) = 0.35f + 0.13f * n
+    z.row(c.shown.size + 1, slot).forEachIndexed { i, x ->
+        if (i < c.shown.size) {
+            Image(painterResource(res), null, Modifier.at(x, z.h * 0.36f, slot * scale(c.shown[i]), slot * scale(c.shown[i])))
+        } else {
+            Box(Modifier.at(x, z.h * 0.36f, slot * 0.9f, slot * 0.9f).border(4.dp, Color.White, RoundedCornerShape(18.dp)))
+            if (turn.done) Image(painterResource(res), null, Modifier.at(x, z.h * 0.36f, slot * scale(c.next), slot * scale(c.next)))
+        }
+    }
+    val tile = z.tile(c.options.size, z.h * 0.26f)
+    z.row(c.options.size, tile).forEachIndexed { i, x ->
+        Tile(pick, i, Modifier.at(x, z.h * 0.76f, tile, tile).spot()) {
+            Image(painterResource(res), null, Modifier.size(tile * scale(c.options[i])))
+        }
+    }
+}
+
+/** A row of things to tap; with [start], an arrow shows where counting begins. */
+@Composable
+private fun ThingRow(c: PickOne, items: List<Thing>, start: String?, turn: Turn, z: Zone) {
+    val pick = remember { Pick(turn, c) }
+    val tile = z.tile(items.size + if (start != null) 1 else 0, z.h * 0.26f)
+    val xs = z.row(items.size + if (start != null) 1 else 0, tile)
+    if (start != null) {
+        val fs = with(LocalDensity.current) { (tile * 0.6f).toSp() }
+        Text(start, fontSize = fs, lineHeight = fs, fontWeight = FontWeight.Black, color = Palette.Gold, modifier = Modifier.at(xs.first(), z.h * 0.6f, tile, tile))
+    }
+    items.forEachIndexed { i, t ->
+        val x = xs[i + if (start != null) 1 else 0]
+        Tile(pick, i, Modifier.at(x, z.h * 0.6f, tile, tile).spot()) {
+            Image(painterResource(Art.thing(t)), null, Modifier.size(tile * 0.8f))
+        }
+    }
+}
+
+/** Piles (or purses) of things to choose between; with [price], the price tag hangs above them. */
+@Composable
+private fun PilesRoom(c: PickOne, thing: Thing, piles: List<Int>, price: Int?, turn: Turn, z: Zone) {
+    val pick = remember { Pick(turn, c) }
+    val w = z.width / (piles.size * 1.1f)
+    val h = z.h * 0.5f
+    val xs = z.row(piles.size, w)
+    if (price != null) {
+        val fs = with(LocalDensity.current) { (z.h * 0.1f).toSp() }
+        Box(Modifier.at(z.cx, z.h * 0.2f, z.h * 0.24f, z.h * 0.16f).background(Palette.Paper, RoundedCornerShape(12.dp)).border(3.dp, Palette.Gold, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+            Text("$price", fontSize = fs, lineHeight = fs, fontWeight = FontWeight.Black, color = Palette.Ink)
+        }
+    }
+    piles.forEachIndexed { i, n ->
+        Tile(pick, i, Modifier.at(xs[i], z.h * 0.62f, w, h)) {
+            Box(Modifier.fillMaxSize().background(Color(0x55FFF6E0), RoundedCornerShape(24.dp)))
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val cols = if (n <= 3) n else 3
+                val rows = (n + cols - 1) / cols
+                val item = minOf(maxWidth / (cols * 1.1f), maxHeight / (rows * 1.1f))
+                for (k in 0 until n) {
+                    val row = k / cols
+                    val inRow = if (row == rows - 1) n - row * cols else cols
+                    val col = k % cols
+                    Image(
+                        painterResource(Art.thing(thing)), null,
+                        Modifier.at(maxWidth / 2 + item * 1.05f * (col - (inRow - 1) / 2f), maxHeight / 2 + item * 1.05f * (row - (rows - 1) / 2f), item, item),
+                    )
+                }
+            }
+        }
     }
 }
