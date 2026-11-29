@@ -246,6 +246,11 @@ private fun enumerateDomains(hear: (List<Speech>) -> Unit) {
         for (arc in Content.arcs) {
             val who = arc.bossId?.let { Content.monster(it)?.who } ?: (arc.climax as? Climax.PuzzleScene)?.speaker?.let { Content.npc(it)?.who }
             for (step in arc.climaxSteps) repeat(60) { hear(j.peaceChallenge(step, who).prompt) }
+            // A puzzle module's question goes on in the voice of whoever set it (the Ink Shadow's pictures in order): every one.
+            if (level == 1) for (step in arc.climaxSteps) com.littledungeon.engine.rpg.learn.SkillModules[step.skill]?.let { m ->
+                val tag = Regex("<([a-z]+)>").findAll(step.intro).lastOrNull()?.value.orEmpty()
+                m.sentences().forEach { hear(Speech.of(tag + it)) }
+            }
         }
         // The puzzle rooms of a dungeon, as the journey sets them up.
         for (seed in 1L..200L) {
@@ -273,3 +278,4 @@ fun main(args: Array<String>) {
     println("${sentences.size} sentences, ${sentences.sumOf { it.text.length }} characters -> $out")
     println("sound effects: ${sounds.joinToString(" ")}")
 }
+

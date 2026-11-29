@@ -63,7 +63,7 @@ object RubyPack : ContentPack {
         Location(
             "lair_tapestry", "The Tapestry Hall", LocationKind.LAIR, 0.38f, 0.08f,
             "A long, quiet hall at the very bottom of the castle, where a great tapestry hangs in the dark.",
-            shownWhen = Cond.AnyOf(Cond.ArcIs("rubys_quest"), Cond.StoryDone("rubys_quest")),
+            theme = "tapestry_hall", shownWhen = Cond.AnyOf(Cond.ArcIs("rubys_quest"), Cond.StoryDone("rubys_quest")),
         ),
     )
 
