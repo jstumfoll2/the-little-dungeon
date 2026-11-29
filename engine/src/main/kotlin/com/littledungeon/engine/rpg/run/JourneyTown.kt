@@ -153,6 +153,7 @@ internal fun Journey.loot(s: Scene): List<JStep> {
 internal fun Journey.talk(npc: Npc, back: () -> List<JStep>): List<JStep> {
     val start = npc.starts.firstOrNull { holds(it.needs) }?.node ?: return back()
     val met = "met:${npc.id}"
+    runFlags += "talked:${npc.id}"
     val s = sceneAt(kingdom.location(here), npc)
     val steps = mutableListOf<JStep>()
     if (!hasFlag(met)) {
@@ -248,10 +249,6 @@ internal fun Journey.runEffects(list: List<Effect>, npc: Npc?, back: () -> List<
             shop(def, npc) { cont() }
         }
         is Effect.Rest -> rest(kingdom.location(here), e.cost) + cont()
-        Effect.Page -> {
-            world = world.copy(pages = world.pages + 1)
-            item(s, "storybook_page") + cont()
-        }
     }
 }
 

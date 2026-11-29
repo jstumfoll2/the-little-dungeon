@@ -14,6 +14,7 @@ import com.littledungeon.engine.rpg.learn.Skill
 import com.littledungeon.engine.rpg.learn.SkillBook
 import com.littledungeon.engine.rpg.story.Arc
 import com.littledungeon.engine.rpg.story.ArcPicker
+import com.littledungeon.engine.rpg.story.Campaign
 import com.littledungeon.engine.rpg.story.Cond
 import com.littledungeon.engine.rpg.story.Npc
 import com.littledungeon.engine.rpg.story.Variant
@@ -72,7 +73,10 @@ class Journey(
         internal set
     var skills: SkillBook = startSkills
         internal set
-    var world: WorldMemory = startWorld
+    /** The books of the Storybook this journey is read from. */
+    val campaign: Campaign = Content.campaign
+
+    var world: WorldMemory = campaign.settle(startWorld)
         internal set
     val records = mutableListOf<ChallengeRecord>()
 
@@ -115,10 +119,13 @@ class Journey(
     /** What the hero is carrying and how they are doing, for the corner of the screen. */
     data class Bag(val hp: Int, val maxHp: Int, val coins: Int, val hasKey: Boolean, val pages: Int)
 
-    val bag: Bag get() = Bag(hp, hero.maxHp, hero.coins, hero.has(arc.keyItemId), world.pages)
+    val bag: Bag get() = Bag(hp, hero.maxHp, hero.coins, hasKey, world.bookPages)
 
-    /** The shape of the Storybook so far: how many pages are home. */
-    val pages: Int get() = world.pages
+    /** The shape of the Storybook so far: how many pages of the current book are home. */
+    val pages: Int get() = world.bookPages
+
+    /** The book being read. */
+    val book get() = campaign.book(world.book)
 
     internal val queue = ArrayDeque<JStep>()
 
@@ -317,7 +324,7 @@ class Journey(
         is Cond.Flag -> hasFlag(c.name)
         is Cond.NoFlag -> !hasFlag(c.name)
         is Cond.Friend -> relation(c.npcId) >= c.atLeast
-        is Cond.Chapter -> ArcPicker.chapter(world) >= c.atLeast
+        is Cond.Chapter -> campaign.chapter(world) >= c.atLeast
         is Cond.ArcIs -> arc.id == c.arcId
         is Cond.Not -> !holds(c.cond)
         is Cond.AnyOf -> c.conds.any { holds(it) }
@@ -336,11 +343,12 @@ class Journey(
 
     private fun camp(): List<JStep> {
         val s = scene(Place.CAMP)
-        val chapter = ArcPicker.chapter(world)
+        val chapter = campaign.chapter(world)
         val steps = mutableListOf<JStep>()
-        // Before each adventure: which chapter of the Storybook this is, and how many pages are home.
+        // Before each adventure: which chapter of which book this is, and how many of its pages are home.
         steps += tell(s, say.chapter(chapter, arc.title))
-        if (world.adventures > 0 && world.pages > 0) steps += tell(s, say.pagesLine(world.pages))
+        if (world.bookPages == 0) steps += tell(s, say.bookBegins(campaign.books.indexOf(book) + 1, book.title))
+        else steps += tell(s, say.pagesLine(world.bookPages, book.pages))
         // Professor Hoot tells the setup: once he starts talking he stands in the scene, so a named speaker is always seen.
         val withHoot = Content.npc("professor_hoot")?.let { s.copy(npc = view(it)) } ?: s
         var hootHere = false
@@ -445,7 +453,7 @@ internal fun Journey.finale(): List<JStep> {
     val coinsHome = (hero.coins - coinsBefore).coerceAtLeast(0)
     val said = buildList {
         add(say.finale(earned))
-        add(say.pagesLine(world.pages))
+        if (world.bookPages > 0) add(say.pagesLine(world.bookPages, book.pages))
         if (coinsHome > 0) add(say.coinsEarned(coinsHome))
         if (monstersBeaten > 0) add(say.killsLine(monstersBeaten))
         if (levelAfter > levelBefore) add(say.levelUp(levelAfter))
@@ -453,7 +461,7 @@ internal fun Journey.finale(): List<JStep> {
     }
     val summary = Summary(
         said.flatMap { Speech.of(it) }, stars.toMap(), levelBefore, levelAfter, unlocked,
-        "a page of the Storybook", lastEnding, coinsHome, world.pages, monstersBeaten,
+        "a page of the Storybook", lastEnding, coinsHome, world.bookPages, monstersBeaten,
     )
     return listOf(JStep(Beat.Finale(Scene(Place.CAMP, cast, Mood.HAPPY), summary)))
 }

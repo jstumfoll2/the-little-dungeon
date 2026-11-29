@@ -39,7 +39,7 @@ class ContentRegistryTest {
         fun plan(seed: Long): List<String> {
             val j = Journey(seed, Hero(), SkillBook(), WorldMemory(), Clock { 0L })
             // Walk to the key dungeon by asking for its plan directly.
-            val dungeon = j.kingdom.locations.first { it.id == j.arc.keyDungeonId }
+            val dungeon = j.kingdom.locations.first { it.id == j.arc.keyDungeonId!! }
             return dealtRooms(j, dungeon).map { it.name }
         }
         assertEquals(plan(5), plan(5), "same seed, same rooms, however many journeys came before")

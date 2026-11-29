@@ -163,6 +163,10 @@ class Save(context: Context) {
         .put("pages", w.pages)
         .put("arcsDone", JSONObject().also { o -> w.arcsDone.forEach { (k, v) -> o.put(k, v) } })
         .put("lastArc", w.lastArc ?: "")
+        .put("book", w.book ?: "")
+        .put("bookPages", w.bookPages)
+        .put("chaptersDone", JSONArray(w.chaptersDone.toList()))
+        .put("booksDone", JSONArray(w.booksDone.toList()))
 
     private fun world(o: JSONObject) = WorldMemory(
         adventures = o.optInt("adventures"),
@@ -172,6 +176,11 @@ class Save(context: Context) {
         pages = o.optInt("pages"),
         arcsDone = o.optJSONObject("arcsDone")?.let { x -> x.keys().asSequence().associateWith { x.getInt(it) } } ?: emptyMap(),
         lastArc = o.optString("lastArc").ifEmpty { null },
+        // A world saved before books has no "book": the engine's Campaign.settle turns it into Book One.
+        book = o.optString("book").ifEmpty { null },
+        bookPages = o.optInt("bookPages"),
+        chaptersDone = strings(o.optJSONArray("chaptersDone")).toSet(),
+        booksDone = strings(o.optJSONArray("booksDone")).toSet(),
     )
 
     private fun strings(a: JSONArray?): List<String> = a?.let { (0 until it.length()).map { i -> it.getString(i) } } ?: emptyList()

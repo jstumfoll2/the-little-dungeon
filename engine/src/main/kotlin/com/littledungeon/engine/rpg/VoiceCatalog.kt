@@ -1,5 +1,6 @@
 package com.littledungeon.engine.rpg
 
+import com.littledungeon.engine.rpg.story.Climax
 import com.littledungeon.engine.model.Speech
 import com.littledungeon.engine.model.Voice
 import com.littledungeon.engine.model.Who
@@ -157,9 +158,14 @@ private fun enumerateDomains(hear: (List<Speech>) -> Unit) {
     }
     // Everything the stories and people say, whether or not random play happened to reach it in this world.
     for (arc in Content.arcs) {
-        val said = arc.setup + arc.returnSetup + listOfNotNull(arc.sealed, arc.keyFound, arc.gateOpens, arc.ask, arc.friendMeeting, arc.friendEnd, arc.rivalMeeting) +
-            (arc.peaceSteps + arc.friendSteps).flatMap { listOfNotNull(it.intro, it.yay, it.skipNote) } +
-            arc.variants.flatMap { listOf(it.meeting, it.fightEnd, it.peaceEnd) } + arc.moments.map { it.says }
+        val climax = when (val c = arc.climax) {
+            is Climax.BossChoice -> listOfNotNull(c.ask, c.friendMeeting, c.friendEnd, c.rivalMeeting)
+            is Climax.PuzzleScene -> emptyList()
+            is Climax.Circuit -> listOf(c.ask) + c.endings.map { it.says }
+        }
+        val said = arc.setup + arc.returnSetup + listOf(arc.sealed, arc.keyFound, arc.gateOpens) + climax +
+            arc.climaxSteps.flatMap { listOfNotNull(it.intro, it.yay, it.skipNote) } +
+            arc.variants.flatMap { listOfNotNull(it.meeting, it.fightEnd, it.peaceEnd, it.afterword) } + arc.moments.map { it.says }
         said.forEach { hear(Speech.of(it)) }
     }
     for (npc in Content.npcs) {
@@ -215,8 +221,8 @@ private fun enumerateDomains(hear: (List<Speech>) -> Unit) {
         }
         // The puzzles a boss sets on the peaceful way, in the boss's voice.
         for (arc in Content.arcs) {
-            val boss = Content.monster(arc.bossId) ?: continue
-            for (step in arc.peaceSteps) repeat(60) { hear(j.peaceChallenge(step, boss).prompt) }
+            val who = arc.bossId?.let { Content.monster(it)?.who } ?: (arc.climax as? Climax.PuzzleScene)?.speaker?.let { Content.npc(it)?.who }
+            for (step in arc.climaxSteps) repeat(60) { hear(j.peaceChallenge(step, who).prompt) }
         }
         // The puzzle rooms of a dungeon, as the journey sets them up.
         for (seed in 1L..200L) {

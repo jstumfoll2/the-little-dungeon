@@ -5,6 +5,9 @@ import com.littledungeon.engine.rpg.battle.Monster
 import com.littledungeon.engine.rpg.items.CoreItems
 import com.littledungeon.engine.rpg.items.Item
 import com.littledungeon.engine.rpg.story.Arc
+import com.littledungeon.engine.rpg.story.Book
+import com.littledungeon.engine.rpg.story.Campaign
+import com.littledungeon.engine.rpg.story.CoreBooks
 import com.littledungeon.engine.rpg.story.CoreArcs
 import com.littledungeon.engine.rpg.story.CoreNpcs
 import com.littledungeon.engine.rpg.story.CoreQuests
@@ -29,6 +32,9 @@ interface ContentPack {
     val locations: List<Location> get() = emptyList()
     val roads: List<Road> get() = emptyList()
     val arcs: List<Arc> get() = emptyList()
+
+    /** Books of the Storybook, read in the order the packs list them. */
+    val books: List<Book> get() = emptyList()
     val npcs: List<Npc> get() = emptyList()
     val shops: List<ShopDef> get() = emptyList()
 
@@ -47,6 +53,7 @@ object CorePack : ContentPack {
     override val locations = CoreKingdom.locations
     override val roads = CoreKingdom.roads
     override val arcs = CoreArcs.all
+    override val books = CoreBooks.all
     override val npcs = CoreNpcs.all
     override val shops = CoreShops.all
     override val quests = CoreQuests.all
@@ -64,6 +71,7 @@ class Registry(val packs: List<ContentPack>) {
     val locations: List<Location> = packs.flatMap { it.locations }
     val roads: List<Road> = packs.flatMap { it.roads }
     val arcs: List<Arc> = packs.flatMap { it.arcs }
+    val campaign: Campaign = Campaign(packs.flatMap { it.books }.ifEmpty { CoreBooks.all })
     val npcs: List<Npc> = packs.flatMap { it.npcs }
     val shops: List<ShopDef> = packs.flatMap { it.shops }
     val quests: List<Quest> = packs.flatMap { it.quests }
@@ -109,6 +117,7 @@ object Content {
     val locations: List<Location> get() = registry.locations
     val roads: List<Road> get() = registry.roads
     val arcs: List<Arc> get() = registry.arcs
+    val campaign: Campaign get() = registry.campaign
     val npcs: List<Npc> get() = registry.npcs
     val shops: List<ShopDef> get() = registry.shops
     val quests: List<Quest> get() = registry.quests

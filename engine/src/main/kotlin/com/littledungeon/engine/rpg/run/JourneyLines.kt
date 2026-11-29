@@ -1,5 +1,6 @@
 package com.littledungeon.engine.rpg.run
 
+import com.littledungeon.engine.rpg.content.Content
 import com.littledungeon.engine.rpg.items.Obstacle
 import com.littledungeon.engine.rpg.learn.Words
 import com.littledungeon.engine.rpg.world.LocationKind
@@ -292,11 +293,19 @@ internal class JourneyLines(private val r: Random) {
 
     fun pageFound() = "A page of the Great Storybook, glowing softly! <pet>One more page is home!"
 
-    fun pagesLine(p: Int) = if (p == 1) "One page of the Storybook is home." else "${capital(p)} pages of the Storybook are home."
+    fun pagesLine(p: Int, of: Int) = when {
+        p >= of -> "All ${Words.number(of)} pages of this book are home."
+        p == 1 -> "One of the ${Words.number(of)} pages of this book is home."
+        else -> "${capital(p)} of the ${Words.number(of)} pages of this book are home."
+    }
 
-    fun bookWhole() = "All five pages are home, and the Great Storybook is whole again! Every story in Whisperwood is safe."
+    fun bookBegins(n: Int, title: String) = "Book ${Words.number(n)}: $title. Its pages are still blank, waiting for you."
 
-    fun newBook() = "But a book like that never stays closed for long. A new Storybook begins, with fresh blank pages. <pet>What stories will we write next?"
+    fun bookWhole(pages: Int, title: String) = "All ${Words.number(pages)} pages are home, and $title is whole again! Every story in Whisperwood is safe."
+
+    fun newBook(title: String) = "But a book like that never stays closed for long. A new book begins: $title. <pet>What stories will we write next?"
+
+    fun lastBook() = "That was the last page of the very last book. <pet>Now we can read our favorite stories again, any time we like!"
 
     fun levelUp(level: Int) = "Level up! You are now a level ${n(level)} adventurer!"
 
@@ -332,9 +341,15 @@ internal class JourneyLines(private val r: Random) {
                 repeat(10) {
                     add(l.heroHits("", x)); add(l.heroHitsBig("", x)); add(l.foeHits("", x)); add(l.healed(x)); add(l.healthLine(x, x))
                     add(l.spoils(x)); add(l.faint(x)); add(l.coinsEarned(x)); add(l.killsLine(x)); add(l.finale(x))
-                    add(l.pagesLine(x)); add(l.roomsLeft(x)); add(l.levelUp(x)); add(l.rest(x)); add(l.coinsFound(x)); add(l.priceLine(x))
+                    add(l.roomsLeft(x)); add(l.levelUp(x)); add(l.rest(x)); add(l.coinsFound(x)); add(l.priceLine(x))
                 }
             }
+            // The book lines, for every book and page count.
+            for ((i, b) in Content.campaign.books.withIndex()) {
+                for (p in 0..b.pages) add(l.pagesLine(p, b.pages))
+                add(l.bookBegins(i + 1, b.title)); add(l.bookWhole(b.pages, b.title)); add(l.newBook(b.title))
+            }
+            add(l.lastBook())
         }.filter { it.isNotEmpty() }
     }
 }

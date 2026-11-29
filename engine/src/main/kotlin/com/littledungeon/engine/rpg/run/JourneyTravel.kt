@@ -22,12 +22,6 @@ internal fun Journey.roadsHere(): List<Road> = kingdom.roadsFrom(here).filter { 
     to.kind != LocationKind.LAIR || to.id == arc.lairId
 }
 
-/** Where the story wants the hero next: the dungeon with the key, then the lair. */
-internal fun Journey.goal(): Location {
-    val key = hero.has(arc.keyItemId)
-    return kingdom.location(if (key) arc.lairId else arc.keyDungeonId)
-}
-
 /** The road that leads fastest toward [goal], for the baby dragon to point at. */
 internal fun Journey.markedRoad(roads: List<Road>): Road? {
     val target = goal().id

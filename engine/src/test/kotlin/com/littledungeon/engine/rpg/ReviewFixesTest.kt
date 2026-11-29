@@ -73,7 +73,7 @@ class ReviewFixesTest {
 
     @Test
     fun `every peaceful puzzle is one a boss can set`() {
-        for (arc in Content.arcs) for (step in arc.peaceSteps + arc.friendSteps) {
+        for (arc in Content.arcs) for (step in arc.climaxSteps) {
             assertTrue(step.skill in PEACE_SKILLS, "${arc.id}: ${step.skill}")
         }
     }
@@ -102,7 +102,7 @@ class ReviewFixesTest {
             val world = WorldMemory(adventures = 3, pages = 2, lastArc = "missing_pages")
             val j = Journey(seed, Hero(), SkillBook(), world, Clock { 0L })
             playOut(j, seed, cookie = false, stopAfter = 80)
-            val extra = Content.arcs.last().copy(id = "a_new_story", title = "A New Story", minChapter = 1)
+            val extra = Content.arcs.last().copy(id = "a_new_story", title = "A New Story")
             val old = Content.packs
             Content.packs = old + object : ContentPack {
                 override val id = "newer_build"

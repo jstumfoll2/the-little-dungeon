@@ -96,9 +96,9 @@ class JourneyTest {
         val roadIds = Content.roads.map { it.id }.toSet()
         for ((flag, roads) in Content.flagRoads) for (r in roads) assertTrue(r in roadIds, "$flag opens unknown road $r")
         for (a in Content.arcs) {
-            assertNotNull(Content.kingdom.locationOrNull(a.lairId)); assertNotNull(Content.kingdom.locationOrNull(a.keyDungeonId))
-            assertNotNull(Content.item(a.keyItemId), a.keyItemId); assertNotNull(Content.monster(a.bossId), a.bossId)
-            assertTrue(a.variants.isNotEmpty() && a.peaceSteps.isNotEmpty())
+            assertNotNull(Content.kingdom.locationOrNull(a.lairId)); assertNotNull(Content.kingdom.locationOrNull(a.keyDungeonId!!))
+            assertNotNull(Content.item(a.keyItemId!!), a.keyItemId); assertNotNull(Content.monster(a.bossId!!), a.bossId)
+            assertTrue(a.variants.isNotEmpty() && a.boss!!.peaceSteps.isNotEmpty())
             for (m in a.moments) assertNotNull(Content.kingdom.locationOrNull(m.at), "${a.id}: moment at unknown ${m.at}")
             assertTrue(a.variants.size >= 3, "${a.id}: a story can be told more than one way")
         }
@@ -140,7 +140,7 @@ class JourneyTest {
         // Every line that can be spoken parses (no unknown speaker tags).
         val texts = Content.npcs.flatMap { n -> listOf(n.intro) + n.nodes.map { it.says } } +
             Content.monsters.flatMap { listOf(it.taunt, it.beaten, it.wins) } +
-            Content.arcs.flatMap { a -> a.setup + a.sealed + a.keyFound + a.gateOpens + a.ask + a.peaceSteps.flatMap { listOf(it.intro, it.yay) } + a.variants.flatMap { listOf(it.meeting, it.fightEnd, it.peaceEnd) } + a.moments.map { it.says } }
+            Content.arcs.flatMap { a -> a.setup + a.sealed + a.keyFound + a.gateOpens + a.boss!!.ask + a.boss!!.peaceSteps.flatMap { listOf(it.intro, it.yay) } + a.variants.flatMap { listOf(it.meeting, it.fightEnd, it.peaceEnd) } + a.moments.map { it.says } }
         for (t in texts) com.littledungeon.engine.model.Speech.of(t)
         // Every gift and quest item is somewhere a player can get it.
         val given = Content.npcs.flatMap { n -> n.nodes.flatMap { it.effects + it.options.flatMap { o -> o.effects } } }
@@ -149,7 +149,7 @@ class JourneyTest {
         val dropped = Content.monsters.flatMap { it.drops }.map { it.itemId }.toSet()
         // The key a story needs is also always handed over when its dungeon is finished.
         for (a in Content.arcs) {
-            val keyDungeon = Content.kingdom.locationOrNull(a.keyDungeonId)
+            val keyDungeon = Content.kingdom.locationOrNull(a.keyDungeonId!!)
             assertTrue(a.keyItemId in given + sold + dropped || keyDungeon?.guardian != null, "${a.keyItemId} can never be found")
         }
         assertTrue("ink_cleaner" in given && "recipe_page" in given && "magic_beans" in given)
@@ -180,16 +180,16 @@ class JourneyTest {
             val beats = try {
                 play(j, p)
             } catch (e: AssertionError) {
-                throw AssertionError("seed $seed player $i at ${j.here} hp ${j.hp} faints ${j.faints} slips ${j.slips} key ${j.hero.has(j.arc.keyItemId)} arc ${j.arc.id}: ${e.message}")
+                throw AssertionError("seed $seed player $i at ${j.here} hp ${j.hp} faints ${j.faints} slips ${j.slips} key ${j.hero.has(j.arc.keyItemId!!)} arc ${j.arc.id}: ${e.message}")
             }
             assertTrue(j.finished, "seed $seed player $i")
             assertEquals(1, j.world.pages, "a page comes home")
             assertEquals(1, j.world.adventures)
             assertTrue(j.records.size >= 3, "some learning happened: ${j.records.size}")
             assertTrue("run:gate" in j.runFlags, "the key was found and opened the lair")
-            assertFalse(j.hero.has(j.arc.keyItemId), "and it goes back with the story, so the next telling must find it again")
+            assertFalse(j.hero.has(j.arc.keyItemId!!), "and it goes back with the story, so the next telling must find it again")
             assertTrue(beats.any { it is Beat.Travel } && beats.any { it is Beat.Ask })
-            assertTrue(j.visited.contains(j.arc.lairId) && j.visited.contains(j.arc.keyDungeonId))
+            assertTrue(j.visited.contains(j.arc.lairId) && j.visited.contains(j.arc.keyDungeonId!!))
         }
     }
 
@@ -211,12 +211,14 @@ class JourneyTest {
     }
 
     @Test
-    fun `after the fifth page the book is whole`() {
-        val j = journey(11, world = WorldMemory(pages = 4, adventures = 4))
+    fun `a chapter brings home a page of its book, and the last page waits for the finale`() {
+        val world = WorldMemory(pages = 4, adventures = 4, book = "book_one", bookPages = 4, chaptersDone = setOf("missing_pages", "dragon_peak", "thousand_lanterns"))
+        val j = journey(11, world = world)
         val beats = play(j, Player(100, 90, false, false))
         assertEquals(5, j.world.pages)
+        assertEquals(5, j.world.bookPages, "the sixth page is the finale's")
         val said = beats.filterIsInstance<Beat.Tell>().joinToString(" ") { com.littledungeon.engine.model.Voice.caption(it.lines) }
-        assertTrue("Great Storybook is whole" in said, "the finished book is celebrated")
+        assertTrue("Five of the six pages of this book are home" in said, said)
     }
 
     // ------------------------------------------------------------- the rules

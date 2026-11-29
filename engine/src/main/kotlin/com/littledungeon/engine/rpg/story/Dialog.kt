@@ -72,8 +72,6 @@ sealed interface Effect {
     /** A night's rest at an inn: heals fully for [cost] coins. */
     data class Rest(val cost: Int) : Effect
 
-    /** The baby dragon's page: the story advances. */
-    data object Page : Effect
 }
 
 /** One thing the hero can say or do. It shows a picture ([icon], a painted icon name) and is read aloud. */

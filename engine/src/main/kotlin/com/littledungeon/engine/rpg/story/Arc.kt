@@ -2,15 +2,17 @@ package com.littledungeon.engine.rpg.story
 
 import com.littledungeon.engine.rpg.learn.Skill
 
-/** One way a story can turn out to be about: its own meeting with the boss and its own endings. */
+/** One way a story can turn out to be about: its own meeting at the end and its own endings. */
 data class Variant(
     val id: String,
     /** Said at the lair, after the gate opens and before the choice. Tags choose speakers. */
     val meeting: String,
-    /** The ending if the hero fought and won. */
+    /** The ending if the hero fought and won (a [Climax.BossChoice] only). */
     val fightEnd: String,
-    /** The ending if the hero made peace. */
+    /** The ending if the hero made peace, or the ending of a climax with nobody to fight. */
     val peaceEnd: String,
+    /** Told after either ending: a sign of what is still to come (the Ink Shadow's trail through Book One). */
+    val afterword: String? = null,
 )
 
 /**
@@ -27,46 +29,114 @@ data class PeaceStep(val skill: Skill, val intro: String, val yay: String, val s
 data class Moment(val at: String, val says: String, val needs: List<Cond> = emptyList(), val effects: List<Effect> = emptyList())
 
 /**
- * A story to play through in one adventure: where it ends, what you need to get there, who you
- * face, and what is said along the way. A story is data: add an Arc to a content pack to add a
- * story. People, places and items it names must exist in packs too. [variants] let one story be
- * told several ways. [minChapter] keeps a story for later in the campaign.
+ * Something the hero must do before the story can end. The first one not done yet is where the baby dragon points, what the
+ * quest book says next, and what the lair says is missing.
+ */
+sealed interface Objective {
+    /** Bring home [itemId]; the dungeon [from] always gives it up when it is cleared. */
+    data class Get(val itemId: String, val from: String) : Objective
+
+    /** Go to [placeId]. */
+    data class Reach(val placeId: String) : Objective
+
+    /** Talk to [npcId], who is found at [at]. */
+    data class Talk(val npcId: String, val at: String) : Objective
+
+    /** Collect [n] of [parts]: each is a remembered fact that something at a place sets (a picture from a friend, a gift). */
+    data class Gather(val parts: List<Part>, val n: Int = parts.size) : Objective
+
+    /** Clear the dungeon [dungeonId] to its end. */
+    data class Clear(val dungeonId: String) : Objective
+
+    data class Part(val flag: String, val at: String)
+}
+
+/** How a story ends, once its objectives are done and the hero reaches the lair. */
+sealed interface Climax {
+    /**
+     * The lair holds a boss, and the child chooses: fight, or make peace through [peaceSteps]. A boss made a friend in an
+     * earlier adventure asks for help instead ([friendMeeting], [friendSteps], [friendEnd]); one who was beaten remembers it
+     * ([rivalMeeting]).
+     */
+    data class BossChoice(
+        val bossId: String,
+        /** The question at the lair: how will you help? */
+        val ask: String,
+        val fightLabel: String,
+        val peaceLabel: String,
+        val peaceSteps: List<PeaceStep>,
+        val friendMeeting: String? = null,
+        val friendSteps: List<PeaceStep> = emptyList(),
+        val friendEnd: String? = null,
+        val rivalMeeting: String? = null,
+    ) : Climax
+
+    /** Puzzles and then the ending, with nobody to fight (Ruby's tapestry). [speaker] is the person setting them, if any. */
+    data class PuzzleScene(val steps: List<PeaceStep>, val speaker: String? = null) : Climax
+
+    /**
+     * A ring of [stops] to reach in order and no lair to open: at the last place, the child picks one of [endings] (the Great
+     * Race: win the race, or stop to help a friend).
+     */
+    data class Circuit(val stops: List<String>, val ask: String, val endings: List<Ending>) : Climax {
+        init {
+            require(endings.size in 2..4) { "a circuit ends with a choice of two to four endings" }
+        }
+    }
+
+    /** One way a [Circuit] can end: its picture and label, what is said, and how it is remembered ([kind], e.g. "done" or "peace"). */
+    data class Ending(val icon: String, val label: String, val says: String, val kind: String)
+}
+
+/**
+ * A story to play through in one adventure: where it ends, what must be done to get there ([objectives]), how it ends
+ * ([climax]), and what is said along the way. A story is data: add an Arc to a content pack to add a story. People, places
+ * and items it names must exist in packs too. [variants] let one story be told several ways. Which book it belongs to, and
+ * what must come first, is said by [Book].
  */
 data class Arc(
     val id: String,
     val title: String,
     val lairId: String,
-    /** The dungeon that must be explored: its guardian holds the key item. */
-    val keyDungeonId: String,
-    val keyItemId: String,
-    val bossId: String,
+    /** The dungeon whose guardian holds the key item: the usual first objective. */
+    val keyDungeonId: String? = null,
+    val keyItemId: String? = null,
+    /** How the story ends. */
+    val climax: Climax,
     /** Told at camp before the adventure: what has happened, and how it ties into the Storybook. */
     val setup: List<String>,
-    /** Said when the hero reaches the lair without the key. */
+    /** Said when the hero reaches the lair with an objective still to do. */
     val sealed: String,
-    /** Said when the guardian gives up the key. */
-    val keyFound: String,
+    /** Said when the key item is found. */
+    val keyFound: String = "",
     /** Said when the hero opens the way into the lair. */
     val gateOpens: String,
-    /** The question at the lair: how will you help? */
-    val ask: String,
-    val fightLabel: String,
-    val peaceLabel: String,
-    val peaceSteps: List<PeaceStep>,
     val variants: List<Variant>,
     /** Clues and scenes along the way, shown the first time the hero reaches each place. */
     val moments: List<Moment> = emptyList(),
-    val minChapter: Int = 1,
     /** Told at camp instead of [setup] once this story has been played before: shorter, and about what has changed. */
     val returnSetup: List<String> = emptyList(),
-    /** At the lair when the boss was made a friend in an earlier adventure: no choice to make, the boss asks for help ([friendSteps]) and [friendEnd] closes it. */
-    val friendMeeting: String? = null,
-    val friendSteps: List<PeaceStep> = emptyList(),
-    val friendEnd: String? = null,
-    /** At the lair when the hero fought and beat the boss in an earlier adventure. */
-    val rivalMeeting: String? = null,
     /** The story so far in a sentence or two, for the quest book. */
     val summary: String = "",
     /** What the hero can find out along the way, for the quest book. */
     val clues: List<Clue> = emptyList(),
-)
+    /** What must be done, in order. By default: get the key item from its dungeon (or reach each stop of a circuit), then reach the lair. */
+    val objectives: List<Objective> = when (climax) {
+        is Climax.Circuit -> climax.stops.map { Objective.Reach(it) }
+        else -> listOfNotNull(keyItemId?.let { Objective.Get(it, requireNotNull(keyDungeonId) { "$id: a key item needs its dungeon" }) })
+    } + Objective.Reach(lairId),
+) {
+    /** The boss, when the story ends with one. */
+    val boss: Climax.BossChoice? get() = climax as? Climax.BossChoice
+
+    /** The boss's id, or null for a story with nobody to fight. */
+    val bossId: String? get() = boss?.bossId
+
+    /** Every puzzle the climax can set. */
+    val climaxSteps: List<PeaceStep>
+        get() = when (val c = climax) {
+            is Climax.BossChoice -> c.peaceSteps + c.friendSteps
+            is Climax.PuzzleScene -> c.steps
+            is Climax.Circuit -> emptyList()
+        }
+}

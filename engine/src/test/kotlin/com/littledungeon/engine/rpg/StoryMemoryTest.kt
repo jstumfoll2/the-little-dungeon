@@ -188,7 +188,7 @@ class StoryMemoryTest {
                 m.needs.forEach(::cond)
                 m.effects.forEach(::effect)
             }
-            (arc.peaceSteps + arc.friendSteps).forEach { s -> s.skippedBy?.let { read += it } }
+            arc.climaxSteps.forEach { s -> s.skippedBy?.let { read += it } }
         }
         // The quest book reads flags too, and so do the story's clues in it.
         for (q in Content.quests) (q.starts + q.done + q.steps.flatMap { it.until + it.knows }).forEach(::cond)
