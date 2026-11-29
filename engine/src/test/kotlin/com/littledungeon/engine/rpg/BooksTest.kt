@@ -101,7 +101,7 @@ class BooksTest {
                 }
                 if (!j.finished) continue
                 assertTrue("The Fading Storybook is whole again" in said, "seed $seed")
-                assertTrue("A new book begins: The Goblin Crown" in said, "seed $seed")
+                assertTrue("A new book begins: The Hero's Own Story" in said, "seed $seed")
                 assertEquals("book_two", j.world.book)
                 return@withLaterStories
             }

@@ -112,7 +112,7 @@ object CoreBooks {
 
     val bookTwo = Book(
         id = "book_two",
-        title = "The Goblin Crown",
+        title = "The Hero's Own Story",
         pages = 5,
         chapters = listOf(
             Chapter("goblin_king"),

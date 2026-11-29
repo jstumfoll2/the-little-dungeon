@@ -83,10 +83,18 @@ object VoiceCatalog {
                 bag = Content.items.shuffled(r).take(r.nextInt(0, 6)).associate { it.id to 1 },
             )
             val skills = SkillBook(levels = Skill.entries.associateWith { r.nextInt(1, 6) })
+            // A new player, or one part of the way through a book, so every chapter of every book is played.
+            val books = Content.campaign.books
             val world = if (run % 4 == 0) {
                 WorldMemory()
             } else {
-                WorldMemory(adventures = r.nextInt(1, 20), pages = r.nextInt(0, 5))
+                val book = books[run % books.size]
+                val done = book.chapters.map { it.arcId }.filter { r.nextBoolean() }.toSet()
+                WorldMemory(
+                    adventures = r.nextInt(1, 20), pages = r.nextInt(0, 12), book = book.id, bookPages = done.size,
+                    chaptersDone = done, arcsDone = (done + books.takeWhile { it != book }.flatMap { it.arcIds }).associateWith { 1 },
+                    booksDone = books.takeWhile { it != book }.map { it.id }.toSet(),
+                )
             }
             val a = Journey(r.nextLong(), hero, skills, world, Clock { 0L })
             var guard = 0
@@ -221,6 +229,7 @@ private fun enumerateDomains(hear: (List<Speech>) -> Unit) {
     for (shop in Content.shops) repeat(30) { hear(Speech.of(lines.shopWelcome(shop.name))) }
     for (npc in Content.npcs.filter { it.passFlags.isNotEmpty() }) repeat(40) { hear(Speech.of(lines.tollBlocked(npc.name))) }
     val own = Content.npcs.flatMap { n -> n.nodes.flatMap { it.effects + it.options.flatMap { o -> o.effects } } }
+        .plus(Content.arcs.flatMap { a -> a.moments.flatMap { it.effects } })
         .filterIsInstance<Effect.Puzzle>().mapNotNull { e -> e.skill?.let { Costume(it, e.ask.orEmpty(), e.thing ?: Thing.STONE) } }
     val costumes = Obstacle.entries.flatMap { costumesFor(it) } + own +
         Content.monsters.flatMap { m -> PICK_ONE_SKILLS.map { battleCostume(m, it) } }

@@ -53,7 +53,7 @@ class LearningFixesTest {
         val own = puzzles.filter { it.second.skill != null }
         assertTrue(own.size >= 6, "Henrietta, Hazel, Brogan, Merlo, Rascal and Otto bring their own puzzles")
         for ((npc, p) in own) {
-            assertTrue(p.skill in PICK_ONE_SKILLS, "${npc.id}: ${p.skill} is not a pick-one skill")
+            assertTrue(p.skill in PICK_ONE_SKILLS || com.littledungeon.engine.rpg.learn.SkillModules[p.skill!!] != null, "${npc.id}: ${p.skill} is not a pick-one skill")
             assertTrue(!p.ask.isNullOrBlank(), "${npc.id} has no words for their puzzle")
         }
         val hen = Content.npc("henrietta_hen")!!

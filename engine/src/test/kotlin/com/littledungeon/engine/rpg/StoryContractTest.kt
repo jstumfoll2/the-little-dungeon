@@ -60,7 +60,8 @@ class StoryContractTest {
                 val friends = j.world.flags.filter { it.startsWith("friend:") }.map { it.removePrefix("friend:") }
                 val rivals = j.world.flags.filter { it.startsWith("rival:") }.map { it.removePrefix("rival:") }
                 assertTrue(friends.intersect(rivals.toSet()).isEmpty(), "$where: never both friend and rival")
-                if (arc.boss == null) assertTrue(friends.isEmpty() && rivals.isEmpty(), "$where: nobody to befriend or beat")
+                // A story with nobody to fight makes no boss a friend or a rival (a wolf pup on the road can still become a friend).
+                if (arc.boss == null) assertTrue(rivals.isEmpty() && friends.none { Content.monster(it)?.tier == com.littledungeon.engine.rpg.battle.Tier.BOSS }, "$where: nobody to befriend or beat")
                 for (o in arc.objectives) if (o is Objective.Get) assertFalse(j.hero.has(o.itemId), "$where: ${o.itemId} goes back with the story")
             }
             assertTrue(ended >= 2, "${arc.id} can be finished as $kind ($ended of 4)")
