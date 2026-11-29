@@ -37,6 +37,13 @@ data class Location(
     val guardian: String? = null,
     /** In a dungeon: how many puzzle rooms before the guardian. */
     val rooms: Int = 3,
+    /** The backdrop in a winter story, where one is painted (`art_scene_<winterTheme>`). */
+    val winterTheme: String? = null,
+    /**
+     * A dungeon built for a story deals these puzzles, in this order, instead of the kinds the hero has practised least (the
+     * Undercroft: dice, then pictures in order). Each is a puzzle room's skill or a puzzle module's.
+     */
+    val puzzles: List<com.littledungeon.engine.rpg.learn.Skill> = emptyList(),
     /** Null for a place always on the map; otherwise it appears only once this is true (Castle Whisperwood, the Goblin Den). */
     val shownWhen: Cond? = null,
 )

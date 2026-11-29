@@ -81,10 +81,12 @@ private fun mapBox(w: Dp, h: Dp): MapBox {
 
 /** The painted map of the kingdom, where the travel screen puts it. Story scenes "at the map" show it too, so it is there as soon as it is talked about. */
 @Composable
-fun KingdomPainting(w: Dp, h: Dp) {
+fun KingdomPainting(w: Dp, h: Dp, winter: Boolean = false) {
     val box = mapBox(w, h)
+    // A winter story paints the kingdom snowy.
+    val map = if (winter) com.littledungeon.engine.rpg.run.Place("world_map_winter") else com.littledungeon.engine.rpg.run.Place.WORLD_MAP
     Image(
-        painterResource(Art.place(com.littledungeon.engine.rpg.run.Place.WORLD_MAP)), null,
+        painterResource(Art.place(map)), null,
         Modifier.at(box.x(0.5f), box.y(0.5f), box.width, box.height).shadow(8.dp, RoundedCornerShape(24.dp)).clip(RoundedCornerShape(24.dp))
             .border(4.dp, Palette.PaperEdge, RoundedCornerShape(24.dp)),
         contentScale = ContentScale.FillBounds,
@@ -126,7 +128,7 @@ fun TravelBeat(beat: Beat.Travel, journey: Journey, say: (List<Speech>) -> Unit,
         // The painting is 16:9. It is no longer stretched to fill a long phone: at most a quarter wider than drawn, centred, with the
         // sea around it. (Places are sized to be read, so a map shown at its true shape needs the places moved: roadmap 4.4.)
         val box = mapBox(w, h)
-        KingdomPainting(w, h)
+        KingdomPainting(w, h, beat.scene.winter)
         // Every road, faint; the ones out of here, bold.
         Canvas(Modifier.fillMaxSize()) {
             journey.shownRoads.forEach { r ->

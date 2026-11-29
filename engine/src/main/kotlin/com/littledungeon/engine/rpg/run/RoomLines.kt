@@ -123,4 +123,46 @@ internal class RoomLines(private var r: Random) {
     fun vaultOops() = pick("[coins] The coins jump back out of your bag.", "The chest burps! [burp]")
 
     fun vaultYay() = pick("[coins] Into your bag they go!", "You got it! What a lot of treasure!")
+
+    // ------------------------------------------------------------- rooms built for a story
+
+    fun directionsRoom() = pick(
+        "Four tunnels lead away, and only one goes on. A little arrow is painted on the floor. <pet>Which way does it point?",
+        "A signpost spins round and round, then stops. Which way is the way out?",
+    )
+
+    fun orderingRoom() = pick(
+        "Pictures hang on the wall, all jumbled up. They tell a story, if they go back in the right order.",
+        "A painted wall shows a little story, but the pictures are mixed up. <pet>What happened first?",
+    )
+
+    fun sameDifferentRoom() = pick(
+        "Two shelves stand side by side, nearly the same. Look carefully! <pet>Something is different.",
+        "Rows of things sit on a long table. One of them does not belong.",
+    )
+
+    fun ordinalsRoom() = pick(
+        "A row of doors stands in a line. Only one of them opens. <pet>Let's count along the row.",
+        "Little statues stand in a line, one after another. Which one is it?",
+    )
+
+    fun moreFewerRoom() = pick(
+        "Two piles sit on the floor, one on each side of a door. The door only opens for the right pile.",
+        "Two baskets hang from the ceiling. <pet>Which one has more?",
+    )
+
+    fun coinsRoom() = pick(
+        "A little troll sits at a gate with a money box. <pet>We have to pay just the right coins to get past.",
+        "A toll gate! A sign shows the price, and the coins go in the slot.",
+    )
+
+    fun storyRoomOops() = pick(
+        "The floor rumbles, and the way stays shut. That was not the right one.",
+        "A puff of dust! [sneeze] That was not it. <pet>We will get it next time.",
+    )
+
+    fun storyRoomYay() = pick(
+        "That is it! [rumble] The way opens. <pet>Hooray!",
+        "Yes! Something clicks, and the door swings open.",
+    )
 }

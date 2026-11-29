@@ -88,6 +88,15 @@ sealed interface Climax {
     data class Ending(val icon: String, val label: String, val says: String, val kind: String)
 }
 
+/** How the way to go is shown on the map. */
+enum class Guide {
+    /** The baby dragon points along the best road, and it glows. */
+    PET,
+
+    /** No road glows: the way is said as a direction to follow ("up and to the right"). */
+    DIRECTIONS,
+}
+
 /**
  * A story to play through in one adventure: where it ends, what must be done to get there ([objectives]), how it ends
  * ([climax]), and what is said along the way. A story is data: add an Arc to a content pack to add a story. People, places
@@ -120,6 +129,14 @@ data class Arc(
     val summary: String = "",
     /** What the hero can find out along the way, for the quest book. */
     val clues: List<Clue> = emptyList(),
+    /** Where the afterword is told, when it is somewhere else (the Storybook Ball, at the castle): a backdrop name. */
+    val afterwordAt: String? = null,
+    /** "winter" for a story told in the snow: winter backdrops where they are painted, and the snowy roads closed. */
+    val season: String? = null,
+    /** How the way is shown on the map: the baby dragon points ([Guide.PET]), or the way is only said aloud ([Guide.DIRECTIONS]). */
+    val guide: Guide = Guide.PET,
+    /** The baby dragon is lost in this story: it is not with the hero, and says nothing, until it is found at the lair. */
+    val companionLost: Boolean = false,
     /** What must be done, in order. By default: get the key item from its dungeon (or reach each stop of a circuit), then reach the lair. */
     val objectives: List<Objective> = when (climax) {
         is Climax.Circuit -> climax.stops.map { Objective.Reach(it) }

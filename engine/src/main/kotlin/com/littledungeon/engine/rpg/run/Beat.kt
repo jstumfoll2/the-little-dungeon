@@ -71,6 +71,8 @@ data class Scene(
     val npc: NpcView? = null,
     /** A fight is happening. */
     val battle: BattleView? = null,
+    /** The story is set in winter: the map is drawn snowy. */
+    val winter: Boolean = false,
 )
 
 /** A picture choice: [icon] is a painted icon (`art_<icon>`) the child taps; the narrator says [said]. */
@@ -279,3 +281,27 @@ internal val Beat.isPassive: Boolean get() = this is Beat.Tell || this is Beat.F
 
 internal fun isPassiveSignature(signature: String): Boolean =
     signature.startsWith("Tell:") || signature.startsWith("Found:") || signature.startsWith("Night:")
+
+/** [lines] without what the baby dragon says (it is lost), so nobody answers for it. */
+fun withoutPet(lines: List<Speech>): List<Speech> {
+    val out = mutableListOf<Speech>()
+    var pet = false
+    for (s in lines) {
+        if (s is Speech.As) pet = s.who == com.littledungeon.engine.model.Who.PET
+        if (!pet) out += s
+    }
+    return if (out.none { it !is Speech.As }) emptyList() else out
+}
+
+/** This beat without the baby dragon's words. */
+fun Beat.withoutPet(): Beat = when (this) {
+    is Beat.Tell -> copy(lines = withoutPet(lines))
+    is Beat.Ask -> copy(oops = withoutPet(oops), yay = withoutPet(yay), explain = withoutPet(explain))
+    is Beat.Roll -> copy(why = withoutPet(why))
+    is Beat.Choose -> copy(prompt = withoutPet(prompt))
+    is Beat.Travel -> copy(prompt = withoutPet(prompt), routes = routes.map { it.copy(said = withoutPet(it.said)) })
+    is Beat.Shop -> copy(prompt = withoutPet(prompt))
+    is Beat.Found -> copy(lines = withoutPet(lines))
+    is Beat.Night -> copy(lines = withoutPet(lines))
+    is Beat.Finale -> this
+}

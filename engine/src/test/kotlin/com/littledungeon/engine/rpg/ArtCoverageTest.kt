@@ -42,7 +42,7 @@ class ArtCoverageTest {
     @Test
     fun placesAndIconsHavePictures() {
         if (res == null) return
-        val places = Content.locations.map { "scene_${it.theme}" } + RoomKind.entries.map { "scene_${placeOf(it).id}" } +
+        val places = Content.locations.flatMap { listOfNotNull("scene_${it.theme}", it.winterTheme?.let { w -> "scene_$w" }) } + "scene_world_map_winter" + RoomKind.entries.map { "scene_${placeOf(it).id}" } +
             listOf("scene_world_map", "scene_camp")
         val gone = missing(places) + missing(Icons.all)
         assertTrue(gone.isEmpty(), "missing pictures: $gone")

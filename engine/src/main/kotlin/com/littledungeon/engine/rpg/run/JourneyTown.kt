@@ -17,7 +17,7 @@ internal const val INN_COST = 3
 
 /** The backdrop at a place: the camp has its own painting, everywhere else is named by its theme. */
 internal fun Journey.sceneAt(l: Location, npc: Npc? = null): Scene =
-    scene(if (l.kind == LocationKind.CAMP) Place.CAMP else placeOf(l), npc = npc?.let { view(it) })
+    scene(placeOf(l), npc = npc?.let { view(it) })
 
 // ------------------------------------------------------------- towns
 

@@ -4,6 +4,7 @@ import com.littledungeon.engine.model.Speech
 import com.littledungeon.engine.rpg.battle.Monster
 import com.littledungeon.engine.rpg.battle.Tier
 import com.littledungeon.engine.rpg.hero.Power
+import com.littledungeon.engine.rpg.story.Guide
 import com.littledungeon.engine.rpg.world.Location
 import com.littledungeon.engine.rpg.world.LocationKind
 import com.littledungeon.engine.rpg.world.Road
@@ -34,8 +35,11 @@ val Journey.shownLocations: List<Location> get() = kingdom.locations.filter { is
 /** The roads on the map now, for the map screen. */
 val Journey.shownRoads: List<Road> get() = kingdom.roads.filter { isShown(it) }
 
-/** The road that leads fastest toward [goal], for the baby dragon to point at. */
-internal fun Journey.markedRoad(roads: List<Road>): Road? {
+/** The road the baby dragon points at: the best road, when the story lets it point and it is here. */
+internal fun Journey.markedRoad(roads: List<Road>): Road? = if (arc.guide == Guide.PET && petHere) bestRoad(roads) else null
+
+/** The road that leads fastest toward [goal]. */
+internal fun Journey.bestRoad(roads: List<Road>): Road? {
     val target = goal().id
     // Other stories' lairs and places not on the map yet are not a way through.
     val others = kingdom.lairs.map { it.id }.toSet() - arc.lairId + kingdom.locations.filter { !isShown(it) }.map { it.id }
@@ -45,6 +49,24 @@ internal fun Journey.markedRoad(roads: List<Road>): Road? {
         if (next == target) 0 else (kingdom.hops(next, target, avoid = others, blocked = hidden) ?: 99) + 1
     }
 }
+
+/** "Go up and to the right.": the way from [from] to [to] on the map, said in the words of the directions puzzle. */
+internal fun Journey.wayTo(from: Location, to: Location): String {
+    val up = when {
+        to.y < from.y - WAY_SLACK -> "up"
+        to.y > from.y + WAY_SLACK -> "down"
+        else -> null
+    }
+    val side = when {
+        to.x < from.x - WAY_SLACK -> "left"
+        to.x > from.x + WAY_SLACK -> "right"
+        else -> null
+    }
+    return say.wayIs(up, side)
+}
+
+/** How far apart two places must be on the map, across or down, before that way counts. */
+private const val WAY_SLACK = 0.05f
 
 internal fun Journey.travel(): List<JStep> {
     val roads = roadsHere()
@@ -61,9 +83,11 @@ internal fun Journey.travel(): List<JStep> {
             Speech.of(if (blocked) say.blockedRoad(to.name) else say.routeSaid(to.name, terrain, danger, to.id in visited, r === marked)),
         )
     }
-    val prompt = Speech.of(say.travelPrompt(kingdom.location(here).name))
+    // With no road pointed out, the way is said: up or down, left or right, as the map shows it.
+    val way = if (arc.guide == Guide.DIRECTIONS) bestRoad(roads)?.let { wayTo(kingdom.location(here), kingdom.location(it.other(here))) } else null
+    val prompt = Speech.of(listOfNotNull(say.travelPrompt(kingdom.location(here).name), way).joinToString(" "))
     return listOf(
-        JStep(Beat.Travel(Scene(Place.WORLD_MAP, cast), prompt, here, routes)) { reply ->
+        JStep(Beat.Travel(Scene(Place.WORLD_MAP, cast, winter = winter), prompt, here, routes)) { reply ->
             val index = ((reply as? Reply.Picked)?.index ?: 0).coerceIn(routes.indices)
             // A closed road can't be taken; the first open one is taken instead.
             val road = roads[index].takeUnless { isClosed(it) } ?: roads.firstOrNull { !isClosed(it) } ?: roads[index]

@@ -20,6 +20,12 @@ sealed interface Cond {
     data class Friend(val npcId: String, val atLeast: Int = 1) : Cond
     data class Chapter(val atLeast: Int) : Cond
     data class ArcIs(val arcId: String) : Cond
+
+    /** [arcId] has been played to its end, in any adventure before this one. */
+    data class StoryDone(val arcId: String) : Cond
+
+    /** The story being told is set in this season ("winter"). */
+    data class Season(val name: String) : Cond
     data class Not(val cond: Cond) : Cond
 
     /** True when any one of [conds] is. */

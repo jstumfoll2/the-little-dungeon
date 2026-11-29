@@ -193,6 +193,11 @@ class StoryMemoryTest {
         // The quest book reads flags too, and so do the story's clues in it.
         for (q in Content.quests) (q.starts + q.done + q.steps.flatMap { it.until + it.knows }).forEach(::cond)
         for (arc in Content.arcs) read += arc.clues.map { it.flag }
+        // What a story gathers, and when places, roads and people are there.
+        for (arc in Content.arcs) for (o in arc.objectives) if (o is com.littledungeon.engine.rpg.story.Objective.Gather) read += o.parts.map { it.flag }
+        Content.locations.mapNotNull { it.shownWhen }.forEach(::cond)
+        Content.roads.mapNotNull { it.shownWhen }.forEach(::cond)
+        Content.npcs.mapNotNull { it.presentWhen }.forEach(::cond)
         read += Content.flagRoads.keys
         // The engine sets and reads these itself: who has been met, who is a friend, who is a rival.
         fun byEngine(f: String) = listOf("met:", "friend:", "rival:").any { f.startsWith(it) }
@@ -202,7 +207,8 @@ class StoryMemoryTest {
 
     @Test
     fun `every story can end in a fight or in peace, and is remembered`() {
-        for (arc in Content.arcs) for (peace in listOf(true, false)) {
+        // Stories with nobody to fight end their own way; the story contract plays those.
+        for (arc in Content.arcs.filter { it.boss != null }) for (peace in listOf(true, false)) {
             val world = WorldMemory(adventures = 1, pages = 1, arcsDone = mapOf("missing_pages" to 1), lastArc = "missing_pages")
             val (j, beats) = play(world, peace, seed = 3, story = arc.id)
             val boss = arc.bossId

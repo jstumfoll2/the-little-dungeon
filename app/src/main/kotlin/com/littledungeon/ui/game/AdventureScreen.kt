@@ -129,7 +129,7 @@ fun AdventureScreen(vm: GameViewModel) {
             if (place == Place.WORLD_MAP) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF5FA5CC))) {
                     // While the story talks about the kingdom, its map is already on screen (playtest: it only appeared at the choice).
-                    if (beat !is Beat.Travel) KingdomPainting(w, h)
+                    if (beat !is Beat.Travel) KingdomPainting(w, h, beat.scene.winter)
                 }
             } else {
                 Backdrop(place)

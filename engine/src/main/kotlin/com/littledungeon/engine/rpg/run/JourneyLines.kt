@@ -294,6 +294,14 @@ internal class JourneyLines(private var r: Random) {
 
     fun morePeople() = "Meet more people"
 
+    /** The way to go, when nobody points: "Which way? Go up and to the right." */
+    fun wayIs(up: String?, side: String?) = when {
+        up != null && side != null -> "Which way now? Go $up, and to the $side."
+        up != null -> "Which way now? Go $up."
+        side != null -> "Which way now? Go to the $side."
+        else -> "Which way now? It is close by."
+    }
+
     fun whoElse() = "Who else would you like to talk to?"
 
     fun backToTown() = "Go back"
@@ -365,6 +373,7 @@ internal class JourneyLines(private var r: Random) {
                 add(l.bookBegins(i + 1, b.title)); add(l.bookWhole(b.pages, b.title)); add(l.newBook(b.title))
             }
             add(l.lastBook())
+            for (up in listOf(null, "up", "down")) for (side in listOf(null, "left", "right")) add(l.wayIs(up, side))
         }.filter { it.isNotEmpty() }
     }
 }

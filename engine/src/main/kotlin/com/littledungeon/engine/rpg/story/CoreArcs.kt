@@ -12,7 +12,7 @@ object CoreArcs {
      * "The Missing Pages": the Great Storybook is losing its pages, and Baron Grumblewick has been
      * taking them. The way in is through Inkwell Cellars, where his imp guards the silver quill.
      */
-    val missingPages = Arc(
+    private val missingPagesTold = Arc(
         id = "missing_pages",
         summary = "The pages of the Great Storybook are missing, and Baron Grumblewick took them. His gate is sealed with sticky black ink.",
         clues = listOf(Clue("knows_baron_lonely", "We found out that the Baron is lonely. Maybe he just wants somebody to listen.")),
@@ -101,7 +101,7 @@ object CoreArcs {
      * Dragon's Peak. The dragon only ever wanted a friend. Its cave hides in a cloud that only the Cloud Whistle can blow
      * away, and the Mossy Golem keeps the whistle in Gloomwood Mine. Wren is the one person who knows the truth.
      */
-    val dragonPeak = Arc(
+    private val dragonPeakTold = Arc(
         id = "dragon_peak",
         summary = "Shiny things are vanishing, and everybody blames the dragon of Dragon's Peak. But is the dragon really mean?",
         clues = listOf(Clue("knows_dragon_kind", "Wren told us a secret: the dragon kept her safe in the snow. The dragon is kind!")),
@@ -189,7 +189,7 @@ object CoreArcs {
      * Hollow's lanterns, because his bats are scared of the dark too. The Bat Belfry is too dark to climb without the
      * Starlight Jar, which the Spider Queen keeps in the Spider Caves. Pip, the littlest bat, ran away to the lights.
      */
-    val thousandLanterns = Arc(
+    private val thousandLanternsTold = Arc(
         id = "thousand_lanterns",
         summary = "The lanterns of Lantern Hollow are going missing, and the bats are carrying them away to the Bat Belfry.",
         clues = listOf(Clue("knows_bats_scared", "We found out that the bats are scared of the dark. That is why they take the lanterns!")),
@@ -283,7 +283,7 @@ object CoreArcs {
      * climb; the Shell Horn calls the otters to help, and Captain Rattlebones keeps it in the Sunken Crypt. Her littlest
      * kit, Kit, floated down to the dock on a log, and word of Kit (from Kit, or from Otto at the falls) spares a puzzle.
      */
-    val quietRiver = Arc(
+    private val quietRiverTold = Arc(
         id = "quiet_river",
         summary = "The river has stopped running, and the boats at Fishers' Dock are stuck in the mud. Somebody up the river is holding back the water.",
         clues = listOf(Clue("knows_kit_safe", "We found out that the Beaver Queen's littlest kit, Kit, floated down the river to Fishers' Dock. Kit is safe with Finn!")),
@@ -367,6 +367,22 @@ object CoreArcs {
             friendEnd = "You open the little door together, and the river rushes out, laughing and singing all the way down to the lake. At Fishers' Dock, the boats float up out of the mud. <granny>Now the river can sing, and my kits can swim. <pet>Listen! The river is singing again!",
             rivalMeeting = "The Beaver Queen slaps her big flat tail on the water. Splash! <granny>You again! The one who knocked a hole in my dam. I have built it twice as tall this time.",
         ),
+    )
+
+    /** The Ink Shadow's trail through Book One: one small sign at the end of each story, so the child notices something bigger. */
+    private fun Arc.signed(afterword: String) = copy(variants = variants.map { it.copy(afterword = afterword) })
+
+    val missingPages = missingPagesTold.signed(
+        "As the last page settles into the Storybook, one drop of ink rolls off its corner, plip, and slips away across the floor. <pet>Did you see that? That ink ran away all by itself!",
+    )
+    val dragonPeak = dragonPeakTold.signed(
+        "On the dragon's page there is a little gray smudge. <dragon>That smudge was not me. Something sad and smoky came by in the night. <pet>Something sad? I wonder who.",
+    )
+    val thousandLanterns = thousandLanternsTold.signed(
+        "Every lantern is lit, but one corner of the belfry stays dark, however bright the lanterns shine. <pet>Why is that corner still dark?",
+    )
+    val quietRiver = quietRiverTold.signed(
+        "As the river sings again, something small and dark swims under the pond, and slips away down the river toward the castle. <pet>That was not a fish. What was it?",
     )
 
     val all = listOf(missingPages, dragonPeak, thousandLanterns, quietRiver)

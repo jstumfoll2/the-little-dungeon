@@ -11,7 +11,7 @@ import com.littledungeon.engine.rpg.world.Terrain.*
  */
 object CoreKingdom {
     val locations = listOf(
-        Location("camp", "Hatchling Camp", CAMP, 0.07f, 0.55f, "Home sweet home: the camp where every adventure begins.", residents = listOf("professor_hoot")),
+        Location("camp", "Hatchling Camp", CAMP, 0.07f, 0.55f, "Home sweet home: the camp where every adventure begins.", residents = listOf("professor_hoot"), winterTheme = "camp_winter"),
         Location("meadow", "Sleepy Meadow", WILD, 0.14f, 0.20f, "A quiet meadow full of nodding flowers and sleepy bees.", residents = listOf("henrietta_hen")),
         Location("fairy_ring", "Fairy Ring", WILD, 0.15f, 0.82f, "A ring of mushrooms glows softly in the shade.", residents = listOf("fern_fairy")),
         Location("mossbrook", "Mossbrook", TOWN, 0.25f, 0.38f, "A cozy village beside a bubbling stream.", residents = listOf("mayor_tilly", "baker_bun", "healer_willow"), shops = listOf("bakery", "healer")),
@@ -26,7 +26,7 @@ object CoreKingdom {
         Location("fishers_dock", "Fishers' Dock", TOWN, 0.73f, 0.82f, "A lakeside dock with bobbing boats and a very loud seagull.", residents = listOf("finn_fisher", "sir_ribbit", "kit_beaver"), shops = listOf("dockstall")),
         Location("windy_pass", "Windy Pass", WILD, 0.78f, 0.38f, "A narrow pass between two mountains, where the wind sings.", residents = listOf("bandit_bess")),
         Location("inkwell_cellars", "Inkwell Cellars", DUNGEON, 0.84f, 0.15f, "Barrels of ink line the cellars, and the floor is sticky.", guardian = "inky_imp", rooms = 3),
-        Location("lair_peak", "Dragon's Peak", LAIR, 0.93f, 0.45f, "The tallest mountain, where smoke curls from a cave high above."),
+        Location("lair_peak", "Dragon's Peak", LAIR, 0.93f, 0.45f, "The tallest mountain, where smoke curls from a cave high above.", winterTheme = "lair_peak_winter"),
         Location("lair_belfry", "The Bat Belfry", LAIR, 0.95f, 0.21f, "An old bell tower on a rocky hill, where nobody has rung the bell for years."),
         Location("lair_dam", "The Beaver Dam", LAIR, 0.63f, 0.11f, "A great wall of sticks and mud across the top of the river, with a wide still pond behind it."),
         Location("lair_manor", "Grumblewick Manor", LAIR, 0.92f, 0.72f, "A tall crooked house with every window dark, except one."),

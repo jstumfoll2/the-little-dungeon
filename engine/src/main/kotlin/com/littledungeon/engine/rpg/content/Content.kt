@@ -106,7 +106,7 @@ class Registry(val packs: List<ContentPack>) {
 }
 
 /** The packs the game ships: the shared world, then one pack per story, in the order the stories were written. */
-val defaultPacks: List<ContentPack> = listOf(CorePack, MissingPagesPack, DragonPeakPack, LanternsPack, RiverPack)
+val defaultPacks: List<ContentPack> = listOf(CorePack, MissingPagesPack, DragonPeakPack, LanternsPack, RiverPack, RubyPack, InkShadowPack)
 
 /** The game's content. Swapping [packs] (tests, tools) rebuilds the registry. */
 object Content {

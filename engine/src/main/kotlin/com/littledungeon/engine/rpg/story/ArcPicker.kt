@@ -33,6 +33,8 @@ object ArcPicker {
      * replay as they were played.
      */
     fun pickLegacy(world: WorldMemory, random: Random, arcs: List<Arc> = Content.arcs): Arc {
+        // Only the stories that were in the game then: a story added since must not change the draw.
+        val arcs = arcs.filter { it.id in LEGACY_ARCS }.ifEmpty { arcs }
         if (world.adventures == 0) return arcs.first()
         val chapter = world.pages % Campaign.LEGACY_PAGES + 1
         val open = arcs.filter { chapter >= 2 || it.id !in LEGACY_LATER }.ifEmpty { arcs }
@@ -41,4 +43,5 @@ object ArcPicker {
     }
 
     private val LEGACY_LATER = setOf("dragon_peak", "thousand_lanterns", "quiet_river")
+    private val LEGACY_ARCS = listOf("missing_pages") + LEGACY_LATER
 }

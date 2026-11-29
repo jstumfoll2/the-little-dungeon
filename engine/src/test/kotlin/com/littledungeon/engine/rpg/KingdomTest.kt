@@ -41,7 +41,9 @@ class KingdomTest {
         }
         for (lair in k.lairs) {
             assertTrue(k.separateRoutes("camp", lair.id) >= 2, "${lair.id} needs two roads that share nothing")
-            assertTrue(k.hops("camp", lair.id)!! >= 5, "the lair is a journey away")
+            // A lair always on the map is a long way off. One that appears with its story is reached past that story's own places
+            // (the castle and its cellars, the Goblin Den), so it may sit nearer home.
+            assertTrue(k.hops("camp", lair.id)!! >= (if (lair.shownWhen == null) 5 else 3), "${lair.id}: the lair is a journey away")
         }
     }
 

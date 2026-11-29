@@ -16,6 +16,13 @@ object ArtAliases {
         "npc_ruby" to "ruby",
         "npc_princess_ruby" to "ruby",
         "monster_grubnik" to "npc_grubnik",
+        // Guardians and bosses of the new stories, painted as someone already drawn.
+        "monster_ink_blot" to "npc_ink_shadow",
+        "monster_scribble_beast" to "monster_ink_shadow_big",
+        "monster_sign_troll" to "monster_cave_troll",
+        "monster_flour_ghost" to "monster_ghost",
+        "monster_ice_crab" to "monster_rock_crab",
+        "monster_winter_wolf" to "monster_moon_wolf",
     )
 
     /** Characters that float instead of standing, so the app bobs them in the air (by their resolved art name). */

@@ -147,20 +147,23 @@ class Journey(
     val finished: Boolean get() = beat is Beat.Finale
 
     /** The beats already lined up after this one, so the app can get their words ready early. */
-    val upcoming: List<Beat> get() = queue.drop(1).map { it.beat }
+    val upcoming: List<Beat> get() = queue.drop(1).map { shown(it.beat) }
 
     init {
         // Friends made in earlier adventures keep their roads open.
         content.flagRoads.forEach { (flag, roads) -> if (flag in world.flags) opened += roads }
         queue += camp()
-        beat = queue.first().beat
+        beat = shown(queue.first().beat)
     }
+
+    /** A beat as the child gets it: while the baby dragon is lost, it says nothing. */
+    private fun shown(b: Beat): Beat = if (petHere) b else b.withoutPet()
 
     /** Replaces what is lined up (for tests and tools that set up a particular moment). */
     internal fun load(steps: List<JStep>) {
         queue.clear()
         queue += steps
-        beat = queue.first().beat
+        beat = shown(queue.first().beat)
     }
 
     /** What the child has done so far, in order. With the seed and the starting hero, skills and world it rebuilds this journey: see [replay]. */
@@ -202,7 +205,7 @@ class Journey(
         val follow = step.then(command.reply)
         for (s in follow.asReversed()) queue.addFirst(s)
         if (queue.isEmpty()) queue += nextAction()
-        beat = queue.first().beat
+        beat = shown(queue.first().beat)
         return true
     }
 
@@ -274,15 +277,21 @@ class Journey(
     // ------------------------------------------------------------- helpers shared by the parts
 
     /** The hero, the baby dragon, and every friend in the party. */
-    internal val cast: Set<Actor> get() = setOf(Actor.HERO, Actor.COMPANION) + party.mapNotNull { content.npc(it)?.actor }
+    internal val cast: Set<Actor> get() = setOfNotNull(Actor.HERO, Actor.COMPANION.takeIf { petHere }) + party.mapNotNull { content.npc(it)?.actor }
+
+    /** The baby dragon is with the hero: always, except in the story where it is lost, until it is found. */
+    internal val petHere: Boolean get() = !arc.companionLost || PET_FOUND in runFlags
 
     internal fun scene(
         place: Place, vararg extra: Actor, mood: Mood = Mood.CALM, cleared: Boolean = false,
         npc: NpcView? = null, battle: BattleView? = null,
-    ) = Scene(place, cast + extra, mood, cleared, npc, battle)
+    ) = Scene(place, cast + extra, mood, cleared, npc, battle, winter)
+
+    /** The story is set in winter. */
+    internal val winter: Boolean get() = arc.season == "winter"
 
     /** The backdrop for where the hero is. */
-    internal fun placeOf(l: Location): Place = Place(l.theme)
+    internal fun placeOf(l: Location): Place = Place(l.winterTheme?.takeIf { winter } ?: l.theme)
 
     internal fun view(npc: Npc) = NpcView(npc.id, npc.name, npc.art, npc.who)
 
@@ -385,6 +394,8 @@ class Journey(
         is Cond.Friend -> relation(c.npcId) >= c.atLeast
         is Cond.Chapter -> campaign.chapter(world) >= c.atLeast
         is Cond.ArcIs -> arc.id == c.arcId
+        is Cond.Season -> arc.season == c.name
+        is Cond.StoryDone -> c.arcId in world.arcsDone || c.arcId in world.chaptersDone
         is Cond.Not -> !holds(c.cond)
         is Cond.AnyOf -> c.conds.any { holds(it) }
     }
@@ -401,7 +412,7 @@ class Journey(
     // ------------------------------------------------------------- the story, start to end
 
     private fun camp(): List<JStep> {
-        val s = scene(Place.CAMP)
+        val s = scene(placeOf(kingdom.camp))
         val chapter = campaign.chapter(world)
         val steps = mutableListOf<JStep>()
         // Before each adventure: which chapter of which book this is, and how many of its pages are home.
@@ -426,6 +437,9 @@ class Journey(
     }
 
     companion object {
+        /** Remembered for the adventure once the lost baby dragon is found. */
+        internal const val PET_FOUND = "run:pet_found"
+
         /** A day of play, in seconds by [effortSeconds]: after this the party camps, a good place to put the game down. */
         const val DAY_SECONDS = 540.0
 
@@ -448,7 +462,7 @@ class Journey(
 }
 
 internal object JourneyStory {
-    fun mapScene(j: Journey): Scene = Scene(Place.WORLD_MAP, j.cast)
+    fun mapScene(j: Journey): Scene = Scene(Place.WORLD_MAP, j.cast, winter = j.winter)
 
     fun toTheMap(j: Journey, chapter: Int): String =
         "This is the kingdom of Whisperwood. You are at ${j.kingdom.camp.name}, and the story ends at ${j.kingdom.location(j.arc.lairId).name}. Many roads lead there. Visit the towns, make friends, and find what you need. Every friend you make could help!"
@@ -475,7 +489,7 @@ internal fun Journey.night(): List<JStep> {
 
 /** The night itself: when the child taps on, morning comes (with fresh dice, see [Journey.nightly]). */
 internal fun Journey.nightStep(line: String, ending: Int): JStep {
-    val s = scene(Place.CAMP)
+    val s = scene(placeOf(kingdom.camp))
     return JStep(Beat.Night(s, Speech.of(line), ending)) {
         if (nightly) morningDice()
         listOf(tell(s.copy(mood = Mood.HAPPY), say.morning()))
@@ -500,7 +514,7 @@ internal fun Journey.finale(): List<JStep> {
         said.flatMap { Speech.of(it) }, stars.toMap(), levelBefore, levelAfter, unlocked,
         "a page of the Storybook", lastEnding, coinsHome, world.bookPages, monstersBeaten,
     )
-    return listOf(JStep(Beat.Finale(Scene(Place.CAMP, cast, Mood.HAPPY), summary)))
+    return listOf(JStep(Beat.Finale(Scene(placeOf(kingdom.camp), cast, Mood.HAPPY, winter = winter), summary)))
 }
 
 /** A short list of the items that can be used now: for menus and the bag. */

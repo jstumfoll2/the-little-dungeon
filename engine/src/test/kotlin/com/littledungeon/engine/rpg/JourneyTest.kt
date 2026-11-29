@@ -96,11 +96,14 @@ class JourneyTest {
         val roadIds = Content.roads.map { it.id }.toSet()
         for ((flag, roads) in Content.flagRoads) for (r in roads) assertTrue(r in roadIds, "$flag opens unknown road $r")
         for (a in Content.arcs) {
-            assertNotNull(Content.kingdom.locationOrNull(a.lairId)); assertNotNull(Content.kingdom.locationOrNull(a.keyDungeonId!!))
-            assertNotNull(Content.item(a.keyItemId!!), a.keyItemId); assertNotNull(Content.monster(a.bossId!!), a.bossId)
-            assertTrue(a.variants.isNotEmpty() && a.boss!!.peaceSteps.isNotEmpty())
+            assertNotNull(Content.kingdom.locationOrNull(a.lairId))
+            a.keyDungeonId?.let { assertNotNull(Content.kingdom.locationOrNull(it), "${a.id}: key dungeon $it") }
+            a.keyItemId?.let { assertNotNull(Content.item(it), "${a.id}: key item $it") }
+            a.bossId?.let { assertNotNull(Content.monster(it), "${a.id}: boss $it") }
+            assertTrue(a.variants.isNotEmpty() && (a.climaxSteps.isNotEmpty() || a.climax is com.littledungeon.engine.rpg.story.Climax.Circuit))
             for (m in a.moments) assertNotNull(Content.kingdom.locationOrNull(m.at), "${a.id}: moment at unknown ${m.at}")
-            assertTrue(a.variants.size >= 3, "${a.id}: a story can be told more than one way")
+            for (o in a.objectives) if (o is com.littledungeon.engine.rpg.story.Objective.Get) assertNotNull(Content.item(o.itemId), "${a.id}: ${o.itemId}")
+            assertTrue(a.variants.size >= 2, "${a.id}: a story can be told more than one way")
         }
         for (npc in Content.npcs) {
             val ids = npc.nodes.map { it.id }
@@ -140,7 +143,7 @@ class JourneyTest {
         // Every line that can be spoken parses (no unknown speaker tags).
         val texts = Content.npcs.flatMap { n -> listOf(n.intro) + n.nodes.map { it.says } } +
             Content.monsters.flatMap { listOf(it.taunt, it.beaten, it.wins) } +
-            Content.arcs.flatMap { a -> a.setup + a.sealed + a.keyFound + a.gateOpens + a.boss!!.ask + a.boss!!.peaceSteps.flatMap { listOf(it.intro, it.yay) } + a.variants.flatMap { listOf(it.meeting, it.fightEnd, it.peaceEnd) } + a.moments.map { it.says } }
+            Content.arcs.flatMap { a -> a.setup + a.sealed + a.keyFound + a.gateOpens + listOfNotNull(a.boss?.ask) + a.climaxSteps.flatMap { listOf(it.intro, it.yay) } + a.variants.flatMap { listOfNotNull(it.meeting, it.fightEnd, it.peaceEnd, it.afterword) } + a.moments.map { it.says } }
         for (t in texts) com.littledungeon.engine.model.Speech.of(t)
         // Every gift and quest item is somewhere a player can get it.
         val given = Content.npcs.flatMap { n -> n.nodes.flatMap { it.effects + it.options.flatMap { o -> o.effects } } }
@@ -148,7 +151,7 @@ class JourneyTest {
         val sold = Content.shops.flatMap { it.stock }.toSet()
         val dropped = Content.monsters.flatMap { it.drops }.map { it.itemId }.toSet()
         // The key a story needs is also always handed over when its dungeon is finished.
-        for (a in Content.arcs) {
+        for (a in Content.arcs.filter { it.keyItemId != null }) {
             val keyDungeon = Content.kingdom.locationOrNull(a.keyDungeonId!!)
             assertTrue(a.keyItemId in given + sold + dropped || keyDungeon?.guardian != null, "${a.keyItemId} can never be found")
         }

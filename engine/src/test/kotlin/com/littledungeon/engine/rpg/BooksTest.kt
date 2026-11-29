@@ -25,6 +25,7 @@ class BooksTest {
 
     /** Stand-ins for Ruby's Quest and the Ink Shadow finale, until they are written: copies of a built story under their ids. */
     private fun <T> withLaterStories(block: () -> T): T {
+        if (Content.arc("rubys_quest") != null && Content.arc("ink_shadow") != null) return block()
         val old = Content.packs
         val base = Content.arc("missing_pages")!!
         Content.packs = old + object : ContentPack {

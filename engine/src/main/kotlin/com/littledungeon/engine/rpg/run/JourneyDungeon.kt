@@ -45,6 +45,7 @@ private fun Journey.enterDungeon(l: Location): List<JStep> {
 }
 
 private fun Journey.rooms(l: Location, plan: List<RoomKind>, i: Int): List<JStep> {
+    if (l.puzzles.isNotEmpty()) return storyRooms(l, i)
     if (i >= plan.size) return guardian(l)
     val kind = plan[i]
     val s = roomScene(kind)
@@ -59,6 +60,41 @@ private fun Journey.rooms(l: Location, plan: List<RoomKind>, i: Int): List<JStep
             dungeonRooms[l.id] = i
             listOf(tell(sceneAt(l), say.thrownOut(l.name)))
         },
+    )
+}
+
+/**
+ * The rooms of a dungeon built for a story ([Location.puzzles]): its own puzzles, in order, all drawn in the dungeon itself. A
+ * puzzle room's skill is that room's puzzle; a module's skill (pictures in order, directions) is the module's.
+ */
+private fun Journey.storyRooms(l: Location, i: Int): List<JStep> {
+    if (i >= l.puzzles.size) return guardian(l)
+    val s = sceneAt(l)
+    val skill = l.puzzles[i]
+    val solved = {
+        dungeonRooms[l.id] = i + 1
+        coins(s, 2 + random.nextInt(4)) +
+            tell(s.copy(mood = Mood.HAPPY), say.roomCleared(), if (i + 1 < l.puzzles.size) say.roomsLeft(l.puzzles.size - i - 1) else null) +
+            storyRooms(l, i + 1)
+    }
+    val failed = {
+        dungeonRooms[l.id] = i
+        listOf(tell(sceneAt(l), say.thrownOut(l.name)))
+    }
+    RoomKind.learningRooms.firstOrNull { it.skill == skill }?.let { kind -> return roomPuzzle(kind, s, solved, failed) }
+    val module = requireNotNull(SkillModules[skill]) { "${l.id}: $skill is neither a puzzle room nor a puzzle module" }
+    val intro = when (skill) {
+        Skill.DIRECTIONS -> rooms.directionsRoom()
+        Skill.ORDERING -> rooms.orderingRoom()
+        Skill.SAME_DIFFERENT -> rooms.sameDifferentRoom()
+        Skill.ORDINALS -> rooms.ordinalsRoom()
+        Skill.MORE_FEWER -> rooms.moreFewerRoom()
+        else -> rooms.coinsRoom()
+    }
+    val c = module.make(level(skill), nextSeed())
+    return listOf(
+        tell(s, intro),
+        askOnce(s, c, rooms.storyRoomOops(), rooms.storyRoomYay(), Obstacle.RIDDLE, onWin = { solved() }, onFail = { listOf(tell(s, say.failedFor(Obstacle.RIDDLE))) + failed() }),
     )
 }
 
@@ -136,6 +172,8 @@ internal fun Journey.lairArrival(l: Location): List<JStep> {
     val steps = mutableListOf(tell(s, say.arriveWild(l.name), l.blurb))
     // Everything before the last step (reaching here) must be done first.
     if (!readyForClimax()) return steps + tell(s, arc.sealed)
+    // The lost baby dragon is here: from now on it is with the hero again.
+    if (arc.companionLost) runFlags += Journey.PET_FOUND
     if ("run:gate" !in runFlags) {
         runFlags += "run:gate"
         steps += tell(s, arc.gateOpens)
@@ -246,7 +284,7 @@ private fun Journey.ending(l: Location, kind: String, said: String): List<JStep>
     lastEnding = id
     finishing = true
     val steps = mutableListOf(tell(s, said))
-    variant.afterword?.let { steps += tell(s, it) }
+    variant.afterword?.let { steps += tell(arc.afterwordAt?.let { at -> s.copy(place = Place(at)) } ?: s, it) }
     steps += item(s, "storybook_page").take(1)
     if (turned.bookDone) {
         steps += tell(s, say.pageFound(), say.bookWhole(turned.book.pages, turned.book.title))
