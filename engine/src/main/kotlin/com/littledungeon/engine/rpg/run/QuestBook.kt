@@ -50,8 +50,8 @@ data class QuestBook(
 /** The quest book as it stands now. */
 fun Journey.questBook(): QuestBook {
     val story = QuestEntry(arc.id, arc.title, Speech.of(storySoFar().joinToString(" ")), itemId = (nextObjective() as? Objective.Get)?.itemId ?: arc.keyItemId)
-    val open = Content.quests.filter { holds(it.starts) && !holds(it.done) }
-    val finished = Content.quests.filter { it.id !in questsDoneBefore && holds(it.done) }
+    val open = content.quests.filter { holds(it.starts) && !holds(it.done) }
+    val finished = content.quests.filter { it.id !in questsDoneBefore && holds(it.done) }
     return QuestBook(
         story,
         open.map { questEntry(it) },
@@ -62,7 +62,7 @@ fun Journey.questBook(): QuestBook {
 }
 
 /** The ids of quests already finished when this adventure began, so the book only cheers for new ones. */
-internal fun Journey.questsDone(): Set<String> = Content.quests.filter { holds(it.done) }.map { it.id }.toSet()
+internal fun Journey.questsDone(): Set<String> = content.quests.filter { holds(it.done) }.map { it.id }.toSet()
 
 private fun Journey.storySoFar(): List<String> = buildList {
     add(QuestBookLines.storyIs(arc.title))
@@ -92,9 +92,9 @@ private fun Journey.tip(): String {
 }
 
 private fun Journey.bagEntries(): List<BagEntry> {
-    val worn = hero.worn.values.mapNotNull { Content.item(it) }.map { entry(it, 1, worn = true) }
+    val worn = hero.worn.values.mapNotNull { content.item(it) }.map { entry(it, 1, worn = true) }
     // In the order the content lists them, so the same things are always in the same places.
-    val carried = Content.items.filter { hero.has(it.id) }.map { entry(it, hero.count(it.id), worn = false) }
+    val carried = content.items.filter { hero.has(it.id) }.map { entry(it, hero.count(it.id), worn = false) }
     return worn + carried
 }
 

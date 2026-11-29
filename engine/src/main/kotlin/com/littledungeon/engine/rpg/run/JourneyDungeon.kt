@@ -2,7 +2,6 @@ package com.littledungeon.engine.rpg.run
 
 import com.littledungeon.engine.model.Speech
 import com.littledungeon.engine.model.Who
-import com.littledungeon.engine.rpg.content.Content
 import com.littledungeon.engine.rpg.hero.Attribute
 import com.littledungeon.engine.rpg.items.Obstacle
 import com.littledungeon.engine.rpg.learn.ChallengeFactory
@@ -102,7 +101,7 @@ internal fun vaultStory(have: Int, more: Int, missing: Boolean): String =
 private data class Room5(val intro: String, val c: com.littledungeon.engine.rpg.learn.Challenge, val oops: String, val yay: String, val obstacle: Obstacle)
 
 private fun Journey.guardian(l: Location): List<JStep> {
-    val g = l.guardian?.let { Content.monster(it) } ?: return finishDungeon(l)
+    val g = l.guardian?.let { content.monster(it) } ?: return finishDungeon(l)
     val s = sceneAt(l)
     return listOf(tell(s, say.guardianAhead())) + battle(g, s.place, onWin = { finishDungeon(l) })
 }
@@ -126,8 +125,8 @@ private fun Journey.finishDungeon(l: Location): List<JStep> {
 /** The scene of the end of the story: the boss, or the person setting the last puzzles. */
 private fun Journey.climaxScene(l: Location): Scene {
     val s = sceneAt(l)
-    arc.bossId?.let { id -> Content.monster(id)?.let { b -> return s.copy(npc = NpcView(b.id, b.name, b.art, b.who)) } }
-    val speaker = (arc.climax as? Climax.PuzzleScene)?.speaker?.let { Content.npc(it) }
+    arc.bossId?.let { id -> content.monster(id)?.let { b -> return s.copy(npc = NpcView(b.id, b.name, b.art, b.who)) } }
+    val speaker = (arc.climax as? Climax.PuzzleScene)?.speaker?.let { content.npc(it) }
     return if (speaker != null) s.copy(npc = view(speaker)) else s
 }
 
@@ -161,7 +160,7 @@ internal fun Journey.lairArrival(l: Location): List<JStep> {
 }
 
 private fun Journey.bossChoice(l: Location, c: Climax.BossChoice, bossScene: Scene): List<JStep> {
-    val boss = Content.monster(c.bossId)!!
+    val boss = content.monster(c.bossId)!!
     val steps = mutableListOf<JStep>()
     // A boss made a friend in an earlier adventure asks for help instead of a fight; one who was beaten remembers it.
     if (hasFlag("friend:${boss.id}") && c.friendMeeting != null) {

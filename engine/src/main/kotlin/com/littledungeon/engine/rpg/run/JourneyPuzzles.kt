@@ -2,7 +2,6 @@ package com.littledungeon.engine.rpg.run
 
 import com.littledungeon.engine.model.Speech
 import com.littledungeon.engine.rpg.battle.Monster
-import com.littledungeon.engine.rpg.content.Content
 import com.littledungeon.engine.rpg.items.Item
 import com.littledungeon.engine.rpg.items.ItemKind
 import com.littledungeon.engine.rpg.items.Obstacle
@@ -170,7 +169,7 @@ private fun Journey.rescue(
     scene: Scene, c: Challenge, oops: String, yay: String, obstacle: Obstacle?, prop: Prop,
     wrong: List<Int>, charmUsed: Boolean, onWin: (Reply.Solved) -> List<JStep>, onFail: () -> List<JStep>,
 ): List<JStep> {
-    val owned = hero.bag.keys.mapNotNull { Content.item(it) }
+    val owned = hero.bag.keys.mapNotNull { content.item(it) }
     val tool = if (obstacle != null) owned.firstOrNull { obstacle in it.opens } else null
     val charms = if (charmUsed) emptyList() else owned.filter { it.isCharm }.sortedBy { it.guess }.take(2)
     // Sparkle magic (the Wizard's, the Spellkeeper's, the baby dragon's breath) works like a charm that is never in the bag.
@@ -228,7 +227,7 @@ private fun Journey.rescue(
 
 /** The first friend in the party who helps with [skill] and has not helped yet this adventure. */
 internal fun Journey.partyHelper(skill: Skill): Npc? =
-    party.mapNotNull { Content.npc(it) }.firstOrNull { it.helpsWith == skill && "helped:${it.id}" !in runFlags }
+    party.mapNotNull { content.npc(it) }.firstOrNull { it.helpsWith == skill && "helped:${it.id}" !in runFlags }
 
 /** Sparkle magic as an item: not in any bag or shop, it takes one wrong answer away. */
 private val SPARKLE = Item("sparkle_magic", "Sparkle Magic", ItemKind.CHARM, "Sparkle magic takes one wrong answer away.", guess = 1)

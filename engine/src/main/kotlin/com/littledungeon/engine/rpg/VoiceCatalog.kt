@@ -47,6 +47,13 @@ import kotlin.random.Random
  * so the phone plays sound files instead of making speech.
  */
 object VoiceCatalog {
+    /** Every sentence the content itself holds (stories, people, monsters) and the small domains, without random play. */
+    fun domainSpeech(): Set<Voice.Piece.Say> {
+        val out = mutableSetOf<Voice.Piece.Say>()
+        enumerateDomains { lines -> Voice.pieces(lines).filterIsInstance<Voice.Piece.Say>().forEach { out += it } }
+        return out
+    }
+
     fun speech(runs: Int = 3000, seed: Int = 7): Pair<Set<Voice.Piece.Say>, Set<String>> {
         val sentences = linkedSetOf<Voice.Piece.Say>()
         val sounds = sortedSetOf<String>()

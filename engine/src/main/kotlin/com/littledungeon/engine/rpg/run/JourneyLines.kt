@@ -12,7 +12,12 @@ import kotlin.random.Random
  * fights, shops and rests. Several versions of most lines. "{name}" is the baby dragon's name;
  * "<pet>" and friends choose who speaks.
  */
-internal class JourneyLines(private val r: Random) {
+internal class JourneyLines(private var r: Random) {
+    /** A new day draws its words from fresh dice (see [Journey.nightly]). */
+    fun reseed(random: Random) {
+        r = random
+    }
+
     private fun pick(vararg options: String) = options[r.nextInt(options.size)]
     /** Numbers are said exactly up to a hundred and roughly after, so the recorded numbers stay a fixed set. */
     private fun n(x: Int) = if (x > 100) "more than a hundred" else Words.number(x)

@@ -7,7 +7,11 @@ import kotlin.random.Random
  * kind of room, and what happens when the puzzle is missed or solved. Several versions of most lines so
  * no two adventures sound the same. Every line is recorded ahead of time by the build (see `VoiceCatalog`).
  */
-internal class RoomLines(private val r: Random) {
+internal class RoomLines(private var r: Random) {
+    fun reseed(random: Random) {
+        r = random
+    }
+
     private fun pick(vararg options: String) = options[r.nextInt(options.size)]
 
     fun runeDoor() = pick(

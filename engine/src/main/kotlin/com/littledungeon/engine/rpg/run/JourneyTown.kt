@@ -1,7 +1,6 @@
 package com.littledungeon.engine.rpg.run
 
 import com.littledungeon.engine.model.Speech
-import com.littledungeon.engine.rpg.content.Content
 import com.littledungeon.engine.rpg.items.Obstacle
 import com.littledungeon.engine.rpg.learn.Thing
 import com.littledungeon.engine.rpg.story.Cond
@@ -40,7 +39,7 @@ internal fun Journey.townHub(l: Location, first: Boolean, woke: Boolean = false)
 /** The things to do in a town: talk to the people who live there, rest, or move on. */
 internal fun Journey.hub(l: Location): List<JStep> {
     val s = sceneAt(l)
-    val home = l.residents.mapNotNull { Content.npc(it) }.filter { n -> n.presentWhen?.let { holds(it) } ?: true }
+    val home = l.residents.mapNotNull { content.npc(it) }.filter { n -> n.presentWhen?.let { holds(it) } ?: true }
     // At most [TOWN_PEOPLE] faces: the ones with something new to say in this story first, and a picture for the rest.
     val people = if (home.size <= TOWN_PEOPLE) home else home.sortedByDescending { hasNews(it) }.take(TOWN_PEOPLE - 1)
     val more = home - people.toSet()
@@ -83,7 +82,7 @@ private fun Journey.morePeople(l: Location, people: List<Npc>): List<JStep> {
 /** Whether [npc] has something new for the hero: not met yet, a favor to ask or finish, or words about this story. */
 internal fun Journey.hasNews(npc: Npc): Boolean {
     if (!hasFlag("met:${npc.id}")) return true
-    if (Content.quests.any { it.giver == npc.id && !holds(it.done) && holds(it.starts) }) return true
+    if (content.quests.any { it.giver == npc.id && !holds(it.done) && holds(it.starts) }) return true
     val start = npc.starts.firstOrNull { holds(it.needs) } ?: return false
     return start.needs.any { it is Cond.ArcIs }
 }
@@ -102,7 +101,7 @@ internal fun Journey.wild(l: Location, first: Boolean): List<JStep> {
     val s = sceneAt(l)
     val steps = mutableListOf<JStep>()
     if (first) steps += tell(s, say.arriveWild(l.name), l.blurb)
-    val people = l.residents.mapNotNull { Content.npc(it) }
+    val people = l.residents.mapNotNull { content.npc(it) }
     if (people.isNotEmpty()) {
         val someone = people.firstOrNull { p -> p.starts.any { holds(it.needs) } }
         return steps + if (someone != null) talk(someone) { tollCheck(l, someone) } else listOf(tell(s, say.quiet(l.name)))
@@ -263,7 +262,7 @@ internal fun Journey.runEffects(list: List<Effect>, npc: Npc?, back: () -> List<
             cont()
         }
         is Effect.Fight -> {
-            val m = Content.monster(e.monsterId) ?: return cont()
+            val m = content.monster(e.monsterId) ?: return cont()
             battle(m, s.place, onWin = { e.win?.let { node(npc!!, it, back) } ?: cont() })
         }
         is Effect.Puzzle -> {
@@ -277,7 +276,7 @@ internal fun Journey.runEffects(list: List<Effect>, npc: Npc?, back: () -> List<
             )
         }
         is Effect.Shop -> {
-            val def = Content.shop(e.shopId) ?: return cont()
+            val def = content.shop(e.shopId) ?: return cont()
             shop(def, npc) { cont() }
         }
         is Effect.Rest -> rest(kingdom.location(here), e.cost) + cont()
@@ -302,14 +301,14 @@ internal fun Journey.priceAt(npc: Npc?, item: com.littledungeon.engine.rpg.items
 
 internal fun Journey.shop(def: ShopDef, npc: Npc?, done: () -> List<JStep>): List<JStep> {
     val s = sceneAt(kingdom.location(here), npc)
-    val stock = def.stock.mapNotNull { Content.item(it) }.map {
+    val stock = def.stock.mapNotNull { content.item(it) }.map {
         val price = priceAt(npc, it)
         ShopItem(it.id, it.name, price, hero.count(it.id) + if (hero.worn.values.contains(it.id)) 1 else 0, hero.coins >= price)
     }
     val prompt = Speech.of(say.shopWelcome(npc?.name ?: def.name) + " " + say.shopAsk())
     return listOf(
         JStep(Beat.Shop(s, prompt, def.name, hero.coins, stock)) { reply ->
-            val bought = (reply as? Reply.Bought)?.itemId?.let { id -> Content.item(id)?.takeIf { it.id in def.stock } }
+            val bought = (reply as? Reply.Bought)?.itemId?.let { id -> content.item(id)?.takeIf { it.id in def.stock } }
             if (reply !is Reply.Bought) return@JStep listOf(tell(s, say.shopBye())) + done()
             if (bought == null) return@JStep shop(def, npc, done)
             val price = priceAt(npc, bought)

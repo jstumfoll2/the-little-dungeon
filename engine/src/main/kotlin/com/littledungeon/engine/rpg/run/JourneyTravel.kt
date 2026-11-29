@@ -3,7 +3,6 @@ package com.littledungeon.engine.rpg.run
 import com.littledungeon.engine.model.Speech
 import com.littledungeon.engine.rpg.battle.Monster
 import com.littledungeon.engine.rpg.battle.Tier
-import com.littledungeon.engine.rpg.content.Content
 import com.littledungeon.engine.rpg.hero.Power
 import com.littledungeon.engine.rpg.world.Location
 import com.littledungeon.engine.rpg.world.LocationKind
@@ -109,9 +108,9 @@ internal fun Journey.roadMonster(terrain: Terrain, danger: Int): Monster {
     val tier = if (danger >= 2 && random.nextInt(100) < 40) Tier.ELITE else Tier.MINION
     // Kinds the hero has made friends with (a cookie for a wolf pup) do not ambush them again.
     fun fair(m: Monster) = m.roams && m.tier == tier && !hasFlag("friend:${m.id}")
-    val pool = Content.monsters.filter { fair(it) && (it.habitat.isEmpty() || terrain in it.habitat) }
-        .ifEmpty { Content.monsters.filter { fair(it) } }
-        .ifEmpty { Content.monsters.filter { it.roams && it.tier == tier } }
+    val pool = content.monsters.filter { fair(it) && (it.habitat.isEmpty() || terrain in it.habitat) }
+        .ifEmpty { content.monsters.filter { fair(it) } }
+        .ifEmpty { content.monsters.filter { it.roams && it.tier == tier } }
     return pool.random(random)
 }
 

@@ -2,6 +2,7 @@ package com.littledungeon.engine.rpg.run
 
 import com.littledungeon.engine.model.Speech
 import com.littledungeon.engine.rpg.content.Content
+import com.littledungeon.engine.rpg.content.Registry
 import com.littledungeon.engine.rpg.hero.Attribute
 import com.littledungeon.engine.rpg.hero.Hero
 import com.littledungeon.engine.rpg.hero.Power
@@ -59,14 +60,22 @@ class Journey(
     variantId: String? = null,
     /** The story is drawn the way adventures saved before the story was kept in the save drew it (see [ArcPicker.pickLegacy]). */
     legacyStoryDraw: Boolean = false,
+    /** Where this journey reads its stories, people, places and things: the game's content, unless a test passes its own. */
+    val content: Registry = Content.registry,
 ) {
-    internal val random = Random(seed)
+    /**
+     * Each morning rolls fresh dice made from the seed and the day, so a journey can be picked up from any night without
+     * the dice's history ([JourneyState]). Adventures saved before this keep one set of dice from start to end.
+     */
+    internal val nightly: Boolean = !legacyStoryDraw
+    internal var random = Random(seed)
+        private set
     internal val say = JourneyLines(Random(random.nextLong()))
     internal val rooms = RoomLines(Random(random.nextLong()))
 
-    val kingdom: Kingdom = Content.kingdom
-    val arc: Arc = (if (legacyStoryDraw) ArcPicker.pickLegacy(startWorld, random) else ArcPicker.pick(startWorld, random))
-        .let { picked -> storyId?.let { Content.arc(it) } ?: picked }
+    val kingdom: Kingdom = content.kingdom
+    val arc: Arc = (if (legacyStoryDraw) ArcPicker.pickLegacy(startWorld, random, content.arcs) else ArcPicker.pick(startWorld, random, content.arcs, content.campaign))
+        .let { picked -> storyId?.let { content.arc(it) } ?: picked }
     val variant: Variant = arc.variants.random(random).let { drawn -> arc.variants.firstOrNull { it.id == variantId } ?: drawn }
 
     var hero: Hero = startHero
@@ -74,7 +83,7 @@ class Journey(
     var skills: SkillBook = startSkills
         internal set
     /** The books of the Storybook this journey is read from. */
-    val campaign: Campaign = Content.campaign
+    val campaign: Campaign = content.campaign
 
     var world: WorldMemory = campaign.settle(startWorld)
         internal set
@@ -142,7 +151,7 @@ class Journey(
 
     init {
         // Friends made in earlier adventures keep their roads open.
-        Content.flagRoads.forEach { (flag, roads) -> if (flag in world.flags) opened += roads }
+        content.flagRoads.forEach { (flag, roads) -> if (flag in world.flags) opened += roads }
         queue += camp()
         beat = queue.first().beat
     }
@@ -157,10 +166,15 @@ class Journey(
     /** What the child has done so far, in order. With the seed and the starting hero, skills and world it rebuilds this journey: see [replay]. */
     val commands: List<Command> get() = log
 
-    private val log = mutableListOf<Command>()
+    internal val log = mutableListOf<Command>()
 
     /** The time of the command being run, so everything that notes a time notes the same one however many times it is replayed. */
-    private var now = 0L
+    internal var now = 0L
+        private set
+
+    internal fun setNow(at: Long) {
+        now = at
+    }
 
     /** Seconds of play so far in the day that is running, by [effortSeconds]; at [DAY_SECONDS] the party camps for the night. */
     internal var dayEffort = 0.0
@@ -199,12 +213,46 @@ class Journey(
     var replayedAll: Boolean = true
         internal set
 
+
+    /**
+     * Plays saved [commands] on from here. A newer build of the game may tell the same adventure a little differently: a
+     * new line or scene, a line taken out, a night that falls a tap sooner or later. Those are stepped over so the child
+     * carries on as close as possible to where they were. Anything else that changed ends the replay there, and the child
+     * goes on from that point instead of answering a question they were never asked ([replayedAll] is then false).
+     */
+    internal fun replayFrom(commands: List<Command>) {
+        var i = 0
+        var stepped = 0
+        while (i < commands.size && !finished) {
+            val c = commands[i]
+            when {
+                play(c) -> {
+                    i++
+                    stepped = 0
+                }
+                stepped >= MAX_STEP_OVER -> break
+                // Something new to listen to that the saved adventure never had: hear it and go on.
+                beat.isPassive -> {
+                    play(Command(Reply.Next, c.at))
+                    stepped++
+                }
+                // Something the saved adventure listened to that this build no longer says.
+                c.reply == Reply.Next && c.beat != null && isPassiveSignature(c.beat) -> {
+                    i++
+                    stepped++
+                }
+                else -> break
+            }
+        }
+        replayedAll = i == commands.size
+    }
+
     // ------------------------------------------------------------- what the hero can do any time
     // Internal: anything the child does must be a [Command], or a saved adventure would not replay to the same place.
 
     /** Puts on gear from the bag; health never goes above the new most. */
     internal fun equip(itemId: String) {
-        val item = Content.item(itemId) ?: return
+        val item = content.item(itemId) ?: return
         hero = hero.wear(item)
         hp = hp.coerceAtMost(hero.maxHp)
     }
@@ -216,7 +264,7 @@ class Journey(
 
     /** Uses a healing item out of a fight; false if it can't be used now. */
     internal fun eat(itemId: String): Boolean {
-        val item = Content.item(itemId) ?: return false
+        val item = content.item(itemId) ?: return false
         if (item.use != com.littledungeon.engine.rpg.items.BattleUse.HEAL || !hero.has(itemId) || hp >= hero.maxHp) return false
         hero = hero.take(itemId)
         hp = (hp + item.power + hero.healBonus).coerceAtMost(hero.maxHp)
@@ -226,7 +274,7 @@ class Journey(
     // ------------------------------------------------------------- helpers shared by the parts
 
     /** The hero, the baby dragon, and every friend in the party. */
-    internal val cast: Set<Actor> get() = setOf(Actor.HERO, Actor.COMPANION) + party.mapNotNull { Content.npc(it)?.actor }
+    internal val cast: Set<Actor> get() = setOf(Actor.HERO, Actor.COMPANION) + party.mapNotNull { content.npc(it)?.actor }
 
     internal fun scene(
         place: Place, vararg extra: Actor, mood: Mood = Mood.CALM, cleared: Boolean = false,
@@ -267,6 +315,13 @@ class Journey(
 
     internal fun nextSeed() = random.nextLong()
 
+    /** The dice for a new day, made only from the seed and the day. */
+    internal fun morningDice() {
+        random = Random(seed xor (day.toLong() * -0x61c8864680b583ebL))
+        say.reseed(Random(random.nextLong()))
+        rooms.reseed(Random(random.nextLong()))
+    }
+
     /** Notes a finished puzzle. A failed one counts as a miss, never as a drop in level. */
     internal fun record(c: Challenge, tries: Int, hints: Int, millis: Long, failed: Boolean = false) {
         val r = ChallengeRecord(c.skill, c.kind, c.level, tries.coerceAtLeast(1), hints, millis, now, c.seed, failed)
@@ -289,7 +344,7 @@ class Journey(
 
     /** An item added to the bag, shown as found. */
     internal fun item(scene: Scene, itemId: String, n: Int = 1): List<JStep> {
-        val item = Content.item(itemId) ?: return emptyList()
+        val item = content.item(itemId) ?: return emptyList()
         hero = hero.give(itemId, n)
         return listOf(found(scene.copy(mood = Mood.HAPPY), Loot(LootKind.ITEM, n, item.name, itemId = itemId), say.itemFound(item.name)))
     }
@@ -304,7 +359,7 @@ class Journey(
 
     internal fun setFlag(name: String) {
         if (name.startsWith("run:")) runFlags += name else world = world.copy(flags = world.flags + name)
-        Content.flagRoads[name]?.let { opened += it }
+        content.flagRoads[name]?.let { opened += it }
     }
 
     internal fun clearFlag(name: String) {
@@ -354,7 +409,7 @@ class Journey(
         if (world.bookPages == 0) steps += tell(s, say.bookBegins(campaign.books.indexOf(book) + 1, book.title))
         else steps += tell(s, say.pagesLine(world.bookPages, book.pages))
         // Professor Hoot tells the setup: once he starts talking he stands in the scene, so a named speaker is always seen.
-        val withHoot = Content.npc("professor_hoot")?.let { s.copy(npc = view(it)) } ?: s
+        val withHoot = content.npc("professor_hoot")?.let { s.copy(npc = view(it)) } ?: s
         var hootHere = false
         (if ((world.arcsDone[arc.id] ?: 0) > 0 && arc.returnSetup.isNotEmpty()) arc.returnSetup else arc.setup).forEach {
             if ("<elder>" in it) hootHere = true
@@ -383,34 +438,7 @@ class Journey(
             storyId: String? = null, variantId: String? = null, legacyStoryDraw: Boolean = false,
         ): Journey {
             val j = Journey(seed, hero, skills, world, clock, storyId, variantId, legacyStoryDraw)
-            // A newer build of the game may tell the same adventure a little differently: a new line or scene, a line taken
-            // out, a night that falls a tap sooner or later. Those are stepped over so the child carries on as close as
-            // possible to where they were. Anything else that changed ends the replay there, and the child goes on from
-            // that point instead of answering a question they were never asked.
-            var i = 0
-            var stepped = 0
-            while (i < commands.size && !j.finished) {
-                val c = commands[i]
-                when {
-                    j.play(c) -> {
-                        i++
-                        stepped = 0
-                    }
-                    stepped >= MAX_STEP_OVER -> break
-                    // Something new to listen to that the saved adventure never had: hear it and go on.
-                    j.beat.isPassive -> {
-                        j.play(Command(Reply.Next, c.at))
-                        stepped++
-                    }
-                    // Something the saved adventure listened to that this build no longer says.
-                    c.reply == Reply.Next && c.beat != null && isPassiveSignature(c.beat) -> {
-                        i++
-                        stepped++
-                    }
-                    else -> break
-                }
-            }
-            j.replayedAll = i == commands.size
+            j.replayFrom(commands)
             return j
         }
 
@@ -442,11 +470,16 @@ internal fun Journey.night(): List<JStep> {
     dayEffort = 0.0
     day++
     hp = hero.maxHp
+    return listOf(nightStep(say.nightfall(), ending))
+}
+
+/** The night itself: when the child taps on, morning comes (with fresh dice, see [Journey.nightly]). */
+internal fun Journey.nightStep(line: String, ending: Int): JStep {
     val s = scene(Place.CAMP)
-    return listOf(
-        JStep(Beat.Night(s, Speech.of(say.nightfall()), ending)),
-        tell(s.copy(mood = Mood.HAPPY), say.morning()),
-    )
+    return JStep(Beat.Night(s, Speech.of(line), ending)) {
+        if (nightly) morningDice()
+        listOf(tell(s.copy(mood = Mood.HAPPY), say.morning()))
+    }
 }
 
 /** The XP and level bookkeeping used when an adventure ends. */
@@ -472,4 +505,4 @@ internal fun Journey.finale(): List<JStep> {
 
 /** A short list of the items that can be used now: for menus and the bag. */
 val Journey.usableItems: List<Item>
-    get() = hero.bag.keys.mapNotNull { Content.item(it) }
+    get() = hero.bag.keys.mapNotNull { content.item(it) }

@@ -3,7 +3,6 @@ package com.littledungeon.engine.rpg.run
 import com.littledungeon.engine.model.Speech
 import com.littledungeon.engine.rpg.battle.Monster
 import com.littledungeon.engine.rpg.battle.Tier
-import com.littledungeon.engine.rpg.content.Content
 import com.littledungeon.engine.rpg.hero.Attribute
 import com.littledungeon.engine.rpg.hero.Power
 import com.littledungeon.engine.rpg.items.BattleUse
@@ -77,7 +76,7 @@ internal fun Journey.battle(
 
 /** What the hero can use right now, most useful first, at most three. */
 private fun Journey.usable(f: Fight): List<Item> {
-    val owned = hero.bag.keys.mapNotNull { Content.item(it) }
+    val owned = hero.bag.keys.mapNotNull { content.item(it) }
     val weakness = owned.filter { it.id == f.monster.weakness }
     val rest = owned.filter { it.kind == ItemKind.CONSUMABLE && it.id != f.monster.weakness }.filter {
         when (it.use) {
