@@ -1,5 +1,6 @@
 package com.littledungeon.engine.rpg
 
+import com.littledungeon.engine.rpg.story.Climax
 import com.littledungeon.engine.model.Speech
 import com.littledungeon.engine.model.Voice
 import com.littledungeon.engine.model.Who
@@ -46,6 +47,13 @@ import kotlin.random.Random
  * so the phone plays sound files instead of making speech.
  */
 object VoiceCatalog {
+    /** Every sentence the content itself holds (stories, people, monsters) and the small domains, without random play. */
+    fun domainSpeech(): Set<Voice.Piece.Say> {
+        val out = mutableSetOf<Voice.Piece.Say>()
+        enumerateDomains { lines -> Voice.pieces(lines).filterIsInstance<Voice.Piece.Say>().forEach { out += it } }
+        return out
+    }
+
     fun speech(runs: Int = 3000, seed: Int = 7): Pair<Set<Voice.Piece.Say>, Set<String>> {
         val sentences = linkedSetOf<Voice.Piece.Say>()
         val sounds = sortedSetOf<String>()
@@ -75,10 +83,18 @@ object VoiceCatalog {
                 bag = Content.items.shuffled(r).take(r.nextInt(0, 6)).associate { it.id to 1 },
             )
             val skills = SkillBook(levels = Skill.entries.associateWith { r.nextInt(1, 6) })
+            // A new player, or one part of the way through a book, so every chapter of every book is played.
+            val books = Content.campaign.books
             val world = if (run % 4 == 0) {
                 WorldMemory()
             } else {
-                WorldMemory(adventures = r.nextInt(1, 20), pages = r.nextInt(0, 5))
+                val book = books[run % books.size]
+                val done = book.chapters.map { it.arcId }.filter { r.nextBoolean() }.toSet()
+                WorldMemory(
+                    adventures = r.nextInt(1, 20), pages = r.nextInt(0, 12), book = book.id, bookPages = done.size,
+                    chaptersDone = done, arcsDone = (done + books.takeWhile { it != book }.flatMap { it.arcIds }).associateWith { 1 },
+                    booksDone = books.takeWhile { it != book }.map { it.id }.toSet(),
+                )
             }
             val a = Journey(r.nextLong(), hero, skills, world, Clock { 0L })
             var guard = 0
@@ -157,16 +173,30 @@ private fun enumerateDomains(hear: (List<Speech>) -> Unit) {
     }
     // Everything the stories and people say, whether or not random play happened to reach it in this world.
     for (arc in Content.arcs) {
-        val said = arc.setup + arc.returnSetup + listOfNotNull(arc.sealed, arc.keyFound, arc.gateOpens, arc.ask, arc.friendMeeting, arc.friendEnd, arc.rivalMeeting) +
-            (arc.peaceSteps + arc.friendSteps).flatMap { listOfNotNull(it.intro, it.yay, it.skipNote) } +
-            arc.variants.flatMap { listOf(it.meeting, it.fightEnd, it.peaceEnd) } + arc.moments.map { it.says }
+        val climax = when (val c = arc.climax) {
+            is Climax.BossChoice -> listOfNotNull(c.ask, c.friendMeeting, c.friendEnd, c.rivalMeeting)
+            is Climax.PuzzleScene -> emptyList()
+            is Climax.Circuit -> listOf(c.ask) + c.endings.map { it.says }
+        }
+        val said = arc.setup + arc.returnSetup + listOf(arc.sealed, arc.keyFound, arc.gateOpens) + climax +
+            arc.climaxSteps.flatMap { listOfNotNull(it.intro, it.yay, it.skipNote) } +
+            arc.variants.flatMap { listOfNotNull(it.meeting, it.fightEnd, it.peaceEnd, it.afterword) } + arc.moments.map { it.says } +
+            listOfNotNull(arc.opening?.ask, arc.missingGuests) + arc.opening?.options.orEmpty().map { it.says }
         said.forEach { hear(Speech.of(it)) }
     }
     for (npc in Content.npcs) {
         hear(Speech.of("<${npc.who.tag}>${npc.intro}"))
         for (n in npc.nodes) hear(Speech.of("<${npc.who.tag}>${n.says}"))
+        // A friend in the party who helps with a puzzle.
+        if (npc.helpsWith != null) {
+            hear(Speech.of(JourneyLines(Random(1)).askFriend(npc.name)))
+            hear(Speech.of("<${npc.who.tag}>${npc.helpLine ?: JourneyLines(Random(1)).friendHelps()}"))
+        }
+        npc.spareLine?.let { hear(Speech.of("<${npc.who.tag}>$it")) }
     }
     for (m in Content.monsters) for (t in listOf(m.taunt, m.beaten, m.wins)) hear(Speech.of(t))
+    // Every puzzle module's questions and explanations.
+    for (module in com.littledungeon.engine.rpg.learn.SkillModules.all.values) module.sentences().forEach { hear(Speech.of(it)) }
     // Every line that takes nothing in, every way it can be said: a rare variant is drawn by asking many times.
     fun everyPlainLine(from: Any) {
         for (method in from::class.java.declaredMethods) {
@@ -188,6 +218,11 @@ private fun enumerateDomains(hear: (List<Speech>) -> Unit) {
         val lower = m.name.lowercase()
         for (line in listOf(lines.fightAsk(lower), lines.attackOops(m.name), lines.foeStunned(lower), lines.weaknessHit(lower), lines.befriended(lower), lines.victory(lower))) hear(Speech.of(line))
     }
+    // A guardian remembered as a friend or a rival.
+    for (g in Content.locations.mapNotNull { it.guardian }.distinct().mapNotNull { Content.monster(it) }) repeat(30) {
+        hear(Speech.of(lines.guardianFriend(g.name)))
+        hear(Speech.of(lines.guardianRival(g.name)))
+    }
     for (l in Content.locations) repeat(30) {
         for (line in listOf(
             lines.arriveTown(l.name), lines.arriveWild(l.name), lines.hubAsk(l.name), lines.quiet(l.name), lines.dungeonAsk(l.name), lines.dungeonEnter(l.name),
@@ -201,6 +236,7 @@ private fun enumerateDomains(hear: (List<Speech>) -> Unit) {
     for (shop in Content.shops) repeat(30) { hear(Speech.of(lines.shopWelcome(shop.name))) }
     for (npc in Content.npcs.filter { it.passFlags.isNotEmpty() }) repeat(40) { hear(Speech.of(lines.tollBlocked(npc.name))) }
     val own = Content.npcs.flatMap { n -> n.nodes.flatMap { it.effects + it.options.flatMap { o -> o.effects } } }
+        .plus(Content.arcs.flatMap { a -> a.moments.flatMap { it.effects } })
         .filterIsInstance<Effect.Puzzle>().mapNotNull { e -> e.skill?.let { Costume(it, e.ask.orEmpty(), e.thing ?: Thing.STONE) } }
     val costumes = Obstacle.entries.flatMap { costumesFor(it) } + own +
         Content.monsters.flatMap { m -> PICK_ONE_SKILLS.map { battleCostume(m, it) } }
@@ -215,8 +251,13 @@ private fun enumerateDomains(hear: (List<Speech>) -> Unit) {
         }
         // The puzzles a boss sets on the peaceful way, in the boss's voice.
         for (arc in Content.arcs) {
-            val boss = Content.monster(arc.bossId) ?: continue
-            for (step in arc.peaceSteps) repeat(60) { hear(j.peaceChallenge(step, boss).prompt) }
+            val who = arc.bossId?.let { Content.monster(it)?.who } ?: (arc.climax as? Climax.PuzzleScene)?.speaker?.let { Content.npc(it)?.who }
+            for (step in arc.climaxSteps) repeat(60) { hear(j.peaceChallenge(step, who).prompt) }
+            // A puzzle module's question goes on in the voice of whoever set it (the Ink Shadow's pictures in order): every one.
+            if (level == 1) for (step in arc.climaxSteps) com.littledungeon.engine.rpg.learn.SkillModules[step.skill]?.let { m ->
+                val tag = Regex("<([a-z]+)>").findAll(step.intro).lastOrNull()?.value.orEmpty()
+                m.sentences().forEach { hear(Speech.of(tag + it)) }
+            }
         }
         // The puzzle rooms of a dungeon, as the journey sets them up.
         for (seed in 1L..200L) {
@@ -244,3 +285,4 @@ fun main(args: Array<String>) {
     println("${sentences.size} sentences, ${sentences.sumOf { it.text.length }} characters -> $out")
     println("sound effects: ${sounds.joinToString(" ")}")
 }
+

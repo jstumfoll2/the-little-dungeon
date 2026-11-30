@@ -1,6 +1,7 @@
 package com.littledungeon.engine.rpg.world
 
 import com.littledungeon.engine.rpg.items.Obstacle
+import com.littledungeon.engine.rpg.story.Cond
 
 enum class LocationKind { CAMP, TOWN, DUNGEON, WILD, LAIR }
 
@@ -36,10 +37,24 @@ data class Location(
     val guardian: String? = null,
     /** In a dungeon: how many puzzle rooms before the guardian. */
     val rooms: Int = 3,
+    /** The backdrop in a winter story, where one is painted (`art_scene_<winterTheme>`). */
+    val winterTheme: String? = null,
+    /**
+     * A dungeon built for a story deals these puzzles, in this order, instead of the kinds the hero has practised least (the
+     * Undercroft: dice, then pictures in order). Each is a puzzle room's skill or a puzzle module's.
+     */
+    val puzzles: List<com.littledungeon.engine.rpg.learn.Skill> = emptyList(),
+    /**
+     * A last dungeon that asks the hardest the child can do: every puzzle one level above where they are (up to the top),
+     * and never the easier warm-up (snowy Dragon's Peak, at the end of Book Two).
+     */
+    val stretch: Boolean = false,
+    /** Null for a place always on the map; otherwise it appears only once this is true (Castle Whisperwood, the Goblin Den). */
+    val shownWhen: Cond? = null,
 )
 
 /** A road between two places. Roads go both ways. */
-data class Road(val a: String, val b: String, val terrain: Terrain, val danger: Int) {
+data class Road(val a: String, val b: String, val terrain: Terrain, val danger: Int, val shownWhen: Cond? = null) {
     val id: String get() = if (a < b) "$a~$b" else "$b~$a"
     fun other(from: String): String = if (from == a) b else a
     fun touches(id: String): Boolean = a == id || b == id

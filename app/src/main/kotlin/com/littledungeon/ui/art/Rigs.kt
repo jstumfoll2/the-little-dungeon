@@ -11,7 +11,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,16 +23,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
 import com.littledungeon.R
+import com.littledungeon.engine.rpg.art.ArtManifest
+import com.littledungeon.engine.rpg.art.Motion
+import com.littledungeon.engine.rpg.art.Pivot
+import com.littledungeon.engine.rpg.art.RigSpec
 import com.littledungeon.engine.rpg.content.ArtAliases
 import com.littledungeon.engine.rpg.hero.HeroClass
 import com.littledungeon.engine.rpg.items.Slot
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 
-/** How a painted layer moves. FACE marks where the eyes and mouth are drawn. */
-enum class Part { STILL, BODY, HEAD, FACE, TAIL, WING, ARM }
+/**
+ * How a painted layer moves. FACE marks where the eyes and mouth are drawn. WING_MIRROR is the right-hand wing of a
+ * creature seen from the front, which flaps opposite the left one. SHADOW stays on the ground while the rest hops or
+ * hovers, and shrinks a little as a hovering creature rises.
+ */
+enum class Part { STILL, BODY, HEAD, FACE, TAIL, WING, WING_MIRROR, ARM, SHADOW }
 
 data class Piece(@DrawableRes val res: Int, val part: Part)
 
@@ -50,114 +56,69 @@ data class Rig(
     val tailRoot: TransformOrigin = TransformOrigin(0.36f, 0.72f),
     val shoulder: TransformOrigin = TransformOrigin(0.62f, 0.6f),
     val wingRoot: TransformOrigin = TransformOrigin(0.45f, 0.43f),
+    /** Floats up and down instead of standing (ghosts, fairies, bats, the Ink Shadow). */
+    val hover: Boolean = false,
+    /** The whole figure sways as one, so tails, arms and wings stay joined to a body that sways. */
+    val swayAll: Boolean = false,
 )
 
 enum class Mood { CALM, TALKING, HAPPY, SCARED, LISTENING }
 
+/** Every painted layer [Rig] draws, faces included: what to load before it comes on stage. */
+val Rig.layers: List<Int> get() = pieces.map { it.res }.filter { it != 0 } + listOf(eyeOpen, eyeClosed, mouthCalm, mouthHappy, mouthTalk)
+
+/**
+ * The characters, built from the engine's art manifest ([ArtManifest]): the same layers, order and pivots the art review
+ * tool stacks and the layer checks read. A layer that is not painted is left out, so a missing picture never crashes.
+ */
 object Rigs {
-    val babyDragon = dragon(
-        R.drawable.art_dragon_baby_shadow, R.drawable.art_dragon_baby_wing_back, R.drawable.art_dragon_baby_tail,
-        R.drawable.art_dragon_baby_leg_back, R.drawable.art_dragon_baby_body, R.drawable.art_dragon_baby_leg_front,
-        R.drawable.art_dragon_baby_wing_front, R.drawable.art_dragon_baby_arm, R.drawable.art_dragon_baby_head,
-        R.drawable.art_dragon_baby_eye_open, R.drawable.art_dragon_baby_eye_closed, R.drawable.art_dragon_baby_mouth_calm,
-        R.drawable.art_dragon_baby_mouth_happy, R.drawable.art_dragon_baby_mouth_talk,
-    )
+    private fun origin(p: Pivot) = TransformOrigin(p.x, p.y)
 
-    val bigDragon = dragon(
-        R.drawable.art_dragon_big_shadow, R.drawable.art_dragon_big_wing_back, R.drawable.art_dragon_big_tail,
-        R.drawable.art_dragon_big_leg_back, R.drawable.art_dragon_big_body, R.drawable.art_dragon_big_leg_front,
-        R.drawable.art_dragon_big_wing_front, R.drawable.art_dragon_big_arm, R.drawable.art_dragon_big_head,
-        R.drawable.art_dragon_big_eye_open, R.drawable.art_dragon_big_eye_closed, R.drawable.art_dragon_big_mouth_calm,
-        R.drawable.art_dragon_big_mouth_happy, R.drawable.art_dragon_big_mouth_talk,
-    )
-
-    private fun dragon(
-        shadow: Int, wingBack: Int, tail: Int, legBack: Int, body: Int, legFront: Int, wingFront: Int, arm: Int, head: Int,
-        eyeOpen: Int, eyeClosed: Int, mouthCalm: Int, mouthHappy: Int, mouthTalk: Int,
-    ) = Rig(
-        listOf(
-            Piece(shadow, Part.STILL), Piece(wingBack, Part.WING), Piece(tail, Part.TAIL), Piece(legBack, Part.STILL),
-            Piece(body, Part.BODY), Piece(legFront, Part.STILL), Piece(arm, Part.ARM),
-            Piece(head, Part.HEAD), Piece(0, Part.FACE),
-            // The near wing is drawn over the head, so the head never hides it.
-            Piece(wingFront, Part.WING),
-        ),
-        eyeOpen, eyeClosed, mouthCalm, mouthHappy, mouthTalk,
-        neck = TransformOrigin(0.6f, 0.55f), shoulder = TransformOrigin(0.64f, 0.6f),
-    )
-
-    /**
-     * The hero for a class, wearing what they've unlocked and what they have put on. Layers go in a fixed order by
-     * where they sit on the body, never in the order the bag happens to list them: shadow, cape, legs, boots, back
-     * arm, body, body armor (which breathes with the body), head, face, head gear, then the front arm and what is
-     * held in it. Head gear and a held item replace the class's own hat and weapon instead of piling onto them.
-     */
-    fun hero(heroClass: HeroClass, unlocked: Set<String>, worn: Map<Slot, String> = emptyMap()): Rig {
-        val k = kid(heroClass)
-        fun gear(slot: Slot): Int? = worn[slot]?.let { Art.byName("art_gear_$it") }
-        val pieces = buildList {
-            add(Piece(k.shadow, Part.STILL))
-            if ("star_cape" in unlocked) add(Piece(k.cape, Part.BODY))
-            add(Piece(k.legs, Part.STILL))
-            gear(Slot.FEET)?.let { add(Piece(it, Part.STILL)) }
-            add(Piece(k.armBack, Part.BODY))
-            add(Piece(k.body, Part.BODY))
-            gear(Slot.BODY)?.let { add(Piece(it, Part.BODY)) }
-            add(Piece(k.head, Part.HEAD))
-            add(Piece(0, Part.FACE))
-            if (Slot.HEAD in worn) {
-                gear(Slot.HEAD)?.let { add(Piece(it, Part.HEAD)) }
-            } else {
-                add(Piece(k.hat, Part.HEAD))
-                if ("feather_hat" in unlocked) add(Piece(k.feather, Part.HEAD))
+    /** [spec] as drawn, for a hero with [unlocked] rewards and [worn] gear (others wear nothing). */
+    fun build(spec: RigSpec, unlocked: Set<String> = emptySet(), worn: Map<Slot, String> = emptyMap()): Rig {
+        fun painted(name: String) = Art.byName("art_${spec.id}_$name")
+        val pieces = spec.layers.mapNotNull { l ->
+            when {
+                l.isFace -> Piece(0, Part.FACE)
+                l.gear != null -> worn[l.gear]?.let { Art.byName("art_gear_$it") }?.let { Piece(it, part(l.motion)) }
+                l.unlock != null && l.unlock !in unlocked -> null
+                l.hiddenBy != null && l.hiddenBy in worn -> null
+                else -> painted(l.name)?.let { Piece(it, part(l.motion)) }
             }
-            // The class's own weapon is put away when the hero holds something else.
-            if (Slot.HAND !in worn) add(Piece(k.gear, Part.ARM))
-            add(Piece(k.armFront, Part.ARM))
-            gear(Slot.HAND)?.let { add(Piece(it, Part.ARM)) }
         }
-        return Rig(pieces, k.eyeOpen, k.eyeClosed, k.mouthCalm, k.mouthHappy, k.mouthTalk, neck = TransformOrigin(0.55f, 0.55f), shoulder = TransformOrigin(0.6f, 0.6f))
-    }
-
-    val ruby: Rig = run {
-        val r = Kid(
-            R.drawable.art_ruby_shadow, R.drawable.art_ruby_cape, R.drawable.art_ruby_legs, R.drawable.art_ruby_arm_back,
-            R.drawable.art_ruby_body, R.drawable.art_ruby_head, R.drawable.art_ruby_eye_open, R.drawable.art_ruby_eye_closed,
-            R.drawable.art_ruby_mouth_calm, R.drawable.art_ruby_mouth_happy, R.drawable.art_ruby_mouth_talk,
-            R.drawable.art_ruby_hat, R.drawable.art_ruby_feather, R.drawable.art_ruby_gear, R.drawable.art_ruby_arm_front,
-        )
-        Rig(
-            listOf(
-                Piece(r.shadow, Part.STILL), Piece(r.cape, Part.BODY), Piece(r.legs, Part.STILL), Piece(r.armBack, Part.BODY),
-                Piece(r.body, Part.BODY), Piece(r.head, Part.HEAD), Piece(0, Part.FACE), Piece(r.hat, Part.HEAD), Piece(r.armFront, Part.ARM),
-            ),
-            r.eyeOpen, r.eyeClosed, r.mouthCalm, r.mouthHappy, r.mouthTalk,
+        val f = spec.faces
+        val calm = painted(f.mouthCalm) ?: R.drawable.art_goblin_mouth_scared
+        return Rig(
+            pieces,
+            painted(f.eyeOpen) ?: R.drawable.art_goblin_eye_open, painted(f.eyeClosed) ?: R.drawable.art_goblin_eye_closed,
+            calm, painted(f.mouthHappy) ?: calm, painted(f.mouthTalk) ?: calm,
+            aspect = spec.aspect, neck = origin(spec.neck), tailRoot = origin(spec.tailRoot),
+            shoulder = origin(spec.shoulder), wingRoot = origin(spec.wingRoot), hover = spec.hover, swayAll = spec.swayAll,
         )
     }
 
-    val goblin = Rig(
-        listOf(
-            Piece(R.drawable.art_goblin_shadow, Part.STILL), Piece(R.drawable.art_goblin_body, Part.BODY),
-            Piece(R.drawable.art_goblin_head, Part.HEAD), Piece(0, Part.FACE),
-        ),
-        R.drawable.art_goblin_eye_open, R.drawable.art_goblin_eye_closed, R.drawable.art_goblin_mouth_scared,
-        R.drawable.art_goblin_mouth_happy, R.drawable.art_goblin_mouth_talk,
-        neck = TransformOrigin(0.5f, 0.6f),
-    )
+    private fun part(m: Motion) = when (m) {
+        Motion.STILL -> Part.STILL
+        Motion.BODY -> Part.BODY
+        Motion.HEAD -> Part.HEAD
+        Motion.FACE -> Part.FACE
+        Motion.TAIL -> Part.TAIL
+        Motion.WING -> Part.WING
+        Motion.WING_MIRROR -> Part.WING_MIRROR
+        Motion.ARM -> Part.ARM
+        Motion.SHADOW -> Part.SHADOW
+    }
 
-    val wizard = Rig(
-        listOf(Piece(R.drawable.art_wizard_shadow, Part.STILL), Piece(R.drawable.art_wizard_body, Part.HEAD), Piece(0, Part.FACE)),
-        R.drawable.art_wizard_eye_open, R.drawable.art_wizard_eye_closed, R.drawable.art_wizard_mouth_calm,
-        R.drawable.art_wizard_mouth_calm, R.drawable.art_wizard_mouth_talk,
-        aspect = 240f / 260f, neck = TransformOrigin(0.5f, 0.95f),
-    )
+    val babyDragon = build(ArtManifest.babyDragon)
+    val bigDragon = build(ArtManifest.bigDragon)
+    val ruby: Rig = build(ArtManifest.ruby)
+    val goblin = build(ArtManifest.goblin)
+    val wizard = build(ArtManifest.wizard)
+    val shadow = build(ArtManifest.shadow)
 
-    val shadow = Rig(
-        listOf(Piece(R.drawable.art_shadow_shadow, Part.STILL), Piece(R.drawable.art_shadow_body, Part.HEAD), Piece(0, Part.FACE)),
-        R.drawable.art_shadow_eye_open, R.drawable.art_shadow_eye_closed, R.drawable.art_shadow_mouth_calm,
-        R.drawable.art_shadow_mouth_calm, R.drawable.art_shadow_mouth_talk,
-        neck = TransformOrigin(0.5f, 0.95f),
-    )
+    /** The hero for a class, wearing what they've unlocked and what they have put on (see [ArtManifest.hero]). */
+    fun hero(heroClass: HeroClass, unlocked: Set<String>, worn: Map<Slot, String> = emptyMap()): Rig =
+        build(ArtManifest.hero(heroClass.name.lowercase()), unlocked, worn)
 
     /**
      * A person or monster from the open content, found by the name of its art (`art_<name>_body`
@@ -167,58 +128,10 @@ object Rigs {
     fun byArt(name: String): Rig {
         val art = ArtAliases.resolve(name)
         if (art == "dragon_big") return bigDragon
-        fun layer(part: String) = Art.byName("art_${art}_$part")
-        val body = layer("body")
-        val eyeOpen = layer("eye_open")
-        val eyeClosed = layer("eye_closed")
-        val calm = layer("mouth_calm")
-        val talk = layer("mouth_talk")
-        if (body == null || eyeOpen == null || eyeClosed == null || calm == null || talk == null) return goblin
-        val pieces = buildList {
-            layer("shadow")?.let { add(Piece(it, Part.STILL)) }
-            add(Piece(body, Part.HEAD))
-            add(Piece(0, Part.FACE))
-        }
-        return Rig(pieces, eyeOpen, eyeClosed, calm, calm, talk, aspect = 240f / 260f, neck = TransformOrigin(0.5f, 0.95f))
-    }
-
-    private class Kid(
-        val shadow: Int, val cape: Int, val legs: Int, val armBack: Int, val body: Int, val head: Int,
-        val eyeOpen: Int, val eyeClosed: Int, val mouthCalm: Int, val mouthHappy: Int, val mouthTalk: Int,
-        val hat: Int, val feather: Int, val gear: Int, val armFront: Int,
-    )
-
-    private fun kid(c: HeroClass): Kid = when (c) {
-        HeroClass.KNIGHT -> Kid(
-            R.drawable.art_hero_knight_shadow, R.drawable.art_hero_knight_cape, R.drawable.art_hero_knight_legs, R.drawable.art_hero_knight_arm_back,
-            R.drawable.art_hero_knight_body, R.drawable.art_hero_knight_head, R.drawable.art_hero_knight_eye_open, R.drawable.art_hero_knight_eye_closed,
-            R.drawable.art_hero_knight_mouth_calm, R.drawable.art_hero_knight_mouth_happy, R.drawable.art_hero_knight_mouth_talk,
-            R.drawable.art_hero_knight_hat, R.drawable.art_hero_knight_feather, R.drawable.art_hero_knight_gear, R.drawable.art_hero_knight_arm_front,
-        )
-        HeroClass.WIZARD -> Kid(
-            R.drawable.art_hero_wizard_shadow, R.drawable.art_hero_wizard_cape, R.drawable.art_hero_wizard_legs, R.drawable.art_hero_wizard_arm_back,
-            R.drawable.art_hero_wizard_body, R.drawable.art_hero_wizard_head, R.drawable.art_hero_wizard_eye_open, R.drawable.art_hero_wizard_eye_closed,
-            R.drawable.art_hero_wizard_mouth_calm, R.drawable.art_hero_wizard_mouth_happy, R.drawable.art_hero_wizard_mouth_talk,
-            R.drawable.art_hero_wizard_hat, R.drawable.art_hero_wizard_feather, R.drawable.art_hero_wizard_gear, R.drawable.art_hero_wizard_arm_front,
-        )
-        HeroClass.RANGER -> Kid(
-            R.drawable.art_hero_ranger_shadow, R.drawable.art_hero_ranger_cape, R.drawable.art_hero_ranger_legs, R.drawable.art_hero_ranger_arm_back,
-            R.drawable.art_hero_ranger_body, R.drawable.art_hero_ranger_head, R.drawable.art_hero_ranger_eye_open, R.drawable.art_hero_ranger_eye_closed,
-            R.drawable.art_hero_ranger_mouth_calm, R.drawable.art_hero_ranger_mouth_happy, R.drawable.art_hero_ranger_mouth_talk,
-            R.drawable.art_hero_ranger_hat, R.drawable.art_hero_ranger_feather, R.drawable.art_hero_ranger_gear, R.drawable.art_hero_ranger_arm_front,
-        )
-        HeroClass.GUARDIAN -> Kid(
-            R.drawable.art_hero_guardian_shadow, R.drawable.art_hero_guardian_cape, R.drawable.art_hero_guardian_legs, R.drawable.art_hero_guardian_arm_back,
-            R.drawable.art_hero_guardian_body, R.drawable.art_hero_guardian_head, R.drawable.art_hero_guardian_eye_open, R.drawable.art_hero_guardian_eye_closed,
-            R.drawable.art_hero_guardian_mouth_calm, R.drawable.art_hero_guardian_mouth_happy, R.drawable.art_hero_guardian_mouth_talk,
-            R.drawable.art_hero_guardian_hat, R.drawable.art_hero_guardian_feather, R.drawable.art_hero_guardian_gear, R.drawable.art_hero_guardian_arm_front,
-        )
-        HeroClass.SPELLKEEPER -> Kid(
-            R.drawable.art_hero_spellkeeper_shadow, R.drawable.art_hero_spellkeeper_cape, R.drawable.art_hero_spellkeeper_legs, R.drawable.art_hero_spellkeeper_arm_back,
-            R.drawable.art_hero_spellkeeper_body, R.drawable.art_hero_spellkeeper_head, R.drawable.art_hero_spellkeeper_eye_open, R.drawable.art_hero_spellkeeper_eye_closed,
-            R.drawable.art_hero_spellkeeper_mouth_calm, R.drawable.art_hero_spellkeeper_mouth_happy, R.drawable.art_hero_spellkeeper_mouth_talk,
-            R.drawable.art_hero_spellkeeper_hat, R.drawable.art_hero_spellkeeper_feather, R.drawable.art_hero_spellkeeper_gear, R.drawable.art_hero_spellkeeper_arm_front,
-        )
+        if (art == "ruby") return ruby
+        val spec = ArtManifest.person(art)
+        if (spec.painted.any { Art.byName(it) == null }) return goblin
+        return build(spec)
     }
 }
 
@@ -280,26 +193,51 @@ fun Character(
         }
     }
     val tilt by animateFloatAsState(if (mood == Mood.LISTENING) 10f else 0f, label = "tilt")
+    // A slow float for creatures that hover; out of step with the breath so it never looks mechanical.
+    val float by idle.animateFloat(0f, 1f, infiniteRepeatable(tween(2300, easing = EaseInOutSine), RepeatMode.Reverse), label = "float")
+    val lift = if (rig.hover) float else 0f
 
     Box(modifier.aspectRatio(rig.aspect).graphicsLayer { scaleX = if (facingLeft) -1f else 1f }) {
+        // The shadow stays on the ground, and shrinks as a hovering creature rises or a happy one hops.
+        for (piece in rig.pieces) if (piece.part == Part.SHADOW) {
+            Layer(
+                piece.res,
+                Modifier.graphicsLayer {
+                    transformOrigin = TransformOrigin(0.5f, 0.95f)
+                    val up = lift * 0.6f - hop.value * 3f
+                    scaleX = 1f - up * 0.12f
+                    alpha = 1f - up * 0.3f
+                },
+            )
+        }
+        val sway = Modifier.graphicsLayer {
+            transformOrigin = rig.neck
+            rotationZ = tilt + (breath - 0.5f) * 2.5f
+            translationY = -breath * size.height * 0.012f
+        }
         Box(
             Modifier.fillMaxSize().graphicsLayer {
-                translationY = hop.value * size.height
+                translationY = (hop.value - lift * 0.05f) * size.height
                 translationX = if (mood == Mood.SCARED) shiver * size.width * 0.006f else 0f
-            },
+            }.then(if (rig.swayAll) sway else Modifier),
         ) {
             for (piece in rig.pieces) {
-                val head = Modifier.graphicsLayer {
-                    transformOrigin = rig.neck
-                    rotationZ = tilt + (breath - 0.5f) * 2.5f
-                    translationY = -breath * size.height * 0.012f
-                }
+                // When the whole figure sways, the head needs no sway of its own.
+                val head = if (rig.swayAll) Modifier else sway
                 when (piece.part) {
+                    Part.SHADOW -> Unit
                     Part.STILL -> Layer(piece.res)
                     Part.BODY -> Layer(piece.res, Modifier.graphicsLayer { transformOrigin = TransformOrigin(0.5f, 0.95f); scaleY = 1f + breath * 0.02f })
                     Part.HEAD -> Layer(piece.res, head)
                     Part.TAIL -> Layer(piece.res, Modifier.graphicsLayer { transformOrigin = rig.tailRoot; rotationZ = wag })
                     Part.WING -> Layer(piece.res, Modifier.graphicsLayer { transformOrigin = rig.wingRoot; rotationZ = if (flap) wing else 0f })
+                    Part.WING_MIRROR -> Layer(
+                        piece.res,
+                        Modifier.graphicsLayer {
+                            transformOrigin = TransformOrigin(1f - rig.wingRoot.pivotFractionX, rig.wingRoot.pivotFractionY)
+                            rotationZ = if (flap) -wing else 0f
+                        },
+                    )
                     Part.ARM -> Layer(
                         piece.res,
                         Modifier.graphicsLayer {
@@ -330,7 +268,8 @@ fun Character(
 
 @Composable
 private fun Layer(@DrawableRes id: Int, modifier: Modifier = Modifier) {
-    Image(painterResource(id), contentDescription = null, modifier = modifier.fillMaxSize())
+    // Cut down to what is drawn and shared between screens (see [Layers]): most of every layer is empty canvas.
+    CutLayer(id, modifier)
 }
 
 /** A character standing still: the same layers, no animation. */

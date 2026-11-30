@@ -8,16 +8,22 @@ set -euo pipefail
 SHERPA_VERSION="v1.13.8"
 VOICE="kokoro-int8-en-v0_19"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-JNI="$ROOT/app/src/main/jniLibs/arm64-v8a"
+JNI="$ROOT/app/src/main/jniLibs"
+# 64-bit phones, and the older 32-bit ones (some Fire tablets): both are built into the APK.
+ABIS="arm64-v8a armeabi-v7a"
 ASSETS="$ROOT/app/src/main/assets/kokoro"
 WORK="$(mktemp -d)"
 
-if [ ! -f "$JNI/libsherpa-onnx-jni.so" ]; then
+missing=""
+for abi in $ABIS; do [ -f "$JNI/$abi/libsherpa-onnx-jni.so" ] || missing="yes"; done
+if [ -n "$missing" ]; then
   curl -fsSL -o "$WORK/libs.tar.bz2" \
     "https://github.com/k2-fsa/sherpa-onnx/releases/download/$SHERPA_VERSION/sherpa-onnx-$SHERPA_VERSION-android.tar.bz2"
   tar -xjf "$WORK/libs.tar.bz2" -C "$WORK"
-  mkdir -p "$JNI"
-  cp "$WORK"/jniLibs/arm64-v8a/*.so "$JNI/"
+  for abi in $ABIS; do
+    mkdir -p "$JNI/$abi"
+    cp "$WORK"/jniLibs/$abi/*.so "$JNI/$abi/"
+  done
 fi
 
 if [ ! -f "$ASSETS/model.int8.onnx" ]; then
@@ -33,5 +39,5 @@ if [ ! -f "$ASSETS/model.int8.onnx" ]; then
 fi
 
 rm -rf "$WORK"
-ls -la "$JNI" "$ASSETS"
+ls -la "$JNI"/* "$ASSETS"
 du -sh "$ASSETS"

@@ -42,9 +42,38 @@ class ArtCoverageTest {
     @Test
     fun placesAndIconsHavePictures() {
         if (res == null) return
-        val places = Content.locations.map { "scene_${it.theme}" } + RoomKind.entries.map { "scene_${placeOf(it).id}" } +
+        val places = Content.locations.flatMap { listOfNotNull("scene_${it.theme}", it.winterTheme?.let { w -> "scene_$w" }) } + "scene_world_map_winter" + RoomKind.entries.map { "scene_${placeOf(it).id}" } +
             listOf("scene_world_map", "scene_camp")
         val gone = missing(places) + missing(Icons.all)
         assertTrue(gone.isEmpty(), "missing pictures: $gone")
+    }
+
+    @Test
+    fun everyRigInTheManifestIsPainted() {
+        if (res == null) return
+        val people = (Content.npcs.map { it.art } + Content.monsters.map { it.art }).map { ArtAliases.resolve(it) }.distinct()
+            .filter { a -> com.littledungeon.engine.rpg.art.ArtManifest.all.none { it.id == a } }
+        val rigs = com.littledungeon.engine.rpg.art.ArtManifest.all + people.map { com.littledungeon.engine.rpg.art.ArtManifest.person(it) }
+        val gone = rigs.flatMap { r -> r.painted.map { it.removePrefix("art_") } }.filterNot { has(it) }
+        assertTrue(gone.isEmpty(), "missing layers: $gone")
+    }
+
+    /** The art drawn ahead of the planned stories (docs/design/new-story-art.md) is all there, with its faces. */
+    @Test
+    fun artForThePlannedStoriesIsPainted() {
+        if (res == null) return
+        val cast = listOf(
+            "npc_nurse_maud", "npc_guard_tam", "npc_sir_dash", "npc_herald_pim", "npc_knitter_nan", "npc_tinker_dob",
+            "npc_lady_plume", "npc_grubnik", "npc_snig", "npc_fox_cubs", "npc_ink_shadow", "npc_page_sprite",
+            "monster_masked_thief", "monster_ink_shadow_big", "monster_grubnik", "npc_moon_wolf",
+        ).map { ArtAliases.resolve(it) }
+        val pictures = cast.flatMap { a -> faceLayers.map { "${a}_$it" } } +
+            listOf("woolly_hat", "paper_crown", "snow_coat", "race_bib", "snow_boots").flatMap { listOf("gear_$it", "item_$it") } +
+            listOf("scene_castle_whisperwood", "scene_undercroft", "scene_inkdeep", "scene_storybook_ball", "scene_goblin_throne",
+                "scene_winter_market", "scene_frost_hollow", "scene_camp_winter", "fx_snowfall", "fx_ink_cloud", "item_letter_sign")
+        val gone = missing(pictures)
+        assertTrue(gone.isEmpty(), "missing art for the planned stories: $gone")
+        // Characters that float are told apart by their resolved art name.
+        assertTrue(ArtAliases.hovers("npc_ink_shadow") && ArtAliases.hovers("npc_pip_bat") && !ArtAliases.hovers("npc_grubnik"))
     }
 }

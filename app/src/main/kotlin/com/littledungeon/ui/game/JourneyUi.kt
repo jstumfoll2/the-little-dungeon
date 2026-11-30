@@ -52,6 +52,8 @@ import com.littledungeon.engine.rpg.run.BattleView
 import com.littledungeon.engine.rpg.run.Beat
 import com.littledungeon.engine.rpg.run.Journey
 import com.littledungeon.engine.rpg.run.NpcView
+import com.littledungeon.engine.rpg.run.shownLocations
+import com.littledungeon.engine.rpg.run.shownRoads
 import com.littledungeon.engine.rpg.world.LocationKind
 import com.littledungeon.engine.rpg.world.Terrain
 import com.littledungeon.ui.art.Art
@@ -79,10 +81,12 @@ private fun mapBox(w: Dp, h: Dp): MapBox {
 
 /** The painted map of the kingdom, where the travel screen puts it. Story scenes "at the map" show it too, so it is there as soon as it is talked about. */
 @Composable
-fun KingdomPainting(w: Dp, h: Dp) {
+fun KingdomPainting(w: Dp, h: Dp, winter: Boolean = false) {
     val box = mapBox(w, h)
+    // A winter story paints the kingdom snowy.
+    val map = if (winter) com.littledungeon.engine.rpg.run.Place("world_map_winter") else com.littledungeon.engine.rpg.run.Place.WORLD_MAP
     Image(
-        painterResource(Art.place(com.littledungeon.engine.rpg.run.Place.WORLD_MAP)), null,
+        painterResource(Art.place(map)), null,
         Modifier.at(box.x(0.5f), box.y(0.5f), box.width, box.height).shadow(8.dp, RoundedCornerShape(24.dp)).clip(RoundedCornerShape(24.dp))
             .border(4.dp, Palette.PaperEdge, RoundedCornerShape(24.dp)),
         contentScale = ContentScale.FillBounds,
@@ -124,10 +128,10 @@ fun TravelBeat(beat: Beat.Travel, journey: Journey, say: (List<Speech>) -> Unit,
         // The painting is 16:9. It is no longer stretched to fill a long phone: at most a quarter wider than drawn, centred, with the
         // sea around it. (Places are sized to be read, so a map shown at its true shape needs the places moved: roadmap 4.4.)
         val box = mapBox(w, h)
-        KingdomPainting(w, h)
+        KingdomPainting(w, h, beat.scene.winter)
         // Every road, faint; the ones out of here, bold.
         Canvas(Modifier.fillMaxSize()) {
-            kingdom.roads.forEach { r ->
+            journey.shownRoads.forEach { r ->
                 val a = kingdom.location(r.a)
                 val b = kingdom.location(r.b)
                 val here = r.touches(beat.here)
@@ -141,10 +145,10 @@ fun TravelBeat(beat: Beat.Travel, journey: Journey, say: (List<Speech>) -> Unit,
         }
         val size = h * 0.085f
         // Places that are not down a road from here.
-        kingdom.locations.forEach { l ->
+        journey.shownLocations.forEach { l ->
             if (beat.routes.any { it.to == l.id } || l.id == beat.here) return@forEach
             val seen = l.id in journey.visited
-            Marker(l.name, kindColor(l.kind), size * 0.7f, Modifier.at(box.x(l.x), box.y(l.y), size * 2.6f, size * 1.6f), faded = !seen)
+            Marker(l.name, kindColor(l.kind), size * 0.7f, Modifier.at(box.x(l.x), box.y(l.y), size * 2.6f, size * 1.6f), faded = !seen && l.id !in beat.lit, glowing = l.id in beat.lit)
         }
         // The roads out of here.
         beat.routes.forEachIndexed { i, route ->
@@ -164,7 +168,7 @@ fun TravelBeat(beat: Beat.Travel, journey: Journey, say: (List<Speech>) -> Unit,
                         }
                     },
             ) {
-                Marker(route.name, kindColor(route.kind), size, Modifier.fillMaxSize(), faded = route.blocked, glowing = route.marked, ticks = route.danger ?: 0)
+                Marker(route.name, kindColor(route.kind), size, Modifier.fillMaxSize(), faded = route.blocked, glowing = route.marked || route.to in beat.lit, ticks = route.danger ?: 0)
                 if (route.blocked) Image(painterResource(Art.byName("art_talk_no") ?: R.drawable.art_key), null, Modifier.align(Alignment.TopEnd).size(size * 0.6f))
             }
         }

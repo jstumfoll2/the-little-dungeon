@@ -132,6 +132,44 @@ def finish(d, v=0.22):
 
 
 # ------------------------------------------------------------------------------ world map
+def map_landmarks(d):
+    """Little pictures for the places the new stories add, at the map spots their locations will use:
+    castle (0.27, 0.12), goblin den (0.09, 0.31), frost hollow (0.72, 0.11)."""
+    o = INK
+    # Castle Whisperwood: pale walls, three towers with blue roofs and red flags
+    cx, by = 518, 196
+    d.add(f'<g transform="translate({cx} {by}) scale(0.55) translate({-cx} {-by})">')
+    d.add(f'<ellipse cx="{cx}" cy="{by + 6}" rx="96" ry="16" fill="#2f4a22" opacity="0.25"/>')
+    d.add(f'<rect x="{cx - 70}" y="{by - 60}" width="140" height="60" fill="#e8e0d0" stroke="{o}" stroke-width="4" stroke-opacity="0.6"/>')
+    for k in range(7):
+        d.add(f'<rect x="{cx - 70 + k * 21}" y="{by - 72}" width="12" height="14" fill="#e8e0d0" stroke="{o}" stroke-width="3" stroke-opacity="0.6"/>')
+    for tx, th in ((cx - 78, 100), (cx + 78, 100), (cx, 126)):
+        d.add(f'<rect x="{tx - 18}" y="{by - th}" width="36" height="{th}" fill="#f2ece0" stroke="{o}" stroke-width="4" stroke-opacity="0.6"/>')
+        d.add(f'<path d="M{tx - 24} {by - th} L{tx} {by - th - 40} L{tx + 24} {by - th} Z" fill="#4a7ac8" stroke="{o}" stroke-width="4" stroke-opacity="0.6" stroke-linejoin="round"/>')
+        d.add(f'<path d="M{tx} {by - th - 40} v-22" stroke="{o}" stroke-width="3"/><path d="M{tx} {by - th - 62} l22 6 l-22 6 Z" fill="#e23b3b"/>')
+        d.add(f'<rect x="{tx - 5}" y="{by - th + 22}" width="10" height="16" rx="5" fill="#4a3a30"/>')
+    d.add(f'<path d="M{cx - 16} {by} v-26 a16 16 0 0 1 32 0 v26 Z" fill="#7a4e2e" stroke="{o}" stroke-width="3" stroke-opacity="0.6"/>')
+    d.add('</g>')
+    # Goblin Den: a grassy hill with a round dark door and a crooked signpost
+    gx, gy = 173, 360
+    d.add(f'<path d="M{gx - 90} {gy} Q{gx} {gy - 110} {gx + 90} {gy} Z" fill="#7fae52" stroke="{o}" stroke-width="4" stroke-opacity="0.5"/>')
+    d.add(f'<path d="M{gx - 22} {gy} v-22 a22 22 0 0 1 44 0 v22 Z" fill="#2a2016" stroke="{o}" stroke-width="4" stroke-opacity="0.6"/>')
+    d.add(f'<path d="M{gx - 14} {gy} v-14 a14 14 0 0 1 28 0 v14 Z" fill="#e8a040" opacity="0.8"/>')
+    d.add(f'<path d="M{gx + 52} {gy - 4} L{gx + 46} {gy - 50}" stroke="#7a4e2a" stroke-width="6" stroke-linecap="round"/>')
+    d.add(f'<path d="M{gx + 26} {gy - 64} h40 l8 10 l-8 10 h-40 Z" fill="#e9d2a8" stroke="{o}" stroke-width="3" stroke-opacity="0.6" transform="rotate(-12 {gx + 46} {gy - 54})"/>')
+    # Frost Hollow: an icy cave under a snowy hump, with icicles
+    fx, fy = 1390, 150
+    d.add(f'<path d="M{fx - 80} {fy} Q{fx} {fy - 100} {fx + 80} {fy} Z" fill="#cfe6f6" stroke="#5a8ab8" stroke-width="4"/>')
+    # its snow cap is cut to the hump's own outline, so it sits exactly on top
+    hump = f"M{fx - 80} {fy} Q{fx} {fy - 100} {fx + 80} {fy} Z"
+    d.add(f'<clipPath id="fhump"><path d="{hump}"/></clipPath><g clip-path="url(#fhump)">'
+          f'<path d="M{fx - 90} {fy - 30} Q{fx - 45} {fy - 42} {fx} {fy - 32} Q{fx + 45} {fy - 42} {fx + 90} {fy - 30} V{fy - 120} H{fx - 90} Z" fill="#ffffff"/></g>'
+          f'<path d="{hump}" fill="none" stroke="#5a8ab8" stroke-width="4"/>')
+    d.add(f'<path d="M{fx - 24} {fy} v-20 a24 24 0 0 1 48 0 v20 Z" fill="#7aa8d8" stroke="#3a5a8a" stroke-width="4"/>')
+    d.add(f'<path d="M{fx - 14} {fy} v-12 a14 14 0 0 1 28 0 v12 Z" fill="#cfe6ff" opacity="0.8"/>')
+    d.add(sparkle(fx + 50, fy - 70, 12, "#ffffff"))
+
+
 def scene_world_map():
     d = Doc(900)
     r = d.r
@@ -147,22 +185,25 @@ def scene_world_map():
     for _ in range(26):
         x, y = r.uniform(120, 1800), r.uniform(100, 980)
         d.add(f'<ellipse cx="{x:.0f}" cy="{y:.0f}" rx="{r.uniform(60, 160):.0f}" ry="{r.uniform(30, 70):.0f}" fill="#c4e08a" opacity="0.35"/>')
-    # lake bottom right
-    lake = blob_pts(r, 1400, 940, 330, 120, 12, 0.1)
-    d.add(f'<path d="{smooth(lake)}" fill="#3f8fb8"/>')
-    d.add(f'<path d="{smooth([(x * 0.97 + 1400 * 0.03, y * 0.95 + 940 * 0.05) for x, y in lake])}" fill="#6fc3e6"/>')
-    for k in range(4):
-        d.add(f'<path d="M{1200 + k * 120} {930 + (k % 2) * 30} q30 -12 60 0" stroke="#bfeaf7" stroke-width="4" fill="none" stroke-linecap="round"/>')
     # rivers
     # the west river runs down through the woods and into the lake, like the east one
-    river(d, [(300, 40), (330, 250), (520, 420), (580, 630), (700, 790), (860, 850), (1000, 895), (1110, 935)], 34)
-    river(d, [(1200, 30), (1230, 300), (1280, 560), (1330, 780), (1380, 900)], 28)
+    d.add('<ellipse cx="316" cy="128" rx="44" ry="20" fill="#3f8fb8"/><ellipse cx="316" cy="126" rx="38" ry="15" fill="#6fc3e6"/>')
+    river(d, [(318, 132), (336, 260), (520, 420), (580, 630), (700, 790), (860, 850), (1000, 895), (1110, 920), (1200, 930)], 34)
+    river(d, [(1212, 130), (1234, 300), (1280, 560), (1330, 780), (1370, 900), (1390, 940)], 28)
+    # the lake is drawn over the rivers' ends, so they flow into it
+    lake = blob_pts(r, 1400, 922, 330, 96, 12, 0.1)
+    d.add(f'<path d="{smooth(lake)}" fill="#3f8fb8"/>')
+    d.add(f'<path d="{smooth([(x * 0.97 + 1400 * 0.03, y * 0.95 + 922 * 0.05) for x, y in lake])}" fill="#6fc3e6"/>')
+    for k in range(4):
+        d.add(f'<path d="M{1200 + k * 120} {915 + (k % 2) * 26} q30 -12 60 0" stroke="#bfeaf7" stroke-width="4" fill="none" stroke-linecap="round"/>')
     # forests
-    for cx, cy, rx, ry, n in [(300, 880, 280, 90, 26), (240, 560, 160, 220, 18), (700, 330, 150, 80, 12), (1130, 140, 220, 70, 14), (1000, 800, 160, 70, 12)]:
+    for cx, cy, rx, ry, n in [(300, 880, 280, 90, 26), (240, 560, 160, 220, 18), (700, 330, 150, 80, 12), (1110, 190, 200, 50, 14), (1000, 800, 160, 70, 12)]:
         for _ in range(n):
             x, y = cx + r.uniform(-rx, rx), cy + r.uniform(-ry, ry)
             if abs(x - 1212) < 110 and abs(y - 110) < 90:
                 continue  # keep the Beaver Dam clear
+            if abs(x - 173) < 90 and abs(y - 335) < 80:
+                continue  # keep the Goblin Den clear
             d.add(pine(x, y, r.uniform(0.35, 0.55), "#3f7a4a", "#2f6040"))
     # swamp
     for _ in range(14):
@@ -170,13 +211,13 @@ def scene_world_map():
         d.add(f'<ellipse cx="{x:.0f}" cy="{y:.0f}" rx="{r.uniform(24, 60):.0f}" ry="{r.uniform(10, 22):.0f}" fill="#6a8a4a" opacity="0.8"/>')
         d.add(f'<ellipse cx="{x + 4:.0f}" cy="{y:.0f}" rx="{r.uniform(10, 24):.0f}" ry="5" fill="#4f7a58"/>')
     # hills
-    for cx, cy in [(780, 240), (180, 330), (760, 990), (560, 690)]:
+    for cx, cy in [(780, 240), (760, 990), (560, 690)]:
         for k in range(3):
             d.add(f'<path d="M{cx - 70 + k * 50} {cy + 20} q30 -60 70 0 Z" fill="#a9c76a" stroke="#7a9a48" stroke-width="3" opacity="0.9"/>')
     # mountains (right side) with the dragon's peak
-    for cx, base, w, h in [(1500, 330, 260, 190), (1600, 560, 300, 220), (1720, 360, 280, 230), (1560, 190, 240, 170), (1800, 560, 260, 200), (1700, 150, 220, 160), (1480, 560, 220, 150)]:
+    for cx, base, w, h in [(1500, 330, 260, 190), (1600, 560, 300, 220), (1720, 360, 260, 230), (1560, 230, 240, 150), (1740, 600, 200, 170), (1690, 240, 220, 150), (1480, 560, 220, 150)]:
         mountain(d, cx, base, w, h)
-    mountain(d, 1790, 540, 330, 330, ("#9a82b8", "#715a8e"))
+    mountain(d, 1790, 540, 190, 330, ("#9a82b8", "#715a8e"))
     # glowing cave
     d.add(glow(d, 1790, 470, 70, "#ffc777", 0.5))
     # little northern mountains
@@ -187,7 +228,7 @@ def scene_world_map():
     house(d, 1732, 790, 70, 90, "#a8a0b8", "#4a4a6a")
     # the Bat Belfry: an old bell tower on a rocky hill among the eastern mountains
     bx, bb = 1824, 248
-    d.add(f'<path d="M{bx - 80} {bb + 20} Q{bx} {bb - 50} {bx + 80} {bb + 20} Z" fill="#8a7f78" stroke="{INK}" stroke-width="3" stroke-opacity="0.5"/>')
+    d.add(f'<path d="M{bx - 62} {bb + 20} Q{bx} {bb - 50} {bx + 52} {bb + 20} Z" fill="#8a7f78" stroke="{INK}" stroke-width="3" stroke-opacity="0.5"/>')
     d.add(f'<rect x="{bx - 18}" y="{bb - 90}" width="36" height="80" fill="#a8a0b8" stroke="{INK}" stroke-width="4"/>')
     d.add(f'<path d="M{bx - 26} {bb - 88} L{bx} {bb - 128} L{bx + 26} {bb - 88} Z" fill="#4a4a6a" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>')
     d.add(f'<path d="M{bx - 9} {bb - 50} v-22 a9 9 0 0 1 18 0 v22 Z" fill="#2a2640"/><path d="M{bx - 6} {bb - 56} q6 -12 12 0 Z" fill="#e8c46a"/>')
@@ -196,10 +237,14 @@ def scene_world_map():
     # the Beaver Dam: a wall of sticks across the top of the east river, with its pond and lodge behind it
     vx, vy = 1212, 138
     d.add(f'<ellipse cx="{vx - 6}" cy="{vy - 44}" rx="70" ry="30" fill="#3f8fb8"/><ellipse cx="{vx - 6}" cy="{vy - 46}" rx="62" ry="24" fill="#6fc3e6"/>')
-    d.add(f'<path d="M{vx + 6} {vy - 44} q16 -34 32 0 Z" fill="#8a6a48" stroke="{INK}" stroke-width="3"/>')
+    d.add(f'<path d="M{vx + 2} {vy - 42} C{vx + 2} {vy - 66} {vx + 42} {vy - 66} {vx + 42} {vy - 42} Z" fill="#8a6a48" stroke="{INK}" stroke-width="3"/>'
+          f'<path d="M{vx + 8} {vy - 52} h28 M{vx + 12} {vy - 60} h20" stroke="#5a4028" stroke-width="3" stroke-linecap="round"/>')
     d.add(f'<rect x="{vx - 50}" y="{vy - 22}" width="100" height="22" rx="10" fill="#7a5a3c" stroke="{INK}" stroke-width="4"/>')
     for k in range(5):
         d.add(f'<path d="M{vx - 44 + k * 20} {vy - 16 + (k % 2) * 6} h22" stroke="#a07a50" stroke-width="4" stroke-linecap="round"/>')
+    # Castle Whisperwood in the north, the Goblin Den in the western hills and the Frost Hollow up the winter road
+    # (Ruby's Quest and Book Two; see the storyline document)
+    map_landmarks(d)
     # compass
     cx, cy = 150, 910
     d.add(f'<circle cx="{cx}" cy="{cy}" r="70" fill="#f6ead0" stroke="{INK}" stroke-width="5" opacity="0.92"/>')

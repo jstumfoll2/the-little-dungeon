@@ -1,5 +1,6 @@
 package com.littledungeon.engine.rpg.story
 
+import com.littledungeon.engine.rpg.run.Actor
 import com.littledungeon.engine.model.Who
 import com.littledungeon.engine.rpg.hero.Attribute
 import com.littledungeon.engine.rpg.learn.Skill
@@ -19,6 +20,12 @@ sealed interface Cond {
     data class Friend(val npcId: String, val atLeast: Int = 1) : Cond
     data class Chapter(val atLeast: Int) : Cond
     data class ArcIs(val arcId: String) : Cond
+
+    /** [arcId] has been played to its end, in any adventure before this one. */
+    data class StoryDone(val arcId: String) : Cond
+
+    /** The story being told is set in this season ("winter"). */
+    data class Season(val name: String) : Cond
     data class Not(val cond: Cond) : Cond
 
     /** True when any one of [conds] is. */
@@ -72,8 +79,12 @@ sealed interface Effect {
     /** A night's rest at an inn: heals fully for [cost] coins. */
     data class Rest(val cost: Int) : Effect
 
-    /** The baby dragon's page: the story advances. */
-    data object Page : Effect
+    /** [npcId] travels with the hero from now on, for the rest of this adventure. */
+    data class Join(val npcId: String) : Effect
+
+    /** [npcId] stops travelling with the hero. */
+    data class Leave(val npcId: String) : Effect
+
 }
 
 /** One thing the hero can say or do. It shows a picture ([icon], a painted icon name) and is read aloud. */
@@ -126,6 +137,19 @@ data class Npc(
      * way they came after talking to them unless one of these things is true (paid, befriended, beaten).
      */
     val passFlags: List<String> = emptyList(),
+    /** Where they stand on screen while they travel with the hero ([Effect.Join]); null, and they are drawn from their own art beside the hero. */
+    val actor: Actor? = null,
+    /** A friend in the party helps once an adventure with a puzzle of this skill, like a charm: one wrong answer goes. */
+    val helpsWith: Skill? = null,
+    /** What they say when they help. */
+    val helpLine: String? = null,
+    /**
+     * What they say when they solve one of the last puzzles of a story for the hero (once an adventure, a puzzle of
+     * [helpsWith]): Ruby puts one set of pictures in order, Grubnik sounds out one letter. Null: they never do.
+     */
+    val spareLine: String? = null,
+    /** Null for someone always at home; otherwise they are in their town only while this is true. */
+    val presentWhen: Cond? = null,
 ) {
     val art: String get() = "npc_$id"
     fun node(id: String): DialogNode = nodes.first { it.id == id }

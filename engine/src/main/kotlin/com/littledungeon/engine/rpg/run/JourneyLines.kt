@@ -1,5 +1,6 @@
 package com.littledungeon.engine.rpg.run
 
+import com.littledungeon.engine.rpg.content.Content
 import com.littledungeon.engine.rpg.items.Obstacle
 import com.littledungeon.engine.rpg.learn.Words
 import com.littledungeon.engine.rpg.world.LocationKind
@@ -11,7 +12,12 @@ import kotlin.random.Random
  * fights, shops and rests. Several versions of most lines. "{name}" is the baby dragon's name;
  * "<pet>" and friends choose who speaks.
  */
-internal class JourneyLines(private val r: Random) {
+internal class JourneyLines(private var r: Random) {
+    /** A new day draws its words from fresh dice (see [Journey.nightly]). */
+    fun reseed(random: Random) {
+        r = random
+    }
+
     private fun pick(vararg options: String) = options[r.nextInt(options.size)]
     /** Numbers are said exactly up to a hundred and roughly after, so the recorded numbers stay a fixed set. */
     private fun n(x: Int) = if (x > 100) "more than a hundred" else Words.number(x)
@@ -189,6 +195,16 @@ internal class JourneyLines(private val r: Random) {
 
     fun thrownOut(name: String) = pick("The dungeon rumbles, and you tumble out of $name.", "Whoosh! You are pushed back out of $name. <pet>We can try again later!")
 
+    fun guardianFriend(name: String) = pick(
+        "$name waves from the end of the hall. It is your friend now! <pet>Hello, friend! It is giving us what it keeps, no fighting at all.",
+        "At the end of the hall, $name smiles. You made friends last time, so it just hands over what it keeps. <pet>Friends do not fight!",
+    )
+
+    fun guardianRival(name: String) = pick(
+        "At the end of the hall stands $name. It remembers you! <pet>It wants another try, because we beat it last time.",
+        "$name is waiting at the end of the hall, and it has not forgotten you. <pet>It wants to try again. Maybe this time we can be friends.",
+    )
+
     fun guardianAhead() = pick("Something big is waiting at the end of the hall.", "At the end of the hall, a guardian stands in the way.")
 
     fun dungeonDone(name: String) = pick("You explored all of $name. What a brave adventurer!", "$name is cleared. <pet>We are a great team!")
@@ -286,17 +302,43 @@ internal class JourneyLines(private val r: Random) {
 
     // ------------------------------------------------------------- the story
 
+    fun morePeople() = "Meet more people"
+
+    /** The way to go, when nobody points: "Which way? Go up and to the right." */
+    fun wayIs(up: String?, side: String?) = when {
+        up != null && side != null -> "Which way now? Go $up, and to the $side."
+        up != null -> "Which way now? Go $up."
+        side != null -> "Which way now? Go to the $side."
+        else -> "Which way now? It is close by."
+    }
+
+    fun whoElse() = "Who else would you like to talk to?"
+
+    fun backToTown() = "Go back"
+
+    fun askFriend(name: String) = "Ask $name for help"
+
+    fun friendHelps() = "I know this kind! Let me cross one out for you."
+
     fun peaceOops() = pick("<pet>Not quite! Try again, gently.", "<pet>Hmm, not that one. Have another look!")
 
     fun chapter(n: Int, title: String) = "Chapter ${Words.number(n)}: $title."
 
     fun pageFound() = "A page of the Great Storybook, glowing softly! <pet>One more page is home!"
 
-    fun pagesLine(p: Int) = if (p == 1) "One page of the Storybook is home." else "${capital(p)} pages of the Storybook are home."
+    fun pagesLine(p: Int, of: Int) = when {
+        p >= of -> "All ${Words.number(of)} pages of this book are home."
+        p == 1 -> "One of the ${Words.number(of)} pages of this book is home."
+        else -> "${capital(p)} of the ${Words.number(of)} pages of this book are home."
+    }
 
-    fun bookWhole() = "All five pages are home, and the Great Storybook is whole again! Every story in Whisperwood is safe."
+    fun bookBegins(n: Int, title: String) = "Book ${Words.number(n)}: $title. Its pages are still blank, waiting for you."
 
-    fun newBook() = "But a book like that never stays closed for long. A new Storybook begins, with fresh blank pages. <pet>What stories will we write next?"
+    fun bookWhole(pages: Int, title: String) = "All ${Words.number(pages)} pages are home, and $title is whole again! Every story in Whisperwood is safe."
+
+    fun newBook(title: String) = "But a book like that never stays closed for long. A new book begins: $title. <pet>What stories will we write next?"
+
+    fun lastBook() = "That was the last page of the very last book. <pet>Now we can read our favorite stories again, any time we like!"
 
     fun levelUp(level: Int) = "Level up! You are now a level ${n(level)} adventurer!"
 
@@ -332,9 +374,16 @@ internal class JourneyLines(private val r: Random) {
                 repeat(10) {
                     add(l.heroHits("", x)); add(l.heroHitsBig("", x)); add(l.foeHits("", x)); add(l.healed(x)); add(l.healthLine(x, x))
                     add(l.spoils(x)); add(l.faint(x)); add(l.coinsEarned(x)); add(l.killsLine(x)); add(l.finale(x))
-                    add(l.pagesLine(x)); add(l.roomsLeft(x)); add(l.levelUp(x)); add(l.rest(x)); add(l.coinsFound(x)); add(l.priceLine(x))
+                    add(l.roomsLeft(x)); add(l.levelUp(x)); add(l.rest(x)); add(l.coinsFound(x)); add(l.priceLine(x))
                 }
             }
+            // The book lines, for every book and page count.
+            for ((i, b) in Content.campaign.books.withIndex()) {
+                for (p in 0..b.pages) add(l.pagesLine(p, b.pages))
+                add(l.bookBegins(i + 1, b.title)); add(l.bookWhole(b.pages, b.title)); add(l.newBook(b.title))
+            }
+            add(l.lastBook())
+            for (up in listOf(null, "up", "down")) for (side in listOf(null, "left", "right")) add(l.wayIs(up, side))
         }.filter { it.isNotEmpty() }
     }
 }

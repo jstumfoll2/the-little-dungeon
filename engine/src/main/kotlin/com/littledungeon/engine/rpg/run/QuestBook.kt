@@ -5,6 +5,7 @@ import com.littledungeon.engine.rpg.content.Content
 import com.littledungeon.engine.rpg.items.Item
 import com.littledungeon.engine.rpg.learn.Words
 import com.littledungeon.engine.rpg.story.Arc
+import com.littledungeon.engine.rpg.story.Objective
 import com.littledungeon.engine.rpg.story.Quest
 
 /**
@@ -48,9 +49,9 @@ data class QuestBook(
 
 /** The quest book as it stands now. */
 fun Journey.questBook(): QuestBook {
-    val story = QuestEntry(arc.id, arc.title, Speech.of(storySoFar().joinToString(" ")), itemId = arc.keyItemId)
-    val open = Content.quests.filter { holds(it.starts) && !holds(it.done) }
-    val finished = Content.quests.filter { it.id !in questsDoneBefore && holds(it.done) }
+    val story = QuestEntry(arc.id, arc.title, Speech.of(storySoFar().joinToString(" ")), itemId = (nextObjective() as? Objective.Get)?.itemId ?: arc.keyItemId)
+    val open = content.quests.filter { holds(it.starts) && !holds(it.done) }
+    val finished = content.quests.filter { it.id !in questsDoneBefore && holds(it.done) }
     return QuestBook(
         story,
         open.map { questEntry(it) },
@@ -61,13 +62,16 @@ fun Journey.questBook(): QuestBook {
 }
 
 /** The ids of quests already finished when this adventure began, so the book only cheers for new ones. */
-internal fun Journey.questsDone(): Set<String> = Content.quests.filter { holds(it.done) }.map { it.id }.toSet()
+internal fun Journey.questsDone(): Set<String> = content.quests.filter { holds(it.done) }.map { it.id }.toSet()
 
 private fun Journey.storySoFar(): List<String> = buildList {
     add(QuestBookLines.storyIs(arc.title))
     if (arc.summary.isNotBlank()) add(arc.summary)
     arc.clues.filter { hasFlag(it.flag) }.forEach { add(it.says) }
-    add(QuestBookLines.storyStep(arc, hero.has(arc.keyItemId)))
+    val next = nextObjective()
+    // A gathering says where the next missing part is.
+    val said = if (next is Objective.Gather) next.copy(parts = listOf(next.parts.first { !hasFlag(it.flag) })) else next
+    add(QuestBookLines.storyStep(arc, said, (next as? Objective.Gather)?.parts?.count { hasFlag(it.flag) } ?: 0))
 }
 
 /** An open quest at the step it is on, said only as far as the hero knows: a guess until they meet whom it names. */
@@ -88,9 +92,9 @@ private fun Journey.tip(): String {
 }
 
 private fun Journey.bagEntries(): List<BagEntry> {
-    val worn = hero.worn.values.mapNotNull { Content.item(it) }.map { entry(it, 1, worn = true) }
+    val worn = hero.worn.values.mapNotNull { content.item(it) }.map { entry(it, 1, worn = true) }
     // In the order the content lists them, so the same things are always in the same places.
-    val carried = Content.items.filter { hero.has(it.id) }.map { entry(it, hero.count(it.id), worn = false) }
+    val carried = content.items.filter { hero.has(it.id) }.map { entry(it, hero.count(it.id), worn = false) }
     return worn + carried
 }
 
@@ -100,12 +104,29 @@ private fun entry(item: Item, count: Int, worn: Boolean) = BagEntry(item.id, ite
 object QuestBookLines {
     fun storyIs(title: String) = "This is the story of $title."
 
-    fun storyStep(arc: Arc, hasKey: Boolean): String {
-        val item = Content.item(arc.keyItemId)?.name ?: "key"
-        return if (hasKey) {
-            "We have the $item! Now we can go to ${place(arc.lairId)}."
-        } else {
-            "We need the $item. It is in ${place(arc.keyDungeonId)}."
+    /** What the story asks for next ([next] is the first objective not done; [have] counts what is gathered so far). */
+    fun storyStep(arc: Arc, next: Objective?, have: Int = 0): String = when (next) {
+        is Objective.Get -> "We need the ${itemName(next.itemId)}. It is in ${place(next.from)}."
+        is Objective.Talk -> "We need to talk to ${Content.npc(next.npcId)?.name ?: "someone"}, at ${place(next.at)}."
+        is Objective.Gather -> "We have ${Words.number(have)} of ${Words.number(next.n)}. The next one is at ${place(next.parts.first().at)}."
+        is Objective.Clear -> "We need to get all the way through ${place(next.dungeonId)}."
+        is Objective.Reach -> if (next.placeId != arc.lairId) "Next we need to go to ${place(next.placeId)}." else toLair(arc)
+        null -> toLair(arc)
+    }
+
+    private fun toLair(arc: Arc): String {
+        val key = arc.objectives.filterIsInstance<Objective.Get>().firstOrNull()
+        return if (key != null) "We have the ${itemName(key.itemId)}! Now we can go to ${place(arc.lairId)}." else "Now we can go to ${place(arc.lairId)}."
+    }
+
+    private fun itemName(id: String) = Content.item(id)?.name ?: "key"
+
+    /** Every way [storyStep] can be said for [arc]. */
+    fun storySteps(arc: Arc): List<String> = buildList {
+        add(storyStep(arc, null))
+        for (o in arc.objectives) when (o) {
+            is Objective.Gather -> for (have in 0 until o.n) for (p in o.parts) add(storyStep(arc, o.copy(parts = listOf(p)), have))
+            else -> add(storyStep(arc, o))
         }
     }
 
@@ -137,8 +158,7 @@ object QuestBookLines {
             add(storyIs(arc.title))
             add(arc.summary)
             arc.clues.forEach { add(it.says) }
-            add(storyStep(arc, false))
-            add(storyStep(arc, true))
+            addAll(storySteps(arc))
         }
         for (q in Content.quests) {
             q.steps.forEach { add(it.says); it.guess?.let(::add) }

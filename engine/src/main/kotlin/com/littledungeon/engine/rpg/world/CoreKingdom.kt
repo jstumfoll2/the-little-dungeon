@@ -1,5 +1,6 @@
 package com.littledungeon.engine.rpg.world
 
+import com.littledungeon.engine.rpg.story.Cond
 import com.littledungeon.engine.rpg.world.LocationKind.*
 import com.littledungeon.engine.rpg.world.Terrain.*
 
@@ -11,14 +12,14 @@ import com.littledungeon.engine.rpg.world.Terrain.*
  */
 object CoreKingdom {
     val locations = listOf(
-        Location("camp", "Hatchling Camp", CAMP, 0.07f, 0.55f, "Home sweet home: the camp where every adventure begins.", residents = listOf("professor_hoot")),
+        Location("camp", "Hatchling Camp", CAMP, 0.07f, 0.55f, "Home sweet home: the camp where every adventure begins.", residents = listOf("professor_hoot", "snig"), winterTheme = "camp_winter"),
         Location("meadow", "Sleepy Meadow", WILD, 0.14f, 0.20f, "A quiet meadow full of nodding flowers and sleepy bees.", residents = listOf("henrietta_hen")),
         Location("fairy_ring", "Fairy Ring", WILD, 0.15f, 0.82f, "A ring of mushrooms glows softly in the shade.", residents = listOf("fern_fairy")),
-        Location("mossbrook", "Mossbrook", TOWN, 0.25f, 0.38f, "A cozy village beside a bubbling stream.", residents = listOf("mayor_tilly", "baker_bun", "healer_willow"), shops = listOf("bakery", "healer")),
+        Location("mossbrook", "Mossbrook", TOWN, 0.25f, 0.38f, "A cozy village beside a bubbling stream.", residents = listOf("mayor_tilly", "baker_bun", "healer_willow", "king_grubnik"), shops = listOf("bakery", "healer")),
         Location("old_bridge", "Old Stone Bridge", WILD, 0.30f, 0.58f, "A mossy stone bridge arches over the river.", residents = listOf("grumble")),
         Location("sunken_crypt", "The Sunken Crypt", DUNGEON, 0.31f, 0.86f, "Old stone steps lead down into a crypt full of rattling noises.", guardian = "captain_rattlebones", rooms = 3),
         Location("hermit_hill", "Hermit's Hill", WILD, 0.40f, 0.22f, "A windy hill with one tiny round door in its side.", residents = listOf("hazel_hermit")),
-        Location("pennywhistle", "Pennywhistle Market", TOWN, 0.44f, 0.70f, "A busy market town with striped awnings and the smell of hot pies.", residents = listOf("smith_brogan", "merchant_zig", "rascal_fox", "wren_girl"), shops = listOf("smithy", "oddments")),
+        Location("pennywhistle", "Pennywhistle Market", TOWN, 0.44f, 0.70f, "A busy market town with striped awnings and the smell of hot pies.", residents = listOf("smith_brogan", "merchant_zig", "rascal_fox", "wren_girl", "tinker_dob", "lady_plume", "herald_pim"), shops = listOf("smithy", "oddments")),
         Location("gloomwood_mine", "Gloomwood Mine", DUNGEON, 0.52f, 0.11f, "A dark old mine where something goes thump in the walls.", guardian = "mossy_golem", rooms = 3),
         Location("spider_caves", "The Spider Caves", DUNGEON, 0.52f, 0.46f, "Silky webs sparkle across the mouth of a cave.", guardian = "spider_queen", rooms = 3),
         Location("lantern_hollow", "Lantern Hollow", TOWN, 0.62f, 0.26f, "A town where a thousand lanterns glow, day and night.", residents = listOf("lumi_lamp", "captain_hob", "old_merlo", "pip_bat"), shops = listOf("lampwright", "spells")),
@@ -26,7 +27,7 @@ object CoreKingdom {
         Location("fishers_dock", "Fishers' Dock", TOWN, 0.73f, 0.82f, "A lakeside dock with bobbing boats and a very loud seagull.", residents = listOf("finn_fisher", "sir_ribbit", "kit_beaver"), shops = listOf("dockstall")),
         Location("windy_pass", "Windy Pass", WILD, 0.78f, 0.38f, "A narrow pass between two mountains, where the wind sings.", residents = listOf("bandit_bess")),
         Location("inkwell_cellars", "Inkwell Cellars", DUNGEON, 0.84f, 0.15f, "Barrels of ink line the cellars, and the floor is sticky.", guardian = "inky_imp", rooms = 3),
-        Location("lair_peak", "Dragon's Peak", LAIR, 0.93f, 0.45f, "The tallest mountain, where smoke curls from a cave high above."),
+        Location("lair_peak", "Dragon's Peak", LAIR, 0.93f, 0.45f, "The tallest mountain, where smoke curls from a cave high above.", winterTheme = "lair_peak_winter"),
         Location("lair_belfry", "The Bat Belfry", LAIR, 0.95f, 0.21f, "An old bell tower on a rocky hill, where nobody has rung the bell for years."),
         Location("lair_dam", "The Beaver Dam", LAIR, 0.63f, 0.11f, "A great wall of sticks and mud across the top of the river, with a wide still pond behind it."),
         Location("lair_manor", "Grumblewick Manor", LAIR, 0.92f, 0.72f, "A tall crooked house with every window dark, except one."),
@@ -39,13 +40,14 @@ object CoreKingdom {
         Road("meadow", "mossbrook", ROAD, 0),
         Road("meadow", "hermit_hill", RIVER, 1),
         Road("mossbrook", "old_bridge", ROAD, 0),
-        Road("mossbrook", "hermit_hill", MOUNTAIN, 2),
+        // Snowed over in a winter story.
+        Road("mossbrook", "hermit_hill", MOUNTAIN, 2, shownWhen = Cond.Not(Cond.Season("winter"))),
         Road("fairy_ring", "old_bridge", FOREST, 1),
         Road("fairy_ring", "sunken_crypt", FOREST, 1),
         Road("old_bridge", "pennywhistle", ROAD, 0),
         Road("old_bridge", "spider_caves", FOREST, 1),
         Road("sunken_crypt", "pennywhistle", ROAD, 0),
-        Road("hermit_hill", "gloomwood_mine", MOUNTAIN, 2),
+        Road("hermit_hill", "gloomwood_mine", MOUNTAIN, 2, shownWhen = Cond.Not(Cond.Season("winter"))),
         Road("hermit_hill", "lantern_hollow", FOREST, 1),
         Road("pennywhistle", "spider_caves", FOREST, 1),
         Road("pennywhistle", "fishers_dock", ROAD, 0),

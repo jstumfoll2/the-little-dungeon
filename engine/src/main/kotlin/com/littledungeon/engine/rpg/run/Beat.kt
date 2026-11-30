@@ -71,6 +71,12 @@ data class Scene(
     val npc: NpcView? = null,
     /** A fight is happening. */
     val battle: BattleView? = null,
+    /** The story is set in winter: the map is drawn snowy. */
+    val winter: Boolean = false,
+    /** Friends travelling with the hero who have no place of their own on stage ([Npc.actor]): drawn beside the hero. */
+    val friends: List<NpcView> = emptyList(),
+    /** Everyone at a party (the Storybook Ball): drawn in a row across the stage. */
+    val guests: List<NpcView> = emptyList(),
 )
 
 /** A picture choice: [icon] is a painted icon (`art_<icon>`) the child taps; the narrator says [said]. */
@@ -132,12 +138,17 @@ sealed interface Beat {
     }
 
     /** A story choice between pictures. Reply [Reply.Picked]. */
-    data class Choose(override val scene: Scene, val prompt: List<Speech>, val options: List<Choice>) : Beat
+    /** [nameOptions] false: the pictures are known already (a town visited before), so they appear at once, unnamed. */
+    data class Choose(override val scene: Scene, val prompt: List<Speech>, val options: List<Choice>, val nameOptions: Boolean = true) : Beat
 
     /**
      * Pick where to go on the map of the kingdom. Reply [Reply.Picked] with the index of the route.
      */
-    data class Travel(override val scene: Scene, val prompt: List<Speech>, val here: String, val routes: List<Route>) : Beat
+    data class Travel(
+        override val scene: Scene, val prompt: List<Speech>, val here: String, val routes: List<Route>,
+        /** Places glowing on the map: every friend's home, in a finale. */
+        val lit: Set<String> = emptySet(),
+    ) : Beat
 
     /** A shop. Reply [Reply.Bought] to buy something (the shop shows again), or [Reply.Next] to leave. */
     data class Shop(
@@ -254,4 +265,51 @@ fun Beat.effortSeconds(): Double {
         is Beat.Night, is Beat.Finale -> 0.0
     }
     return doing + words / WORDS_PER_SECOND
+}
+
+/**
+ * What this beat is, without its words: the kind of beat, where it is, and what can be picked. Two builds of the game that
+ * show the child the same moment give it the same signature, even if a line was reworded, so a saved adventure can tell
+ * whether a newer build still agrees with what was seen (see [Command.beat]). Never holds '@' or '|'.
+ */
+fun Beat.signature(): String {
+    val what = when (this) {
+        is Beat.Tell, is Beat.Found, is Beat.Night, is Beat.Finale -> ""
+        is Beat.Ask -> "${challenge.skill}.${challenge.kind}"
+        is Beat.Roll -> ""
+        is Beat.Choose -> options.joinToString(",") { it.icon }
+        is Beat.Travel -> here + ":" + routes.joinToString(",") { it.to }
+        is Beat.Shop -> shopName
+    }
+    return "${this::class.simpleName}:${scene.place.id}:$what".replace('@', '_').replace('|', '_')
+}
+
+/** A beat the child only listens to and taps on: one a newer build may add or leave out without changing the story. */
+internal val Beat.isPassive: Boolean get() = this is Beat.Tell || this is Beat.Found || this is Beat.Night
+
+internal fun isPassiveSignature(signature: String): Boolean =
+    signature.startsWith("Tell:") || signature.startsWith("Found:") || signature.startsWith("Night:")
+
+/** [lines] without what the baby dragon says (it is lost), so nobody answers for it. */
+fun withoutPet(lines: List<Speech>): List<Speech> {
+    val out = mutableListOf<Speech>()
+    var pet = false
+    for (s in lines) {
+        if (s is Speech.As) pet = s.who == com.littledungeon.engine.model.Who.PET
+        if (!pet) out += s
+    }
+    return if (out.none { it !is Speech.As }) emptyList() else out
+}
+
+/** This beat without the baby dragon's words. */
+fun Beat.withoutPet(): Beat = when (this) {
+    is Beat.Tell -> copy(lines = withoutPet(lines))
+    is Beat.Ask -> copy(oops = withoutPet(oops), yay = withoutPet(yay), explain = withoutPet(explain))
+    is Beat.Roll -> copy(why = withoutPet(why))
+    is Beat.Choose -> copy(prompt = withoutPet(prompt))
+    is Beat.Travel -> copy(prompt = withoutPet(prompt), routes = routes.map { it.copy(said = withoutPet(it.said)) })
+    is Beat.Shop -> copy(prompt = withoutPet(prompt))
+    is Beat.Found -> copy(lines = withoutPet(lines))
+    is Beat.Night -> copy(lines = withoutPet(lines))
+    is Beat.Finale -> this
 }

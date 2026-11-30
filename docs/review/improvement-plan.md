@@ -123,7 +123,7 @@ look is for a playtest (or the screenshot tests of 4.6). Each fix was worked out
 | 4.3 | Backdrop stage contract, floors out of the water, landmarks out of the puzzle zone | Planned (art redraw: a floor band, a landmark box and a 20:9 safe area for every scene, then metadata the app reads) |
 | 4.4 | World map from data, aspect kept, fog for later places | **Partly**: stretched at most a quarter instead of 1.55 times. A true-shaped map overlaps nine pairs of places at the current marker size, so it needs the places moved and the painting redone, with roads painted from the same data |
 | 4.5 | Painted icons replace emoji | **Partly**: the feedback bubble, loading book, stars-earned and gift icons are drawn in code. The magic bunny and frog (and the dice screen's broken heart) still need art |
-| 4.6 | Screenshot tests at 16:9 and 20:9 | Planned (needs the Android SDK) |
+| 4.6 | Screenshot tests at 16:9 and 20:9 | **Done**: every kind of beat and puzzle is drawn on CI (Robolectric); a crash or a blank screen fails it, and the pictures are kept with the run |
 
 ## Later phases (not started on this branch)
 
@@ -138,7 +138,7 @@ look is for a playtest (or the screenshot tests of 4.6). Each fix was worked out
 
 | Area | What | Status |
 |---|---|---|
-| X1 | Device performance and APK size | Needs a person (real phones) |
+| X1 | Device performance and APK size | **Partly**: playtest notes now carry frame times, hitches and memory, the next scenes' characters load early, and 32-bit phones are included; real phones are still needed to read the numbers |
 | X2 | Watching the real player | Needs a person (playtest) |
 | X3 | Licences, privacy, child safety (espeak-ng is GPL-3.0) | Needs a person |
 | X4 | Curriculum review by an early-childhood educator | Needs a person |

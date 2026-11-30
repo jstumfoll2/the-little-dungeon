@@ -20,7 +20,8 @@ class VoiceBank(context: Context) {
     private val kokoro = KokoroVoice(context)
     private val made = File(context.filesDir, "voice")
     private val memory = LruCache<String, Pcm>(MEMORY)
-    private val packed: Set<String> = runCatching { assets.list(PACKED).orEmpty().map { it.substringBefore('.') }.toSet() }.getOrDefault(emptySet())
+    /** The recordings packed into the app, by name. About 7,000 of them: listed the first time they are needed, off the main thread. */
+    private val packed: Set<String> by lazy { runCatching { assets.list(PACKED).orEmpty().map { it.substringBefore('.') }.toSet() }.getOrDefault(emptySet()) }
     private val sounds = ConcurrentHashMap<String, Pcm>()
     private val inFlight = ConcurrentHashMap<String, CompletableDeferred<Pcm?>>()
 
@@ -28,6 +29,11 @@ class VoiceBank(context: Context) {
     fun ready(sentence: String, who: Who = Who.NARRATOR): Boolean {
         val key = Voice.key(sentence, who)
         return memory.get(key) != null || key in packed || File(made, key).exists()
+    }
+
+    /** Lists the packed recordings now (call off the main thread), so the first sentence doesn't wait for it. */
+    fun preload() {
+        packed.size
     }
 
     /** Loads the model in the background, for when sentences will need making (a typed name). */

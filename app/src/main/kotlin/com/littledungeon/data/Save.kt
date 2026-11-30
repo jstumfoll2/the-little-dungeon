@@ -7,6 +7,8 @@ import com.littledungeon.engine.rpg.hero.HeroClass
 import com.littledungeon.engine.rpg.items.Slot
 import com.littledungeon.engine.rpg.run.Command
 import com.littledungeon.engine.rpg.run.CommandCodec
+import com.littledungeon.engine.rpg.run.JourneyState
+import com.littledungeon.engine.rpg.world.RoomKind
 import com.littledungeon.engine.rpg.learn.ChallengeRecord
 import com.littledungeon.engine.rpg.learn.Skill
 import com.littledungeon.engine.rpg.learn.SkillBook
@@ -29,11 +31,16 @@ class Save(context: Context) {
     private val log = File(context.filesDir, "challenges.jsonl")
     private val journeyFile = File(context.filesDir, "journey.json")
     private val commandFile = File(context.filesDir, "journey.log")
+    private val nightFile = File(context.filesDir, "journey.night.json")
 
     data class State(val hero: Hero, val skills: SkillBook, val world: WorldMemory)
 
-    /** An adventure that was put down: its seed, the state it started from, and what the child did in it. */
-    class Saved(val seed: Long, val start: State, val commands: List<Command>)
+    /**
+     * An adventure that was put down: its seed, the state it started from, what the child did in it, and the story it is
+     * telling ([storyId], [variantId]), so a newer build of the game carries on the same story. Saves from before these
+     * were kept have them null.
+     */
+    class Saved(val seed: Long, val start: State, val commands: List<Command>, val storyId: String? = null, val variantId: String? = null)
 
     fun load(): State = runCatching { stateFrom(JSONObject(file.readText())) }.getOrDefault(State(Hero(), SkillBook(), WorldMemory()))
 
@@ -42,15 +49,30 @@ class Save(context: Context) {
     // ------------------------------------------------------------- the adventure in progress
 
     /** Starts keeping an adventure: its seed and where the hero stands as it begins. Any earlier one is gone. */
-    fun begin(seed: Long, start: State) {
+    fun begin(seed: Long, start: State, storyId: String, variantId: String) {
         end()
-        write(journeyFile, stateJson(start).put("seed", seed))
+        write(journeyFile, stateJson(start).put("seed", seed).put("story", storyId).put("variant", variantId))
+    }
+
+    /** Replaces the taps kept with these: after a newer build of the game replayed the adventure and let some of them go. */
+    fun rewrite(commands: List<Command>) {
+        // A night kept from before no longer matches the taps.
+        nightFile.delete()
+        val tmp = File(commandFile.path + ".tmp")
+        tmp.writeText(CommandCodec.encodeAll(commands))
+        tmp.renameTo(commandFile)
     }
 
     /** Keeps one tap. A line cut short by the phone dying is ignored when the adventure is read back. */
     fun append(command: Command) {
         commandFile.appendText(CommandCodec.encode(command) + "\n")
     }
+
+    /** Keeps the adventure as it stands at a night, so carrying on replays only the taps since (see `JourneyState`). */
+    fun keepNight(s: JourneyState) = write(nightFile, night(s))
+
+    /** The last night kept for the adventure in progress, if it can be read. */
+    fun night(): JourneyState? = if (!nightFile.exists()) null else runCatching { night(JSONObject(nightFile.readText())) }.getOrNull()
 
     fun hasSaved(): Boolean = journeyFile.exists()
 
@@ -63,7 +85,10 @@ class Save(context: Context) {
             // running on from the broken one (which would make every tap after it unreadable).
             val whole = CommandCodec.encodeAll(commands)
             if (whole != text) commandFile.writeText(whole)
-            Saved(json.getLong("seed"), stateFrom(json), commands)
+            Saved(
+                json.getLong("seed"), stateFrom(json), commands,
+                json.optString("story").ifEmpty { null }, json.optString("variant").ifEmpty { null },
+            )
         }.getOrNull()
     }
 
@@ -75,6 +100,7 @@ class Save(context: Context) {
     fun end() {
         journeyFile.delete()
         commandFile.delete()
+        nightFile.delete()
     }
 
     /** Adds puzzles to the challenge log as they are answered. */
@@ -149,6 +175,10 @@ class Save(context: Context) {
         .put("pages", w.pages)
         .put("arcsDone", JSONObject().also { o -> w.arcsDone.forEach { (k, v) -> o.put(k, v) } })
         .put("lastArc", w.lastArc ?: "")
+        .put("book", w.book ?: "")
+        .put("bookPages", w.bookPages)
+        .put("chaptersDone", JSONArray(w.chaptersDone.toList()))
+        .put("booksDone", JSONArray(w.booksDone.toList()))
 
     private fun world(o: JSONObject) = WorldMemory(
         adventures = o.optInt("adventures"),
@@ -158,6 +188,59 @@ class Save(context: Context) {
         pages = o.optInt("pages"),
         arcsDone = o.optJSONObject("arcsDone")?.let { x -> x.keys().asSequence().associateWith { x.getInt(it) } } ?: emptyMap(),
         lastArc = o.optString("lastArc").ifEmpty { null },
+        // A world saved before books has no "book": the engine's Campaign.settle turns it into Book One.
+        book = o.optString("book").ifEmpty { null },
+        bookPages = o.optInt("bookPages"),
+        chaptersDone = strings(o.optJSONArray("chaptersDone")).toSet(),
+        booksDone = strings(o.optJSONArray("booksDone")).toSet(),
+    )
+
+    // ------------------------------------------------------------- a night of the adventure in progress
+
+    private fun night(s: JourneyState) = JSONObject()
+        .put("hero", hero(s.hero)).put("skills", skills(s.skills)).put("world", world(s.world))
+        .put("records", JSONArray(s.records.map { record(it) }))
+        .put("party", JSONArray(s.party))
+        .put("stars", JSONObject().also { o -> s.stars.forEach { (k, v) -> o.put(k.name, v) } })
+        .put("here", s.here).put("visited", JSONArray(s.visited.toList())).put("cameFrom", s.cameFrom).put("hp", s.hp)
+        .put("runFlags", JSONArray(s.runFlags.toList())).put("opened", JSONArray(s.opened.toList()))
+        .put("closed", JSONObject().also { o -> s.closed.forEach { (k, v) -> o.put(k, v) } })
+        .put("moves", s.moves).put("done", JSONArray(s.done.toList()))
+        .put("dungeonRooms", JSONObject().also { o -> s.dungeonRooms.forEach { (k, v) -> o.put(k, v) } })
+        .put("walked", JSONArray(s.walked.toList()))
+        .put("dungeonPlans", JSONObject().also { o -> s.dungeonPlans.forEach { (k, v) -> o.put(k, JSONArray(v.map { it.name })) } })
+        .put("monstersBeaten", s.monstersBeaten).put("faints", s.faints).put("slips", s.slips)
+        .put("warmedUp", JSONArray(s.warmedUp.map { it.name }))
+        .put("skillUse", JSONObject().also { o -> s.skillUse.forEach { (k, v) -> o.put(k.name, v) } })
+        .put("sparkleLeft", s.sparkleLeft).put("day", s.day).put("dayEffort", s.dayEffort).put("at", s.at)
+        .put("nightLine", s.nightLine).put("nightEnded", s.nightEnded).put("taps", s.taps)
+
+    private fun night(o: JSONObject): JourneyState {
+        fun intMap(x: JSONObject?) = x?.let { m -> m.keys().asSequence().associateWith { m.getInt(it) } } ?: emptyMap()
+        val records = o.getJSONArray("records")
+        return JourneyState(
+            hero = hero(o.getJSONObject("hero")), skills = skills(o.getJSONObject("skills")), world = world(o.getJSONObject("world")),
+            records = (0 until records.length()).map { record(records.getJSONObject(it)) },
+            party = strings(o.optJSONArray("party")),
+            stars = ints<Attribute>(o.optJSONObject("stars")),
+            here = o.getString("here"), visited = strings(o.optJSONArray("visited")).toSet(), cameFrom = o.getString("cameFrom"), hp = o.getInt("hp"),
+            runFlags = strings(o.optJSONArray("runFlags")).toSet(), opened = strings(o.optJSONArray("opened")).toSet(),
+            closed = intMap(o.optJSONObject("closed")), moves = o.getInt("moves"), done = strings(o.optJSONArray("done")).toSet(),
+            dungeonRooms = intMap(o.optJSONObject("dungeonRooms")), walked = strings(o.optJSONArray("walked")).toSet(),
+            dungeonPlans = o.optJSONObject("dungeonPlans")?.let { m ->
+                m.keys().asSequence().associateWith { k -> strings(m.getJSONArray(k)).map { RoomKind.valueOf(it) } }
+            } ?: emptyMap(),
+            monstersBeaten = o.getInt("monstersBeaten"), faints = o.getInt("faints"), slips = o.getInt("slips"),
+            warmedUp = strings(o.optJSONArray("warmedUp")).map { Skill.valueOf(it) }.toSet(),
+            skillUse = ints<Skill>(o.optJSONObject("skillUse")),
+            sparkleLeft = o.getInt("sparkleLeft"), day = o.getInt("day"), dayEffort = o.getDouble("dayEffort"), at = o.getLong("at"),
+            nightLine = o.getString("nightLine"), nightEnded = o.getInt("nightEnded"), taps = o.getInt("taps"),
+        )
+    }
+
+    private fun record(o: JSONObject) = ChallengeRecord(
+        Skill.valueOf(o.getString("skill")), o.getString("kind"), o.getInt("level"), o.getInt("tries"), o.getInt("hints"),
+        o.getLong("millis"), o.getLong("at"), o.getLong("seed"), o.optBoolean("failed"),
     )
 
     private fun strings(a: JSONArray?): List<String> = a?.let { (0 until it.length()).map { i -> it.getString(i) } } ?: emptyList()

@@ -3,8 +3,8 @@ package com.littledungeon.engine.rpg.run
 import com.littledungeon.engine.model.Speech
 import com.littledungeon.engine.rpg.battle.Monster
 import com.littledungeon.engine.rpg.battle.Tier
-import com.littledungeon.engine.rpg.content.Content
 import com.littledungeon.engine.rpg.hero.Power
+import com.littledungeon.engine.rpg.story.Guide
 import com.littledungeon.engine.rpg.world.Location
 import com.littledungeon.engine.rpg.world.LocationKind
 import com.littledungeon.engine.rpg.world.Road
@@ -19,30 +19,64 @@ internal fun roadPlace(t: Terrain) = Place("road_${t.name.lowercase()}")
 /** The roads out of where the hero is. Lairs that belong to other stories are not on this map. */
 internal fun Journey.roadsHere(): List<Road> = kingdom.roadsFrom(here).filter { r ->
     val to = kingdom.location(r.other(here))
-    to.kind != LocationKind.LAIR || to.id == arc.lairId
+    isShown(r) && (to.kind != LocationKind.LAIR || to.id == arc.lairId)
 }
 
-/** Where the story wants the hero next: the dungeon with the key, then the lair. */
-internal fun Journey.goal(): Location {
-    val key = hero.has(arc.keyItemId)
-    return kingdom.location(if (key) arc.lairId else arc.keyDungeonId)
-}
+/** Whether [l] is on the map now: a place that appears with the story is hidden until then. */
+fun Journey.isShown(l: Location): Boolean = l.shownWhen?.let { holds(it) } ?: true
 
-/** The road that leads fastest toward [goal], for the baby dragon to point at. */
-internal fun Journey.markedRoad(roads: List<Road>): Road? {
+/** Whether [r] is on the map now: it and both its ends are shown. */
+fun Journey.isShown(r: Road): Boolean =
+    (r.shownWhen?.let { holds(it) } ?: true) && isShown(kingdom.location(r.a)) && isShown(kingdom.location(r.b))
+
+/** The places on the map now, for the map screen. */
+val Journey.shownLocations: List<Location> get() = kingdom.locations.filter { isShown(it) }
+
+/** The roads on the map now, for the map screen. */
+val Journey.shownRoads: List<Road> get() = kingdom.roads.filter { isShown(it) }
+
+/** The road the baby dragon points at: the best road, when the story lets it point and it is here. */
+internal fun Journey.markedRoad(roads: List<Road>): Road? = if (arc.guide == Guide.PET && petHere) bestRoad(roads) else null
+
+/** The road that leads fastest toward [goal]. */
+internal fun Journey.bestRoad(roads: List<Road>): Road? {
     val target = goal().id
-    val others = kingdom.lairs.map { it.id }.toSet() - arc.lairId
+    // Other stories' lairs and places not on the map yet are not a way through.
+    val others = kingdom.lairs.map { it.id }.toSet() - arc.lairId + kingdom.locations.filter { !isShown(it) }.map { it.id }
+    val hidden = kingdom.roads.filter { !isShown(it) }.map { it.id }.toSet()
     return roads.filter { !isClosed(it) }.minByOrNull { r ->
         val next = r.other(here)
-        if (next == target) 0 else (kingdom.hops(next, target, avoid = others) ?: 99) + 1
+        if (next == target) 0 else (kingdom.hops(next, target, avoid = others, blocked = hidden) ?: 99) + 1
     }
 }
+
+/** "Go up and to the right.": the way from [from] to [to] on the map, said in the words of the directions puzzle. */
+internal fun Journey.wayTo(from: Location, to: Location): String {
+    val up = when {
+        to.y < from.y - WAY_SLACK -> "up"
+        to.y > from.y + WAY_SLACK -> "down"
+        else -> null
+    }
+    val side = when {
+        to.x < from.x - WAY_SLACK -> "left"
+        to.x > from.x + WAY_SLACK -> "right"
+        else -> null
+    }
+    return say.wayIs(up, side)
+}
+
+/** How far apart two places must be on the map, across or down, before that way counts. */
+private const val WAY_SLACK = 0.05f
 
 internal fun Journey.travel(): List<JStep> {
     val roads = roadsHere()
     // Never leave the hero with every road closed: the ones closed for a while open again (a lair has only two roads).
     if (roads.isNotEmpty() && roads.all { isClosed(it) }) roads.forEach { closed.remove(it.id) }
-    val marked = markedRoad(roads)
+    // A friend who knows the way (the Moon Wolf) lights the right road once, in a story where nobody points.
+    val lighter = if (arc.guide == Guide.DIRECTIONS && markedRoad(roads) == null) partyHelper(com.littledungeon.engine.rpg.learn.Skill.DIRECTIONS)?.takeIf { it.spareLine != null } else null
+    val lit = lighter?.let { bestRoad(roads) }
+    if (lighter != null && lit != null) runFlags += "helped:${lighter.id}"
+    val marked = markedRoad(roads) ?: lit
     val routes = roads.map { r ->
         val to = kingdom.location(r.other(here))
         val terrain = terrainOf(r)
@@ -53,9 +87,13 @@ internal fun Journey.travel(): List<JStep> {
             Speech.of(if (blocked) say.blockedRoad(to.name) else say.routeSaid(to.name, terrain, danger, to.id in visited, r === marked)),
         )
     }
-    val prompt = Speech.of(say.travelPrompt(kingdom.location(here).name))
+    // With no road pointed out, the way is said: up or down, left or right, as the map shows it.
+    val way = if (arc.guide == Guide.DIRECTIONS && lit == null) bestRoad(roads)?.let { wayTo(kingdom.location(here), kingdom.location(it.other(here))) } else null
+    val prompt = Speech.of(listOfNotNull(say.travelPrompt(kingdom.location(here).name), way).joinToString(" ")) +
+        (lighter?.takeIf { lit != null }?.let { Speech.of("<${it.who.tag}>${it.spareLine}") } ?: emptyList())
+    val glowing = arc.lights.filter { holds(it.needs) && kingdom.locationOrNull(it.placeId) != null }.map { it.placeId }.toSet()
     return listOf(
-        JStep(Beat.Travel(Scene(Place.WORLD_MAP, cast), prompt, here, routes)) { reply ->
+        JStep(Beat.Travel(JourneyStory.mapScene(this), prompt, here, routes, glowing)) { reply ->
             val index = ((reply as? Reply.Picked)?.index ?: 0).coerceIn(routes.indices)
             // A closed road can't be taken; the first open one is taken instead.
             val road = roads[index].takeUnless { isClosed(it) } ?: roads.firstOrNull { !isClosed(it) } ?: roads[index]
@@ -100,9 +138,9 @@ internal fun Journey.roadMonster(terrain: Terrain, danger: Int): Monster {
     val tier = if (danger >= 2 && random.nextInt(100) < 40) Tier.ELITE else Tier.MINION
     // Kinds the hero has made friends with (a cookie for a wolf pup) do not ambush them again.
     fun fair(m: Monster) = m.roams && m.tier == tier && !hasFlag("friend:${m.id}")
-    val pool = Content.monsters.filter { fair(it) && (it.habitat.isEmpty() || terrain in it.habitat) }
-        .ifEmpty { Content.monsters.filter { fair(it) } }
-        .ifEmpty { Content.monsters.filter { it.roams && it.tier == tier } }
+    val pool = content.monsters.filter { fair(it) && (it.habitat.isEmpty() || terrain in it.habitat) }
+        .ifEmpty { content.monsters.filter { fair(it) } }
+        .ifEmpty { content.monsters.filter { it.roams && it.tier == tier } }
     return pool.random(random)
 }
 

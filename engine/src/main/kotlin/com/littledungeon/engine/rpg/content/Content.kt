@@ -5,6 +5,9 @@ import com.littledungeon.engine.rpg.battle.Monster
 import com.littledungeon.engine.rpg.items.CoreItems
 import com.littledungeon.engine.rpg.items.Item
 import com.littledungeon.engine.rpg.story.Arc
+import com.littledungeon.engine.rpg.story.Book
+import com.littledungeon.engine.rpg.story.Campaign
+import com.littledungeon.engine.rpg.story.CoreBooks
 import com.littledungeon.engine.rpg.story.CoreArcs
 import com.littledungeon.engine.rpg.story.CoreNpcs
 import com.littledungeon.engine.rpg.story.CoreQuests
@@ -29,6 +32,9 @@ interface ContentPack {
     val locations: List<Location> get() = emptyList()
     val roads: List<Road> get() = emptyList()
     val arcs: List<Arc> get() = emptyList()
+
+    /** Books of the Storybook, read in the order the packs list them. */
+    val books: List<Book> get() = emptyList()
     val npcs: List<Npc> get() = emptyList()
     val shops: List<ShopDef> get() = emptyList()
 
@@ -39,14 +45,19 @@ interface ContentPack {
     val flagRoads: Map<String, List<String>> get() = emptyMap()
 }
 
-/** The first pack: the starter items and monsters. */
+/**
+ * The shared world: every place, road, person, item, monster, shop and favor, and the books. Each story's own pack
+ * ([MissingPagesPack] and the rest) holds its story. The world stays in one pack on purpose: the order of these lists is
+ * part of what a seed decides (which monster a road draws, which item a chest holds), so moving a person or a monster into
+ * a story's pack would change saved adventures. New stories bring their new people, places and items in their own pack.
+ */
 object CorePack : ContentPack {
     override val id = "core"
     override val items = CoreItems.all
     override val monsters = CoreMonsters.all
     override val locations = CoreKingdom.locations
     override val roads = CoreKingdom.roads
-    override val arcs = CoreArcs.all
+    override val books = CoreBooks.all
     override val npcs = CoreNpcs.all
     override val shops = CoreShops.all
     override val quests = CoreQuests.all
@@ -64,6 +75,7 @@ class Registry(val packs: List<ContentPack>) {
     val locations: List<Location> = packs.flatMap { it.locations }
     val roads: List<Road> = packs.flatMap { it.roads }
     val arcs: List<Arc> = packs.flatMap { it.arcs }
+    val campaign: Campaign = Campaign(packs.flatMap { it.books }.ifEmpty { CoreBooks.all })
     val npcs: List<Npc> = packs.flatMap { it.npcs }
     val shops: List<ShopDef> = packs.flatMap { it.shops }
     val quests: List<Quest> = packs.flatMap { it.quests }
@@ -93,10 +105,15 @@ class Registry(val packs: List<ContentPack>) {
     }
 }
 
+/** The packs the game ships: the shared world, then one pack per story, in the order the stories were written. */
+val defaultPacks: List<ContentPack> = listOf(CorePack, MissingPagesPack, DragonPeakPack, LanternsPack, RiverPack, RubyPack, InkShadowPack, GoblinPack, RascalPack, RacePack, WinterPack, LostDragonPack)
+
 /** The game's content. Swapping [packs] (tests, tools) rebuilds the registry. */
 object Content {
+    /** Everything put together: a journey reads its content from one of these (this one, unless a test or tool passes its own). */
     @Volatile
-    private var registry = Registry(listOf(CorePack))
+    var registry = Registry(defaultPacks)
+        private set
 
     var packs: List<ContentPack>
         get() = registry.packs
@@ -109,6 +126,7 @@ object Content {
     val locations: List<Location> get() = registry.locations
     val roads: List<Road> get() = registry.roads
     val arcs: List<Arc> get() = registry.arcs
+    val campaign: Campaign get() = registry.campaign
     val npcs: List<Npc> get() = registry.npcs
     val shops: List<ShopDef> get() = registry.shops
     val quests: List<Quest> get() = registry.quests

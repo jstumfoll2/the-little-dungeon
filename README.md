@@ -48,3 +48,7 @@ attaches the APK to every run. Playtest notes come from the speech-bubble button
 [playtest issue](.github/ISSUE_TEMPLATE/playtest.md), which says how to replay the adventure it describes.
 
 The test is still simple: does he ask to play again?
+
+## Licence
+
+GPL-3.0-or-later (see [`LICENSE`](LICENSE) and decision #67). Sound effects are CC0 ([`docs/SOUND_CREDITS.md`](docs/SOUND_CREDITS.md)); the narrator voice is Apache-2.0 with GPL-3.0 espeak-ng data.

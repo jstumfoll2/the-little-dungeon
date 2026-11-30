@@ -10,6 +10,8 @@ import com.littledungeon.data.Save
 import com.littledungeon.feedback.FeedbackLog
 import com.littledungeon.engine.rpg.hero.HeroClass
 import com.littledungeon.engine.rpg.run.Journey
+import com.littledungeon.engine.rpg.run.atNight
+import com.littledungeon.engine.rpg.run.fromNight
 import com.littledungeon.engine.rpg.run.Beat
 import com.littledungeon.engine.rpg.run.Reply
 
@@ -63,7 +65,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         letGo()
         val seed = System.nanoTime()
         val a = Journey(seed, state.hero, state.skills, state.world)
-        save.begin(seed, state)
+        save.begin(seed, state, a.arc.id, a.variant.id)
         recordsLogged = 0
         canContinue = false
         // So a feedback note can say exactly which adventure this was.
@@ -77,7 +79,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     /** Carries on the adventure that was put down, from the beat it was left at. */
     fun resume() {
         val saved = save.saved() ?: return start()
-        val a = Journey.replay(saved.seed, saved.start.hero, saved.start.skills, saved.start.world, saved.commands)
+        val a = rebuild(saved)
         // Everything answered so far was added to the challenge log when it happened.
         recordsLogged = a.records.size
         // The adventure was begun as this hero, whoever the camp screen last showed.
@@ -95,6 +97,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val before = a.commands.size
         a.reply(reply)
         if (a.commands.size > before) save.append(a.commands.last())
+        // At a night the whole journey is kept, so carrying on later replays only the day after it.
+        a.atNight()?.let { save.keepNight(it) }
         save.logRecords(a.records.drop(recordsLogged))
         recordsLogged = a.records.size
         if (a.finished) finish(a)
@@ -119,11 +123,40 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private fun letGo() {
         val saved = save.saved()
         if (saved != null) {
-            val a = Journey.replay(saved.seed, saved.start.hero, saved.start.skills, saved.start.world, saved.commands)
+            val a = rebuild(saved)
             state = state.copy(skills = a.skills)
             save.store(state)
         }
         save.end()
+    }
+
+    /**
+     * The adventure that was put down, rebuilt from its taps. A newer build of the game (a new story, reworded lines) may
+     * step over a little of it or stop part way; then the save is rewritten to match, so the next tap follows on from it.
+     */
+    private fun rebuild(saved: Save.Saved): Journey {
+        // From the last night kept, when there is one this build can carry on from; otherwise every tap from the start.
+        val night = save.night()?.takeIf { saved.storyId != null }
+        val fromNight = night?.let {
+            runCatching {
+                Journey.fromNight(
+                    saved.seed, saved.start.hero, saved.start.skills, saved.start.world, it,
+                    saved.commands.take(it.taps), saved.commands.drop(it.taps), storyId = saved.storyId, variantId = saved.variantId,
+                )
+            }.getOrNull()
+        }
+        if (fromNight != null && fromNight.replayedAll) return fromNight
+        val a = Journey.replay(
+            saved.seed, saved.start.hero, saved.start.skills, saved.start.world, saved.commands,
+            storyId = saved.storyId, variantId = saved.variantId,
+            // A save from before the story was kept drew it the old way.
+            legacyStoryDraw = saved.storyId == null,
+        )
+        if (a.commands != saved.commands) {
+            FeedbackLog.note("save", "replayed ${a.commands.size} of ${saved.commands.size} taps (all: ${a.replayedAll}) after an update")
+            save.rewrite(a.commands)
+        }
+        return a
     }
 
     private fun show(b: Beat) {

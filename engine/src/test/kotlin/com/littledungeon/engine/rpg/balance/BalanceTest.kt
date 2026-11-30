@@ -70,4 +70,20 @@ class BalanceTest {
             assertEquals(0, batch.namedAmbushes, "at $accuracy a person with a story was met as a random monster")
         }
     }
+
+    /** A child who keeps playing reads the whole Storybook: Book One with its finale, then all of Book Two. */
+    @Test
+    fun thirtyAdventuresReadBothBooks() {
+        val (batch, worlds) = BalanceSim.saga(0.8, adventures = 30)
+        assertEquals(30, batch.finished, "every adventure ends")
+        val last = worlds.last()
+        assertTrue("book_one" in last.booksDone, "Book One is finished: ${last.booksDone}")
+        assertTrue("book_two" in last.booksDone, "Book Two is finished: ${last.booksDone}")
+        val played = last.arcsDone.keys
+        val missing = com.littledungeon.engine.rpg.content.Content.arcs.map { it.id }.filter { it !in played }
+        assertTrue(missing.isEmpty(), "never played: $missing")
+        // Pages only ever go up, one an adventure.
+        worlds.zipWithNext().forEach { (a, b) -> assertEquals(a.pages + 1, b.pages) }
+        assertTrue(batch.medianSession <= 12.0, "the median sitting is ${"%.1f".format(batch.medianSession)} minutes")
+    }
 }

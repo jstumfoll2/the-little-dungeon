@@ -65,6 +65,10 @@ import com.littledungeon.ui.art.Picto
 import com.littledungeon.ui.art.PictoIcon
 import kotlinx.coroutines.delay
 
+/** Set by the screenshot tests: story pages and finds wait instead of turning by themselves, so each can be drawn. */
+@Volatile
+internal var holdPages = false
+
 val LocalNarrator = staticCompositionLocalOf<Narrator> { error("No narrator") }
 val LocalDragonName = staticCompositionLocalOf<DragonName> { error("No dragon name") }
 val LocalSfx = staticCompositionLocalOf<Sfx> { error("No sound effects") }

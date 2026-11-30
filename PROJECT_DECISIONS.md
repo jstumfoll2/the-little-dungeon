@@ -1383,3 +1383,87 @@ shows the item instead of the giver's picture and name. Bandit Bess's and Pip's 
 book told him to take magic beans to Sir Ribbit before he had ever met him.
 
 **What might cause us to change it:** Reading children want a faster pace still; then shorten the reading time or add a speed choice.
+
+### 67. The game is GPL-3.0-or-later
+
+**Status:** Accepted · 2026-11-28 · settles area X3 of the improvement plan
+
+**Decision:** The app and the engine are licensed GPL-3.0-or-later (`LICENSE`). Sound effects keep their own CC0 credits
+(`docs/SOUND_CREDITS.md`), and the voice keeps its Apache-2.0 licence and the GPL-3.0 espeak-ng data it ships with.
+
+**Why we made it:** The narrator voice includes espeak-ng data, which is GPL-3.0, so the app it ships in must be compatible.
+GPL-3.0-or-later is the simplest fit, and F-Droid accepts it. Jason chose it after the engine review.
+
+**What might cause us to change it:** A voice without GPL data, if a more permissive licence is ever wanted.
+
+### 68. A saved adventure survives an update
+
+**Status:** Accepted · 2026-11-28 · fixes bug B2 of the engine review
+
+**Decision:** A saved adventure keeps the story it is telling (`story` and `variant` in `journey.json`), and every tap keeps
+the signature of the beat it answered (`Beat.signature`: the kind of beat, the place, and what could be picked, never the
+words). The story is drawn with a single roll of the journey's dice, so adding a story changes nothing else a seed decides.
+When a newer build replays the taps, it steps over lines and nights it added or took out, and stops at the first tap that
+no longer fits; the save is then rewritten from there, so the child carries on as close as possible to where they were.
+Saves made before this keep their old way of drawing the story.
+
+**Why we made it:** With a release on every merge, an update in the middle of an adventure was likely, and the replay
+quietly turned it into a different story (a test showed an adventure at Gloomwood Mine coming back at camp in another story).
+Jason asked to keep saved adventures between updates as well as possible.
+
+**What might cause us to change it:** Saved snapshots at each night (Engine v2), which would replace most of the replay.
+
+### 69. Story Engine v2: books, a story's own pack, and saved nights
+
+**Status:** Accepted · 2026-11-29 · issue #29
+
+**Decision:** The Storybook is read in two books. Book One, "The Fading Storybook", has six pages: the four built stories, then
+Ruby's Quest, then the Ink Shadow finale and the Storybook Ball. Book Two, "The Hero's Own Story", has five: the Goblin King, Rascal in
+Disguise, the Great Race and the Winter Market, then the Lost Baby Dragon. (The storyline plan said six pages for Book Two; it has four
+stories and a finale, so it has five.) Each story is its own content pack. The shared world (every place, road, person, item and monster
+that was in the game before) stays in `CorePack`, because the order of those lists is part of what a seed decides. A story's new places,
+roads and people only come onto the map while it is told (or after it), so they change nothing in the other stories. The journey's state is
+one `JourneyState`, saved at each night, and the morning's dice are rolled from the seed and the day, so a resume replays one day at most.
+
+**Why we made it:** Six of the nine planned stories needed a shape the old engine could not hold, and the replay of a whole adventure was
+the weakest part of keeping a save across updates.
+
+**What might cause us to change it:** A third book, or a story that needs to change the shared world itself.
+
+### 70. Places that come with their story may sit nearer camp
+
+**Status:** Accepted · 2026-11-29
+
+**Decision:** A lair that is always on the map is at least five roads from camp. One that appears with its story (the Tapestry Hall,
+Grubnik's Throne, the Finish Line) needs at least three, because the story's own places (the castle and its cellars, the Goblin Den) are
+the journey to it. Every lair still has two roads to it that share nothing.
+
+**Why we made it:** The storyline puts Castle Whisperwood north of camp and the Goblin Den in the western hills, close to home.
+
+### 71. Tablets and new devices
+
+**Status:** Accepted · 2026-11-29
+
+**Decision:** The game keeps its landscape lock where Android 16 still allows it (`PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY`), and in
+any tall window it draws itself in a 16:9 frame instead of squashing. Decision #18 is now what the manifest does: no cloud backup, but a
+move to a new phone or tablet brings the save, the adventure in progress and the dragon's recorded name.
+
+**Why we made it:** Android 16 ignores orientation locks on large screens for apps that target it, and the son's tablet is a likely second
+device.
+
+**What might cause us to change it:** A real portrait layout.
+
+### 72. The story board is the checklist
+
+**Status:** Accepted · 2026-11-30
+
+**Decision:** What the story board promises is built and held by `StoryBoardTest`: rivals of Book One each leave a Shadow cloud (one
+more puzzle) in the finale and stay home from the Storybook Ball, while friends come and their homes light up on the map; guardians
+remember being befriended or beaten; Ruby's Quest opens by asking whether to believe Sir Dash; friends in the party solve one of the last
+puzzles. In Book Two, King Grubnik, Rascal and the Great Moon Wolf live in the kingdom once befriended and help, and the lost baby dragon
+is found past a snowy peak path (a dungeon one step harder than the child's level). The APK carries the narrator for 32-bit phones too
+(some Fire tablets), which adds roughly 15 MB (an estimate until the next build).
+
+**Why we made it:** Jason asked that nothing from the plan or the story board be left for later.
+
+**What might cause us to change it:** APK size on the tablet; if 32-bit isn't needed, drop `armeabi-v7a` from `abiFilters` and the fetch script.

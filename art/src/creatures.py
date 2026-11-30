@@ -4,7 +4,7 @@ purpose: round, chunky, and a little silly, because this is a game for a four-ye
 """
 import math
 
-from cast import (INK, LAYERS, S, beak_mouth, build_person, cheeks, eyes, fit, grad, ground_shadow, mouth, rig)
+from cast import (INK, LAYERS, layers_of, S, beak_mouth, build_person, cheeks, eyes, fit, grad, ground_shadow, mouth, rig)
 from props import dark, light, mix
 
 o = INK
@@ -39,9 +39,11 @@ def owl():
 def fox():
     orange, cream = "#f08a35", "#fff1d6"
     defs = grad("fb", orange) + grad("fc", cream) + grad("vest", "#3f8f5a", "lin")
-    body = (
+    tail = (
         f'<path d="M168 224 C220 214 232 160 208 118 C206 150 196 168 170 176 Z" fill="url(#fb)" {S(o)}/>'
         f'<path d="M206 124 C226 138 228 170 214 196 C206 176 204 150 206 124 Z" fill="url(#fc)" {S(o, 3.5)}/>'
+    )
+    body = (
         f'<path d="M80 244 C76 204 88 168 96 156 C108 148 132 148 144 156 C152 168 164 204 160 244 Z" fill="url(#fb)" {S(o)}/>'
         f'<path d="M100 160 C108 154 132 154 140 160 L146 244 L94 244 Z" fill="url(#vest)" {S(o, 3.5)}/>'
         f'<circle cx="112" cy="214" r="5" fill="#ffd34d" {S(o, 2.5)}/><circle cx="128" cy="214" r="5" fill="#ffd34d" {S(o, 2.5)}/>'
@@ -52,7 +54,7 @@ def fox():
         f'<ellipse cx="120" cy="118" rx="9" ry="7" fill="#2a1c14"/><ellipse cx="117" cy="116" rx="3" ry="2" fill="#fff" opacity="0.8"/>'
         f'<path d="M86 78 C94 84 104 86 112 84 M154 78 C146 84 136 86 128 84" stroke="{o}" stroke-width="4.5" fill="none" stroke-linecap="round"/>'
     )
-    return rig(defs, body, eyes(98, 142, 98, r=7, pupil="#2a1c14"), mouth(120, 136, 18))
+    return rig(defs, body, eyes(98, 142, 98, r=7, pupil="#2a1c14"), mouth(120, 136, 18), tail=tail)
 
 
 def frog_knight():
@@ -97,11 +99,9 @@ def troll(palette=("#8fa88a", "#d8d2b8"), club=False, scale=1.0, moss=True, sad=
 
 def fairy():
     defs = grad("fk", "#f6cdb0") + grad("pet", "#ff9ac8", "lin") + grad("hr", "#ffd0e8", "lin") + '<linearGradient id="wg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8fbff" stop-opacity="0.95"/><stop offset="1" stop-color="#b9e3ff" stop-opacity="0.75"/></linearGradient>'
+    wl = (f'<path d="M120 150 C60 90 20 110 34 160 C50 190 100 176 120 160 Z" fill="url(#wg)" {S("#7fb8e0", 4)}/>' f'<path d="M120 164 C70 170 50 210 74 224 C96 226 114 200 120 176 Z" fill="url(#wg)" {S("#7fb8e0", 4)}/>')
+    wr = (f'<path d="M120 150 C180 90 220 110 206 160 C190 190 140 176 120 160 Z" fill="url(#wg)" {S("#7fb8e0", 4)}/>' f'<path d="M120 164 C170 170 190 210 166 224 C144 226 126 200 120 176 Z" fill="url(#wg)" {S("#7fb8e0", 4)}/>')
     inner = (
-        f'<path d="M120 150 C60 90 20 110 34 160 C50 190 100 176 120 160 Z" fill="url(#wg)" {S("#7fb8e0", 4)}/>'
-        f'<path d="M120 150 C180 90 220 110 206 160 C190 190 140 176 120 160 Z" fill="url(#wg)" {S("#7fb8e0", 4)}/>'
-        f'<path d="M120 164 C70 170 50 210 74 224 C96 226 114 200 120 176 Z" fill="url(#wg)" {S("#7fb8e0", 4)}/>'
-        f'<path d="M120 164 C170 170 190 210 166 224 C144 226 126 200 120 176 Z" fill="url(#wg)" {S("#7fb8e0", 4)}/>'
         f'<path d="M104 190 L96 236 M136 190 L144 236" {S("#f6cdb0", 7)}/><ellipse cx="94" cy="240" rx="11" ry="6" fill="#ff9ac8" {S(o, 3.5)}/><ellipse cx="146" cy="240" rx="11" ry="6" fill="#ff9ac8" {S(o, 3.5)}/>'
         f'<path d="M88 182 C84 156 156 156 152 182 C168 196 178 216 164 222 C148 214 92 214 76 222 C62 216 72 196 88 182 Z" fill="url(#pet)" {S(o)}/>'
         f'<circle cx="82" cy="190" r="8" fill="url(#fk)" {S(o, 3)}/><circle cx="158" cy="190" r="8" fill="url(#fk)" {S(o, 3)}/>'
@@ -112,7 +112,7 @@ def fairy():
         f'{cheeks(96, 144, 124, "#ff9a9a", 7, 4)}'
         f'<circle cx="150" cy="70" r="9" fill="#ffe680" {S(o, 2.5)}/>'
     )
-    return rig(defs, inner, eyes(106, 134, 108, r=6.5), mouth(120, 130, 12), tf=fit(0.9), shadow=ground_shadow(rx=40, ry=6))
+    return rig(defs, inner, eyes(106, 134, 108, r=6.5), mouth(120, 130, 12), tf=fit(0.9), shadow=ground_shadow(rx=40, ry=6), wings=(wl, wr))
 
 
 def hen():
@@ -158,11 +158,13 @@ def beaver(brown="#8a5a34", crown=False, small=False):
     defs = grad("vb", brown) + grad("vc", cream) + grad("vt", tail, "lin")
     hatch = "".join(f'<path d="M{150 + k * 14} 176 L{178 + k * 14} 236" stroke="{dark(tail, 0.3)}" stroke-width="2.5" opacity="0.6"/>' for k in range(5))
     hatch += "".join(f'<path d="M148 {190 + k * 14} L232 {178 + k * 14}" stroke="{dark(tail, 0.3)}" stroke-width="2.5" opacity="0.6"/>' for k in range(4))
-    body = (
-        # the tail lies flat behind, out to the right
+    tail = (
         f'<defs><clipPath id="vtail"><ellipse cx="192" cy="208" rx="44" ry="30" transform="rotate(-18 192 208)"/></clipPath></defs>'
         f'<ellipse cx="192" cy="208" rx="44" ry="30" transform="rotate(-18 192 208)" fill="url(#vt)" {S(o)}/>'
         f'<g clip-path="url(#vtail)">{hatch}</g>'
+    )
+    body = (
+        # the tail lies flat behind, out to the right
         f'<path d="M72 244 C64 204 82 158 96 150 C110 142 130 142 144 150 C158 158 176 204 168 244 Z" fill="url(#vb)" {S(o)}/>'
         f'<ellipse cx="120" cy="206" rx="34" ry="38" fill="url(#vc)" {S(mix(brown, "#000000", 0.4), 3)}/>'
         f'<ellipse cx="94" cy="246" rx="18" ry="8" fill="{dark(brown, 0.2)}" {S(o, 3.5)}/><ellipse cx="146" cy="246" rx="18" ry="8" fill="{dark(brown, 0.2)}" {S(o, 3.5)}/>'
@@ -187,7 +189,7 @@ def beaver(brown="#8a5a34", crown=False, small=False):
     talk = (f'<ellipse cx="120" cy="146" rx="15" ry="13" fill="#7a1f22" {S(o, 3)}/><ellipse cx="120" cy="153" rx="8" ry="4" fill="#ff7b8a"/>'
             f'<path d="M104 134 C110 140 116 140 120 136 C124 140 130 140 136 134" stroke="{o}" stroke-width="3.5" fill="none" stroke-linecap="round"/>' + teeth)
     return rig(defs, body, eyes(98, 142, 96, r=8), (calm, talk), tf=fit(0.78) if small else None,
-               shadow=ground_shadow(rx=48 if small else 70))
+               shadow=ground_shadow(rx=48 if small else 70), tail=tail)
 
 
 # ================================================================ monsters
@@ -209,7 +211,7 @@ def bat(c="#8a6fb0", crown=False, big=False):
     wl = "M96 140 C60 100 20 100 8 130 C20 124 30 134 34 150 C44 140 56 148 58 164 C72 154 84 160 92 176 Z"
     wr = "M144 140 C180 100 220 100 232 130 C220 124 210 134 206 150 C196 140 184 148 182 164 C168 154 156 160 148 176 Z"
     body = (
-        f'<path d="{wl}" fill="url(#bw)" {S(o)}/><path d="{wr}" fill="url(#bw)" {S(o)}/>'
+        ''
         f'<path d="M80 54 L70 18 L104 40 Z M160 54 L170 18 L136 40 Z" fill="url(#bb)" {S(o)}/>'
         # The Bat King wears a royal cape with a snowy collar, so he reads as the king of the belfry.
         + (f'<path d="M72 150 C56 196 60 238 78 254 L162 254 C180 238 184 196 168 150 Z" fill="#b8323e" {S(o)}/>'
@@ -224,7 +226,8 @@ def bat(c="#8a6fb0", crown=False, big=False):
         + (f'<path d="M86 66 L90 34 L104 50 L120 26 L136 50 L150 34 L154 66 Z" fill="#ffd34d" {S(o)}/><circle cx="120" cy="40" r="5" fill="#e23b3b" {S(o, 2.5)}/>' if crown else '')
         + f'{cheeks(86, 154, 120, "#ff9a9a", 8, 5)}'
     )
-    return rig(defs, body, eyes(100, 140, 100, r=10, white=True, pupil="#3a2a60"), mouth(120, 128, 16, tint="#4a1a30"))
+    return rig(defs, body, eyes(100, 140, 100, r=10, white=True, pupil="#3a2a60"), mouth(120, 128, 16, tint="#4a1a30"),
+               wings=(f'<path d="{wl}" fill="url(#bw)" {S(o)}/>', f'<path d="{wr}" fill="url(#bw)" {S(o)}/>'))
 
 
 def spider(c="#7a5aa0", mark="#e8b44a", crown=False, big=False):
@@ -251,8 +254,8 @@ def spider(c="#7a5aa0", mark="#e8b44a", crown=False, big=False):
 
 def wolf(c="#8c8c98", ruff="#d8d8e0", moon=False, glow="#2a170b"):
     defs = grad("wb", c) + grad("wr", ruff)
+    tail = f'<path d="M170 236 C220 230 232 180 210 150 C204 184 190 200 168 206 Z" fill="url(#wb)" {S(o)}/>'
     body = (
-        f'<path d="M170 236 C220 230 232 180 210 150 C204 184 190 200 168 206 Z" fill="url(#wb)" {S(o)}/>'
         f'<path d="M80 244 C70 200 84 168 96 156 C112 148 130 148 144 156 C156 168 170 200 160 244 Z" fill="url(#wb)" {S(o)}/><ellipse cx="120" cy="208" rx="30" ry="36" fill="url(#wr)" {S(mix(c, "#000000", 0.4), 3)}/>'
         f'<ellipse cx="86" cy="244" rx="20" ry="9" fill="url(#wb)" {S(o, 3.5)}/><ellipse cx="154" cy="244" rx="20" ry="9" fill="url(#wb)" {S(o, 3.5)}/>'
         + (f'<path d="M64 136 C40 150 44 188 68 190 C80 176 92 170 108 168 C100 158 84 144 64 136 Z M176 136 C200 150 196 188 172 190 C160 176 148 170 132 168 C140 158 156 144 176 136 Z" fill="url(#wr)" {S(o, 3.5)}/>' if moon else '')
@@ -263,7 +266,7 @@ def wolf(c="#8c8c98", ruff="#d8d8e0", moon=False, glow="#2a170b"):
         + (f'<path d="M112 58 C104 66 104 80 114 86 C108 78 110 66 120 62 C124 60 120 58 112 58 Z" fill="#cfeaff" {S("#4a6a9a", 2.5)}/>' if moon else '')
         + f'{cheeks(76, 164, 118, "#ff9a9a", 8, 5)}'
     )
-    return rig(defs, body, eyes(98, 142, 96, r=8, pupil=glow), mouth(120, 134, 18))
+    return rig(defs, body, eyes(98, 142, 96, r=8, pupil=glow), mouth(120, 134, 18), tail=tail)
 
 
 def skeleton(captain=False):
@@ -365,8 +368,8 @@ def golem(c="#8a8f98"):
 
 def imp(c="#3b4a8a"):
     defs = grad("ib", c) + grad("ibl", light(c, 0.15))
+    tail = f'<path d="M168 220 C214 220 226 180 206 154 C210 184 196 196 168 200 Z" fill="url(#ib)" {S(o)}/><path d="M204 156 L222 130 L226 158 Z" fill="#ffd34d" {S(o, 3)}/>'
     body = (
-        f'<path d="M168 220 C214 220 226 180 206 154 C210 184 196 196 168 200 Z" fill="url(#ib)" {S(o)}/><path d="M204 156 L222 130 L226 158 Z" fill="#ffd34d" {S(o, 3)}/>'
         f'<path d="M84 164 C30 128 14 176 40 198 C62 192 78 182 88 174 Z M156 164 C210 128 226 176 200 198 C178 192 162 182 152 174 Z" fill="url(#ibl)" {S(o, 3.5)}/>'
         f'<ellipse cx="120" cy="196" rx="52" ry="52" fill="url(#ib)" {S(o)}/><path d="M92 244 L84 252 M148 244 L156 252" {S(o, 12)}/>'
         f'<path d="M164 190 L196 150" {S("#e8e0c8", 5)}/><path d="M196 150 C206 128 216 132 216 140 C208 140 202 146 196 150 Z" fill="#fff" {S(o, 3)}/>'
@@ -379,7 +382,7 @@ def imp(c="#3b4a8a"):
     )
     calm = f'<path d="M92 130 C100 148 140 148 148 130 C134 138 106 138 92 130 Z" fill="#7a1f22" {S(o, 3)}/><path d="M102 134 L106 142 L110 135 Z M130 135 L134 142 L138 134 Z" fill="#fff"/>'
     talk = f'<ellipse cx="120" cy="138" rx="17" ry="14" fill="#7a1f22" {S(o, 3.5)}/><path d="M106 128 L110 138 L116 129 Z M124 129 L130 138 L134 128 Z" fill="#fff"/><ellipse cx="120" cy="146" rx="9" ry="4" fill="#ff7b8a"/>'
-    return rig(defs, body, eyes(98, 142, 100, r=9, white=True, pupil="#ffb020"), (calm, talk))
+    return rig(defs, body, eyes(98, 142, 100, r=9, white=True, pupil="#ffb020"), (calm, talk), tail=tail)
 
 
 BARON = dict(skin="fair", robe="#3a3046", trim="#a8301f", hair="#9a9aa6", hairstyle="short", hat="tophat", moustache="#4a4a58", build="tall", cheeks=False)
@@ -419,9 +422,11 @@ ANIMALS = {
 def sprites() -> dict:
     out = {}
     for pid, fn in ANIMALS.items():
-        out[f"npc_{pid}"] = (fn(), LAYERS)
+        svg = fn()
+        out[f"npc_{pid}"] = (svg, layers_of(svg))
     for mid, fn in MONSTERS.items():
-        out[f"monster_{mid}"] = (fn(), LAYERS)
+        svg = fn()
+        out[f"monster_{mid}"] = (svg, layers_of(svg))
     # Monsters that are also people: the same painting under the monster's own name.
     out["monster_baron_grumblewick"] = (build_person(BARON), LAYERS)
     out["monster_sneaky_fox"] = out["npc_rascal_fox"]

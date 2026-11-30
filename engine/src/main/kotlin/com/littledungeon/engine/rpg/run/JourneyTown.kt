@@ -1,9 +1,9 @@
 package com.littledungeon.engine.rpg.run
 
 import com.littledungeon.engine.model.Speech
-import com.littledungeon.engine.rpg.content.Content
 import com.littledungeon.engine.rpg.items.Obstacle
 import com.littledungeon.engine.rpg.learn.Thing
+import com.littledungeon.engine.rpg.story.Cond
 import com.littledungeon.engine.rpg.story.Effect
 import com.littledungeon.engine.rpg.story.Npc
 import com.littledungeon.engine.rpg.story.ShopDef
@@ -17,7 +17,7 @@ internal const val INN_COST = 3
 
 /** The backdrop at a place: the camp has its own painting, everywhere else is named by its theme. */
 internal fun Journey.sceneAt(l: Location, npc: Npc? = null): Scene =
-    scene(if (l.kind == LocationKind.CAMP) Place.CAMP else placeOf(l), npc = npc?.let { view(it) })
+    scene(placeOf(l), npc = npc?.let { view(it) })
 
 // ------------------------------------------------------------- towns
 
@@ -39,21 +39,52 @@ internal fun Journey.townHub(l: Location, first: Boolean, woke: Boolean = false)
 /** The things to do in a town: talk to the people who live there, rest, or move on. */
 internal fun Journey.hub(l: Location): List<JStep> {
     val s = sceneAt(l)
-    val people = l.residents.mapNotNull { Content.npc(it) }
+    val home = l.residents.mapNotNull { content.npc(it) }.filter { n -> n.presentWhen?.let { holds(it) } ?: true }
+    // At most [TOWN_PEOPLE] faces: the ones with something new to say in this story first, and a picture for the rest.
+    val people = if (home.size <= TOWN_PEOPLE) home else home.sortedByDescending { hasNews(it) }.take(TOWN_PEOPLE - 1)
+    val more = home - people.toSet()
     val canRest = l.shops.contains("healer") || l.kind == LocationKind.CAMP
     val choices = people.map { Choice("${it.art}_body", "Talk to ${it.name}") } +
+        (if (more.isNotEmpty()) listOf(Choice("talk_listen", say.morePeople())) else emptyList()) +
         (if (canRest) listOf(Choice("hub_inn", if (l.kind == LocationKind.CAMP) "Rest by the fire" else "Rest at the inn")) else emptyList()) +
         Choice("hub_leave", "Move on")
+    // The pictures are named the first time this town's menu is seen in an adventure; after that they just appear.
+    val named = "named:${l.id}" !in runFlags
+    runFlags += "named:${l.id}"
     return listOf(
-        JStep(Beat.Choose(s, Speech.of(say.hubAsk(l.name)), choices)) { reply ->
+        JStep(Beat.Choose(s, Speech.of(say.hubAsk(l.name)), choices, nameOptions = named)) { reply ->
             val i = (reply as? Reply.Picked)?.index ?: choices.lastIndex
+            val restAt = people.size + if (more.isNotEmpty()) 1 else 0
             when {
                 i in people.indices -> talk(people[i]) { hub(l) }
-                canRest && i == people.size -> rest(l, if (l.kind == LocationKind.CAMP) 0 else INN_COST) + hub(l)
+                more.isNotEmpty() && i == people.size -> morePeople(l, more)
+                canRest && i == restAt -> rest(l, if (l.kind == LocationKind.CAMP) 0 else INN_COST) + hub(l)
                 else -> emptyList()
             }
         },
     )
+}
+
+/** The people in a town; the rest of a menu is rest and leave, so a town shows at most six pictures. */
+internal const val TOWN_PEOPLE = 4
+
+/** The rest of a town's people, and the way back to the town. */
+private fun Journey.morePeople(l: Location, people: List<Npc>): List<JStep> {
+    val choices = people.map { Choice("${it.art}_body", "Talk to ${it.name}") } + Choice("hub_leave", say.backToTown())
+    return listOf(
+        JStep(Beat.Choose(sceneAt(l), Speech.of(say.whoElse()), choices)) { reply ->
+            val i = (reply as? Reply.Picked)?.index ?: choices.lastIndex
+            if (i in people.indices) talk(people[i]) { hub(l) } else hub(l)
+        },
+    )
+}
+
+/** Whether [npc] has something new for the hero: not met yet, a favor to ask or finish, or words about this story. */
+internal fun Journey.hasNews(npc: Npc): Boolean {
+    if (!hasFlag("met:${npc.id}")) return true
+    if (content.quests.any { it.giver == npc.id && !holds(it.done) && holds(it.starts) }) return true
+    val start = npc.starts.firstOrNull { holds(it.needs) } ?: return false
+    return start.needs.any { it is Cond.ArcIs }
 }
 
 internal fun Journey.rest(l: Location, cost: Int): List<JStep> {
@@ -70,7 +101,7 @@ internal fun Journey.wild(l: Location, first: Boolean): List<JStep> {
     val s = sceneAt(l)
     val steps = mutableListOf<JStep>()
     if (first) steps += tell(s, say.arriveWild(l.name), l.blurb)
-    val people = l.residents.mapNotNull { Content.npc(it) }
+    val people = l.residents.mapNotNull { content.npc(it) }
     if (people.isNotEmpty()) {
         val someone = people.firstOrNull { p -> p.starts.any { holds(it.needs) } }
         return steps + if (someone != null) talk(someone) { tollCheck(l, someone) } else listOf(tell(s, say.quiet(l.name)))
@@ -153,6 +184,7 @@ internal fun Journey.loot(s: Scene): List<JStep> {
 internal fun Journey.talk(npc: Npc, back: () -> List<JStep>): List<JStep> {
     val start = npc.starts.firstOrNull { holds(it.needs) }?.node ?: return back()
     val met = "met:${npc.id}"
+    runFlags += "talked:${npc.id}"
     val s = sceneAt(kingdom.location(here), npc)
     val steps = mutableListOf<JStep>()
     if (!hasFlag(met)) {
@@ -230,7 +262,7 @@ internal fun Journey.runEffects(list: List<Effect>, npc: Npc?, back: () -> List<
             cont()
         }
         is Effect.Fight -> {
-            val m = Content.monster(e.monsterId) ?: return cont()
+            val m = content.monster(e.monsterId) ?: return cont()
             battle(m, s.place, onWin = { e.win?.let { node(npc!!, it, back) } ?: cont() })
         }
         is Effect.Puzzle -> {
@@ -244,13 +276,17 @@ internal fun Journey.runEffects(list: List<Effect>, npc: Npc?, back: () -> List<
             )
         }
         is Effect.Shop -> {
-            val def = Content.shop(e.shopId) ?: return cont()
+            val def = content.shop(e.shopId) ?: return cont()
             shop(def, npc) { cont() }
         }
         is Effect.Rest -> rest(kingdom.location(here), e.cost) + cont()
-        Effect.Page -> {
-            world = world.copy(pages = world.pages + 1)
-            item(s, "storybook_page") + cont()
+        is Effect.Join -> {
+            if (e.npcId !in party) party += e.npcId
+            cont()
+        }
+        is Effect.Leave -> {
+            party -= e.npcId
+            cont()
         }
     }
 }
@@ -265,14 +301,14 @@ internal fun Journey.priceAt(npc: Npc?, item: com.littledungeon.engine.rpg.items
 
 internal fun Journey.shop(def: ShopDef, npc: Npc?, done: () -> List<JStep>): List<JStep> {
     val s = sceneAt(kingdom.location(here), npc)
-    val stock = def.stock.mapNotNull { Content.item(it) }.map {
+    val stock = def.stock.mapNotNull { content.item(it) }.map {
         val price = priceAt(npc, it)
         ShopItem(it.id, it.name, price, hero.count(it.id) + if (hero.worn.values.contains(it.id)) 1 else 0, hero.coins >= price)
     }
     val prompt = Speech.of(say.shopWelcome(npc?.name ?: def.name) + " " + say.shopAsk())
     return listOf(
         JStep(Beat.Shop(s, prompt, def.name, hero.coins, stock)) { reply ->
-            val bought = (reply as? Reply.Bought)?.itemId?.let { id -> Content.item(id)?.takeIf { it.id in def.stock } }
+            val bought = (reply as? Reply.Bought)?.itemId?.let { id -> content.item(id)?.takeIf { it.id in def.stock } }
             if (reply !is Reply.Bought) return@JStep listOf(tell(s, say.shopBye())) + done()
             if (bought == null) return@JStep shop(def, npc, done)
             val price = priceAt(npc, bought)

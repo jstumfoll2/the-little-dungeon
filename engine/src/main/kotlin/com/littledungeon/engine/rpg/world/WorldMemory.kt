@@ -9,10 +9,18 @@ data class WorldMemory(
     val flags: Set<String> = emptySet(),
     /** How well each person likes the hero (person id to a number; higher is friendlier). */
     val relations: Map<String, Int> = emptyMap(),
-    /** Pages of the Great Storybook recovered so far, across adventures. */
+    /** Pages of the Great Storybook recovered so far, across adventures and books. */
     val pages: Int = 0,
     /** Stories finished, by arc id, with how many times. */
     val arcsDone: Map<String, Int> = emptyMap(),
     /** The story played last, so the next one is different. */
     val lastArc: String? = null,
+    /** The book being read (story.Book id). Null only in a world saved before books; `Campaign.settle` fills it in. */
+    val book: String? = null,
+    /** Pages of the current book that are home. */
+    val bookPages: Int = 0,
+    /** Chapters (arc ids) of the current book that are done. */
+    val chaptersDone: Set<String> = emptySet(),
+    /** Books finished. */
+    val booksDone: Set<String> = emptySet(),
 )

@@ -214,8 +214,18 @@ object CoreNpcs {
         "merchant_zig", "Zig the Merchant", "Traveling merchant", Who.MERCHANT,
         "Zig travels the world looking for the silliest things there are, and has never once been bored. He believes that anyone wearing a chicken hat is already halfway to being brave.",
         "Step right up, step right up! I am Zig, and I sell the silliest, squeakiest gear in the land!",
-        listOf(Start("hub")),
+        listOf(Start("mask", ArcIs("rascal_disguise"), NoFlag("zig_cleared")), Start("hub")),
         listOf(
+            // Rascal in Disguise: the pie thief wore a mask, and so does Zig, for his juggling show.
+            n(
+                "mask", "Everybody keeps looking at my mask! It is for my juggling show, I promise. I am not the pie thief!",
+                listOf(o("Look closely", "talk_puzzle", "look"), o("Look at his wares", "talk_buy", null, listOf(Shop("oddments"))), bye()),
+            ),
+            n(
+                "look", "Look at my mask, and the one the thief dropped. Are they the same?",
+                listOf(o("Spot the difference", "talk_think", null, listOf(Puzzle("RIDDLE", "not_me", "mask", skill = Skill.SAME_DIFFERENT, ask = "Look carefully. Which mask is different?")))),
+            ),
+            n("not_me", "You see? Mine has stars on it! It was not me. Good luck catching that thief!", listOf(bye()), listOf(SetFlag("zig_cleared"), Relation("merchant_zig", 1))),
             n(
                 "hub", "What tickles your fancy?",
                 listOf(
@@ -233,8 +243,18 @@ object CoreNpcs {
         "rascal_fox", "Rascal the Fox", "Market trickster", Who.SNEAK,
         "Rascal learned to be sneaky because nobody ever shared anything with him. He does not mean harm. He just wants to win, and to be noticed.",
         "Psst! Hello there. I am Rascal. Fine goods, fine prices, no questions asked.",
-        listOf(Start("page", Flag("quest_recipe"), NoFlag("recipe_got")), Start("hub")),
+        listOf(Start("page", Flag("quest_recipe"), NoFlag("recipe_got")), Start("friend", Flag("friend:masked_thief")), Start("hub")),
         listOf(
+            // After Rascal in Disguise ended as friends: he carries the baker's pies now, and comes along to help.
+            n(
+                "friend", "My friend! I carry pies for the baker now, and I never eat a single one. Well, hardly ever. Shall I come along? I have the sharpest eyes in Pennywhistle.",
+                listOf(
+                    o("Ask Rascal to come along", "talk_help", "along", listOf(Join("rascal_fox"), Relation("rascal_fox", 1))),
+                    o("Buy some magic beans", "talk_buy", "beans", listOf(Pay(3), Give("magic_beans"), SetFlag("run:fox_beans")), needs = listOf(Coins(3), NoFlag("run:fox_beans"))),
+                    bye(),
+                ),
+            ),
+            n("along", "Splendid! If two things look the same but are not, ask me. I spot a difference faster than a pie goes missing.", listOf(bye("Let's go!"))),
             n(
                 "hub", "Interested in some magic beans? Only three coins!",
                 listOf(
@@ -255,6 +275,11 @@ object CoreNpcs {
             n("won", "All right, all right, you win. Take your sticky page. I only wanted to look at it.", listOf(bye()), listOf(Give("recipe_page"), SetFlag("recipe_got"), Relation("rascal_fox", 1))),
             n("lost", "Ha! Too slow. Try again, or bring some coins.", listOf(bye())),
         ),
+        helpsWith = Skill.SAME_DIFFERENT,
+        helpLine = "Sharp eyes, sharp nose! That one is not it. Let me cross it out.",
+        spareLine = "Let me look. Spotting a difference is my favorite thing. That one! See? Easy as pie.",
+        // While a masked thief is loose in Pennywhistle, Rascal is not at his stall. Can you guess why?
+        presentWhen = Not(ArcIs("rascal_disguise")),
     )
 
     val lumi = Npc(
