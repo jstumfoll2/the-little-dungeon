@@ -246,11 +246,235 @@ def castle_key():
     ))
 
 
+# ---------------------------------------------------------------- picture cards the stories hand the child
+
+def _card(inner, bg="#9fd3f2", defs=""):
+    """A picture card like the mural card: a cream rounded tile with a small scene inside, clipped to its window."""
+    return icon(G("c", "#f2e4c2") + defs, (
+        f'<rect x="28" y="28" width="104" height="104" rx="14" fill="url(#c)" {S()}/>'
+        f'<clipPath id="win"><rect x="38" y="38" width="84" height="84" rx="8"/></clipPath>'
+        f'<g clip-path="url(#win)"><rect x="38" y="38" width="84" height="84" fill="{bg}"/>{inner}</g>'
+        f'<rect x="38" y="38" width="84" height="84" rx="8" fill="none" stroke="#8a6a4a" stroke-width="3"/>'
+    ))
+
+
+def tapestry_castle():
+    """Ruby's Quest: the first remembered picture for the torn tapestry, the castle."""
+    return _card(f'<path d="M38 112 Q80 102 122 112 V122 H38 Z" fill="#8fc462"/>'
+                 f'<path d="M58 110 V74 h12 v8 h10 v-8 h10 v8 h10 v-8 h12 V110 Z" fill="#efe6d4" {S(INK, 3)}/>'
+                 f'<path d="M54 76 L64 56 L74 76 Z M96 76 L106 56 L116 76 Z" fill="#3a62a8" {S(INK, 3)}/>'
+                 f'<path d="M74 110 v-14 a6 6 0 0 1 12 0 v14 Z" fill="#4a3424"/>')
+
+
+def tapestry_dragon():
+    """The second remembered picture: the great red dragon, drawn like the dragon on the egg card (neck, horned head,
+    bat wing, spiky tail), with a little puff of fire."""
+    tail = (f'<path d="M64 108 C52 112 44 104 44 94" stroke="{INK}" stroke-width="11" fill="none" stroke-linecap="round"/>'
+            f'<path d="M64 108 C52 112 44 104 44 94" stroke="#e23b3b" stroke-width="6" fill="none" stroke-linecap="round"/>'
+            f'<path d="M40 94 L44 84 L49 94 Z" fill="#ffd34d" {S(INK, 2)}/>')
+    body = f'<ellipse cx="76" cy="104" rx="22" ry="13" fill="#e23b3b" {S(INK, 3)}/>'
+    wing = (f'<path d="M70 98 L62 64 L74 74 L80 58 L88 74 L98 66 L90 98 Z" fill="#ff9a3a" {S(INK, 3)}/>'
+            f'<path d="M70 96 L74 76 M80 96 L80 62 M88 96 L94 70" stroke="#c8621a" stroke-width="2"/>')
+    neck = (f'<path d="M92 100 C100 94 100 84 96 78" stroke="{INK}" stroke-width="15" fill="none" stroke-linecap="round"/>'
+            f'<path d="M92 100 C100 94 100 84 96 78" stroke="#e23b3b" stroke-width="9" fill="none" stroke-linecap="round"/>')
+    head = (f'<ellipse cx="102" cy="72" rx="13" ry="10" fill="#e23b3b" {S(INK, 3)}/>'
+            f'<path d="M94 64 l-2 -9 l7 5 Z M101 62 l1 -9 l5 7 Z" fill="#fff1c8" {S(INK, 2)}/>'
+            f'<circle cx="104" cy="70" r="3" fill="{INK}"/><circle cx="105" cy="69" r="1" fill="#fff"/>')
+    fire = '<path d="M114 74 C120 70 121 76 118 78 C122 79 120 84 115 81 Z" fill="#ffb020"/>'
+    return _card(tail + body + wing + neck + head + fire, bg="#fde6b8")
+
+
+def tapestry_crown():
+    """The third remembered picture: the crown of Whisperwood."""
+    return _card(f'<path d="M50 104 L54 66 L68 84 L80 58 L92 84 L106 66 L110 104 Z" fill="#ffd34d" {S(INK, 3.5)}/>'
+                 f'<circle cx="80" cy="92" r="7" fill="#e0567a" {S(INK, 2.5)}/><circle cx="62" cy="96" r="4" fill="#3a8ad6"/><circle cx="98" cy="96" r="4" fill="#3fae52"/>', bg="#b8a0d8")
+
+
+def tapestry_shadow():
+    """What the mended tapestry shows at the end of Ruby's Quest: the Ink Shadow (the same ghost shape as the finale's
+    cards) sinking away into a jagged crack in the floor, with motion lines."""
+    floor = '<rect x="38" y="98" width="84" height="24" fill="#8a8090"/>'
+    crack = '<path d="M58 98 L66 106 L60 112 L70 122 L92 122 L86 112 L96 106 L102 98 Z" fill="#17101f"/>'
+    clip = '<clipPath id="above"><rect x="38" y="38" width="84" height="66"/></clipPath>'
+    body = f'<g clip-path="url(#above)">{_shade(80, 88, 1.15)}</g>'
+    lines = '<path d="M54 60 v14 M106 60 v14 M60 46 v10 M100 46 v10" stroke="#5a4a7a" stroke-width="3" stroke-linecap="round"/>'
+    return _card(floor + crack + clip + body + lines, bg="#cfc4b0")
+
+
+def _shade(x, y, s=1.0, eyes="sad"):
+    """A small Ink Shadow for the finale's story cards."""
+    e = (f'<circle cx="{x - 7 * s:.0f}" cy="{y - 4 * s:.0f}" r="{5 * s:.0f}" fill="#fff8d0"/><circle cx="{x + 7 * s:.0f}" cy="{y - 4 * s:.0f}" r="{5 * s:.0f}" fill="#fff8d0"/>'
+         f'<circle cx="{x - 6 * s:.0f}" cy="{y - 2 * s:.0f}" r="{2.5 * s:.1f}" fill="#1e1640"/><circle cx="{x + 8 * s:.0f}" cy="{y - 2 * s:.0f}" r="{2.5 * s:.1f}" fill="#1e1640"/>')
+    m = (f'<path d="M{x - 5 * s:.0f} {y + 9 * s:.0f} q{5 * s:.0f} {-5 * s:.0f} {10 * s:.0f} 0" stroke="#fff8d0" stroke-width="2.5" fill="none" stroke-linecap="round"/>' if eyes == "sad"
+         else f'<path d="M{x - 6 * s:.0f} {y + 6 * s:.0f} q{6 * s:.0f} {6 * s:.0f} {12 * s:.0f} 0" stroke="#fff8d0" stroke-width="2.5" fill="none" stroke-linecap="round"/>')
+    return (f'<path d="M{x - 18 * s:.0f} {y + 22 * s:.0f} C{x - 22 * s:.0f} {y - 6 * s:.0f} {x - 14 * s:.0f} {y - 24 * s:.0f} {x} {y - 24 * s:.0f} '
+            f'C{x + 14 * s:.0f} {y - 24 * s:.0f} {x + 22 * s:.0f} {y - 6 * s:.0f} {x + 18 * s:.0f} {y + 22 * s:.0f} '
+            f'L{x + 10 * s:.0f} {y + 16 * s:.0f} L{x} {y + 24 * s:.0f} L{x - 10 * s:.0f} {y + 16 * s:.0f} Z" fill="#3a2d66" {S("#120a2a", 3)}/>' + e + m)
+
+
+def story_blank():
+    """The finale's order puzzle, card 1: first it was a blank page."""
+    return _card(f'<path d="M58 50 L100 48 L104 110 L60 112 Z" fill="#fffdf2" {S(INK, 3)}/><path d="M92 48 L100 48 L100 58 Z" fill="#e2d2aa"/>', bg="#d8d0e8")
+
+
+def story_lonely():
+    """Card 2: then it was lonely, all on its own."""
+    return _card(_shade(80, 84, 1.2) + f'<path d="M68 84 c-5 9 -4 14 1 14 c5 0 6 -5 -1 -14 Z" fill="#cfeeff" {S(INK, 1.5)}/>', bg="#9a9ac4")
+
+
+def story_eating():
+    """Card 3: then it ate the Storybook's pages."""
+    pages = "".join(f'<rect x="{x}" y="{y}" width="16" height="20" rx="2" fill="#fffdf2" {S(INK, 2)} transform="rotate({a} {x + 8} {y + 10})"/>' for x, y, a in ((44, 48, -20), (98, 46, 18), (42, 92, 14), (102, 90, -12)))
+    bitten = (f'<path d="M72 100 L90 98 L92 116 C88 112 84 118 80 113 C76 118 72 112 70 116 Z" fill="#fffdf2" {S(INK, 2)} transform="rotate(-6 80 106)"/>')
+    return _card(pages + _shade(80, 86, 1.1) + f'<ellipse cx="80" cy="96" rx="11" ry="7" fill="#120a2a"/>' + bitten, bg="#b8a8d8")
+
+
+def _baby(x, y, s=1.0):
+    """The baby dragon on the story cards: round green body, wing nub, tail, a little snout and a yellow horn."""
+    def t(v):
+        return f"{v * s:.0f}"
+    return (f'<path d="M{x - 10 * s:.0f} {y + 22 * s:.0f} q{t(-14)} {t(2)} {t(-12)} {t(-10)}" stroke="#4fae4a" stroke-width="{5 * s:.1f}" fill="none" stroke-linecap="round"/>'
+            f'<ellipse cx="{x - 2 * s:.0f}" cy="{y + 18 * s:.0f}" rx="{t(14)}" ry="{t(12)}" fill="#6fcf6a" {S(INK, 2.5)}/>'
+            f'<path d="M{x - 10 * s:.0f} {y + 12 * s:.0f} l{t(-10)} {t(-8)} l{t(4)} {t(12)} Z" fill="#a8e6a0" {S(INK, 2)}/>'
+            f'<circle cx="{x}" cy="{y}" r="{t(11)}" fill="#6fcf6a" {S(INK, 2.5)}/>'
+            f'<ellipse cx="{x + 9 * s:.0f}" cy="{y + 3 * s:.0f}" rx="{t(6)}" ry="{t(4.5)}" fill="#8fdc88" {S(INK, 2)}/><circle cx="{x + 11 * s:.0f}" cy="{y + 2 * s:.0f}" r="1.2" fill="{INK}"/>'
+            f'<circle cx="{x + 2 * s:.0f}" cy="{y - 3 * s:.0f}" r="{2.5 * s:.1f}" fill="{INK}"/><path d="M{x - 8 * s:.0f} {y - 9 * s:.0f} l{t(3)} {t(-7)} l{t(4)} {t(6)} Z" fill="#ffd34d" {S(INK, 1.5)}/>')
+
+
+def story_friend():
+    """Card 4: then it met you, and it became a friend (a heart between the Shadow and the baby dragon)."""
+    dragon = _baby(102, 82)
+    heart = f'<path d="M80 66 C72 58 72 50 80 54 C88 50 88 58 80 66 Z" fill="#e0567a" {S(INK, 2)}/>'
+    return _card(_shade(60, 92, 1.0, "happy") + dragon + heart, bg="#ffe9b6")
+
+
+
+def _egg(x, y, s=1.0, crack=False):
+    """The baby dragon's speckled green egg, for the Lost Baby Dragon's story cards."""
+    body = (f'<path d="M{x} {y - 26 * s:.0f} C{x + 18 * s:.0f} {y - 26 * s:.0f} {x + 22 * s:.0f} {y + 2 * s:.0f} {x + 20 * s:.0f} {y + 10 * s:.0f} '
+            f'C{x + 18 * s:.0f} {y + 24 * s:.0f} {x - 18 * s:.0f} {y + 24 * s:.0f} {x - 20 * s:.0f} {y + 10 * s:.0f} '
+            f'C{x - 22 * s:.0f} {y + 2 * s:.0f} {x - 18 * s:.0f} {y - 26 * s:.0f} {x} {y - 26 * s:.0f} Z" fill="#bfe3c8" {S(INK, 3)}/>')
+    dots = "".join(f'<circle cx="{x + dx * s:.0f}" cy="{y + dy * s:.0f}" r="{r * s:.1f}" fill="#6fae8a"/>' for dx, dy, r in ((-8, -6, 3.5), (8, 4, 3), (-2, 12, 2.5), (10, -14, 2)))
+    shine = f'<ellipse cx="{x - 9 * s:.0f}" cy="{y - 12 * s:.0f}" rx="{3 * s:.0f}" ry="{6 * s:.0f}" fill="#fff" opacity="0.6"/>'
+    cr = (f'<path d="M{x - 19 * s:.0f} {y - 2 * s:.0f} l{7 * s:.0f} {-7 * s:.0f} l{6 * s:.0f} {8 * s:.0f} l{7 * s:.0f} {-9 * s:.0f} l{6 * s:.0f} {8 * s:.0f} l{7 * s:.0f} {-7 * s:.0f} l{6 * s:.0f} {6 * s:.0f}" '
+          f'stroke="{INK}" stroke-width="3" fill="none" stroke-linejoin="round"/>') if crack else ""
+    return body + dots + shine + cr
+
+
+def story_egg_snow():
+    """The Lost Baby Dragon's order puzzle, card 1: long ago, a small egg all alone in a wide field of snow."""
+    flakes = "".join(f'<circle cx="{x}" cy="{y}" r="3" fill="#fff"/>' for x, y in ((48, 52), (70, 46), (104, 56), (114, 76), (52, 74), (92, 44), (62, 62)))
+    drifts = (f'<path d="M38 96 Q60 86 80 94 Q102 84 122 94 V122 H38 Z" fill="#fbfdff" {S("#b8cce0", 2)}/>'
+              f'<path d="M44 112 q8 -4 16 0 M96 114 q8 -4 16 0" stroke="#c8d8ea" stroke-width="2.5" fill="none" stroke-linecap="round"/>')
+    return _card(drifts + _egg(80, 98, 0.62) + flakes, bg="#9fc0e0")
+
+
+def story_egg_hatch():
+    """Card 2: the great red dragon (head and horns like the tapestry dragon) curled right round the egg, which cracks."""
+    glow = '<circle cx="84" cy="80" r="30" fill="#fff1b0" opacity="0.7"/>'
+    back = f'<ellipse cx="84" cy="102" rx="34" ry="13" fill="#c42a30" {S(INK, 3)}/>'
+    front = (f'<path d="M50 100 C52 120 116 120 118 100" stroke="{INK}" stroke-width="17" fill="none" stroke-linecap="round"/>'
+             f'<path d="M50 100 C52 120 116 120 118 100" stroke="#e23b3b" stroke-width="11" fill="none" stroke-linecap="round"/>'
+             f'<path d="M66 116 l3 -7 l3 7 M86 118 l3 -7 l3 7 M104 114 l3 -7 l3 6" fill="#ffd34d" {S(INK, 1.5)}/>')
+    head = (f'<path d="M50 100 C44 90 44 80 50 74" stroke="{INK}" stroke-width="15" fill="none" stroke-linecap="round"/>'
+            f'<path d="M50 100 C44 90 44 80 50 74" stroke="#e23b3b" stroke-width="9" fill="none" stroke-linecap="round"/>'
+            f'<ellipse cx="56" cy="68" rx="15" ry="11" fill="#e23b3b" {S(INK, 3)}/>'
+            f'<path d="M48 60 l-2 -10 l7 6 Z M56 58 l1 -10 l5 8 Z" fill="#fff1c8" {S(INK, 2)}/>'
+            f'<circle cx="60" cy="66" r="3.2" fill="{INK}"/><circle cx="61" cy="65" r="1" fill="#fff"/>'
+            f'<path d="M64 73 q3 2 6 0" stroke="{INK}" stroke-width="2" fill="none"/>')
+    rays = f'<path d="M96 46 l4 -7 M112 56 l7 -4 M80 42 v-7" stroke="#ffb020" stroke-width="3" stroke-linecap="round"/>'
+    wing = f'<path d="M100 104 L110 84 L114 92 L120 86 L118 106 Z" fill="#ff9a3a" {S(INK, 2.5)}/>'
+    return _card(glow + back + _egg(86, 86, 0.78, crack=True) + front + wing + head + rays, bg="#fde6b8")
+
+
+def _hero(x, y, h):
+    """The hero (the knight as the hero screen draws it), smiling, [h] tall with its feet near ([x], [y])."""
+    import re
+    import heroes
+    svg = heroes.sprites()["hero_knight"][0]
+    for layer in ("shadow", "eye-closed", "mouth-calm", "mouth-talk", "gear"):
+        svg = svg.replace(f'<g id="{layer}"', f'<g id="{layer}" display="none"', 1)
+    svg = re.sub(r'id="([a-zA-Z-]+)"', r'id="h_\1"', svg)
+    svg = re.sub(r'url\(#([a-zA-Z-]+)\)', r'url(#h_\1)', svg)
+    return svg.replace('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="300" height="300">',
+                       f'<svg x="{x - h / 2:.0f}" y="{y - h * 0.95:.0f}" width="{h}" height="{h}" viewBox="0 0 300 300">', 1)
+
+
+def _egg_half(x, y, s=1.0):
+    """Half of the old cracked eggshell, zigzag edge up."""
+    def t(v):
+        return f"{v * s:.0f}"
+    return (f'<path d="M{x - 9 * s:.0f} {y} l{t(3)} {t(-8)} l{t(4)} {t(6)} l{t(4)} {t(-7)} l{t(4)} {t(7)} l{t(3)} {t(-5)} '
+            f'C{x + 11 * s:.0f} {y + 10 * s:.0f} {x + 5 * s:.0f} {y + 9 * s:.0f} {x} {y + 9 * s:.0f} C{x - 6 * s:.0f} {y + 9 * s:.0f} {x - 10 * s:.0f} {y + 6 * s:.0f} {x - 9 * s:.0f} {y} Z" fill="#bfe3c8" {S(INK, 2)}/>'
+            f'<circle cx="{x - 2 * s:.0f}" cy="{y + 4 * s:.0f}" r="{1.8 * s:.1f}" fill="#6fae8a"/>')
+
+
+def story_dragon_home():
+    """Card 3: the baby dragon home with the hero at camp: snug in its woven basket bed, the old eggshell beside it."""
+    tent = (f'<path d="M100 98 L120 54 L140 98 Z" fill="#d8763a" {S(INK, 3)}/>'
+            f'<path d="M120 98 L114 80 L126 80 Z" fill="#4a3424"/>')
+    ground = '<path d="M38 100 Q80 92 122 100 V122 H38 Z" fill="#8fc462"/>'
+    shell = _egg_half(104, 95, 1.1)
+    handle = '<path d="M64 98 C64 72 106 72 106 98" stroke="#8a5a2a" stroke-width="4" fill="none"/>'
+    basket = (f'<path d="M62 98 H112 C109 113 100 120 85 120 C70 120 61 113 60 98 Z" fill="#c98a4a" {S(INK, 3)}/>'
+              + "".join(f'<path d="M{62 + k * 8} 102 C{64 + k * 8} 108 {64 + k * 8} 114 {62 + k * 8} 118" stroke="#8a5a2a" stroke-width="2" fill="none"/>' for k in range(6))
+              + f'<path d="M58 98 C66 92 104 92 112 98 C112 103 106 104 102 101 C92 106 78 106 68 101 C64 104 58 103 58 98 Z" fill="#e0567a" {S(INK, 2)}/>')
+    heart = f'<path d="M96 60 C88 52 88 44 96 48 C104 44 104 52 96 60 Z" fill="#e0567a" {S(INK, 2)}/>'
+    return _card(ground + tent + handle + _baby(84, 76, 0.85) + basket + shell + _hero(54, 122, 46) + heart, bg="#ffe9b6")
+
+
+def dragon_scale():
+    """Wren's golden dragon scale, her remembered picture for the finale."""
+    return icon(G("s", "#ffcf4a", "radial"), (
+        f'<path d="M80 30 C118 44 126 86 104 118 C96 130 64 130 56 118 C34 86 42 44 80 30 Z" fill="url(#s)" {S()}/>'
+        f'<path d="M80 44 V114 M62 70 C72 78 88 78 98 70 M60 94 C72 102 88 102 100 94" stroke="#c98a12" stroke-width="4" fill="none" stroke-linecap="round"/>'
+        f'<ellipse cx="66" cy="60" rx="6" ry="12" fill="#fff" opacity="0.5" transform="rotate(20 66 60)"/>' + sparkle(118, 40, 10)))
+
+
+def kit_shell():
+    """Kit's little pink seashell, Kit's remembered picture for the finale."""
+    return icon(G("s", "#ffb3c8"), (
+        f'<path d="M30 112 C30 60 56 34 80 34 C104 34 130 60 130 112 Z" fill="url(#s)" {S()}/>'
+        + "".join(f'<path d="M80 112 L{80 + 46 * math.cos(a):.0f} {112 - 70 * math.sin(a):.0f}" stroke="#d87a98" stroke-width="4"/>' for a in (0.35, 0.8, 1.2, 1.57, 1.94, 2.34, 2.79))
+        + f'<rect x="64" y="108" width="32" height="14" rx="6" fill="#ffc8d8" {S()}/>'))
+
+
+def please_page():
+    """The Baron's 'Please' page from Windy Pass: blank but for one little word at the top, drawn as a squiggle so
+    nothing has to be read."""
+    return icon(G("p", "#fffdf2"), (
+        f'<path d="M42 30 L114 26 L120 128 L46 132 Z" fill="url(#p)" {S()}/>'
+        f'<path d="M56 48 c6 -10 10 6 16 -2 c6 -8 10 6 16 -2 c4 -6 8 2 12 -2" stroke="#3a2d66" stroke-width="4" fill="none" stroke-linecap="round"/>'
+        f'<path d="M106 112 C98 104 98 96 106 100 C114 96 114 104 106 112 Z" fill="#3a2d66" opacity="0.7"/>'))
+
+
+def plume_feather():
+    """The pink feather clue from Rascal in Disguise (the thief had one, and so does Lady Plume)."""
+    return icon(G("f", "#ffb3d0"), (
+        f'<path d="M40 128 C50 84 82 40 128 28 C120 66 94 106 52 124 Z" fill="url(#f)" {S()}/>'
+        f'<path d="M36 134 C60 100 92 62 124 32" stroke="#c0507a" stroke-width="4" fill="none" stroke-linecap="round"/>'
+        + "".join(f'<path d="M{60 + k * 14} {104 - k * 16} l{10 + k} 6" stroke="#e0789a" stroke-width="3" stroke-linecap="round"/>' for k in range(4))))
+
+
+def dragon_bed():
+    """The baby dragon's little basket bed at camp, empty in the Lost Baby Dragon."""
+    return icon(G("b", "#c98a4a"), (
+        f'<path d="M22 84 H138 C136 116 120 130 80 130 C40 130 24 116 22 84 Z" fill="url(#b)" {S()}/>'
+        + "".join(f'<path d="M{34 + k * 16} 90 C{38 + k * 16} 104 {38 + k * 16} 116 {34 + k * 16} 124" stroke="#a06a34" stroke-width="3" fill="none"/>' for k in range(7))
+        + f'<path d="M30 84 C40 66 120 66 130 84 C110 92 50 92 30 84 Z" fill="#e0567a" {S(INK, 3.5)}/>'
+        f'<path d="M58 78 l6 0 M80 74 l6 0 M100 78 l6 0" stroke="#fff" stroke-width="4" stroke-linecap="round"/>'))
+
+
 ITEMS = {
     "tapestry_thread": tapestry_thread, "mural_card": mural_card, "letter_sign": letter_sign, "berry_pie": berry_pie,
     "red_scarf": red_scarf, "thief_mask": thief_mask, "gold_medal": gold_medal, "friend_ribbon": friend_ribbon,
     "gift_box": gift_box, "snowflake_charm": snowflake_charm, "shadow_page": shadow_page, "ball_cake": ball_cake,
     "dragon_eggshell": dragon_eggshell, "yarn_ball": yarn_ball, "castle_key": castle_key,
+    "tapestry_castle": tapestry_castle, "tapestry_dragon": tapestry_dragon, "tapestry_crown": tapestry_crown,
+    "tapestry_shadow": tapestry_shadow, "story_blank": story_blank, "story_lonely": story_lonely,
+    "story_eating": story_eating, "story_friend": story_friend, "dragon_scale": dragon_scale, "kit_shell": kit_shell,
+    "please_page": please_page, "plume_feather": plume_feather, "dragon_bed": dragon_bed,
+    "story_egg_snow": story_egg_snow, "story_egg_hatch": story_egg_hatch, "story_dragon_home": story_dragon_home,
 }
 
 
@@ -331,6 +555,15 @@ def scorch_marks():
     return fx(240, 240, body)
 
 
+def crack():
+    """The crack under Castle Whisperwood, for the finale: a dark jagged split with a faint purple glow, laid on the
+    map at the castle or on a floor; the app fades it in."""
+    pts = "M20 100 L80 88 L110 104 L160 84 L200 102 L250 86 L290 106 L340 90 L380 104 L430 92 L460 100"
+    return fx(480, 200, f'<path d="{pts}" stroke="#8a5ad6" stroke-width="40" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.25"/>'
+              f'<path d="{pts} L430 108 L380 116 L340 104 L290 120 L250 100 L200 118 L160 98 L110 120 L80 100 L20 104 Z" fill="#17101f" stroke="#120a2a" stroke-width="3" stroke-linejoin="round"/>'
+              f'<path d="M110 104 L100 130 M290 106 L302 136 M200 102 L196 74" stroke="#17101f" stroke-width="6" stroke-linecap="round"/>')
+
+
 def confetti():
     """Confetti for the Storybook Ball and the end of the race; the app lets it fall."""
     r = __import__("random").Random(7)
@@ -367,7 +600,7 @@ def snowfall():
 
 
 FX = {"ink_cloud": ink_cloud, "ink_splash": ink_splash, "page_glow": page_glow, "friend_beam": friend_beam,
-      "sparkle_burst": sparkle_burst, "scorch_marks": scorch_marks, "confetti": confetti, "heart_pop": heart_pop,
+      "sparkle_burst": sparkle_burst, "crack": crack, "scorch_marks": scorch_marks, "confetti": confetti, "heart_pop": heart_pop,
       "snowfall": snowfall}
 
 

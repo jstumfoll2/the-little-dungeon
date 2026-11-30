@@ -335,7 +335,7 @@ object RascalPack : ContentPack {
                     skippedBy = "dob_cleared",
                     skipNote = "<sneak>You already spotted Dob's scarf was different. You have sharp eyes. I will not test them again.",
                 ),
-                PeaceStep(Skill.COUNTING, "<sneak>Help me count the pies, so we know how many to give back.", "<sneak>That is right. All of them go back."),
+                PeaceStep(Skill.COUNTING, "<sneak>I have some shiny gems saved up, to pay the baker back for her pies. Help me count them.", "<sneak>That is right. Every gem goes to the baker."),
                 PeaceStep(Skill.MORE_FEWER, "<sneak>Now, which basket has more, for the baker?", "<sneak>The baker gets the big basket. I am sorry, baker."),
             ),
         ),
@@ -769,8 +769,12 @@ object LostDragonPack : ContentPack {
         climax = Climax.PuzzleScene(
             listOf(
                 PeaceStep(Skill.DIRECTIONS, "<dragon>Before you go home, the way down the mountain is tricky in the snow. Which way do we go?", "<dragon>That is the way. You found it all by yourself."),
-                PeaceStep(Skill.COUNTING, "<dragon>Count the eggshells I kept, from the day your little one hatched.", "<dragon>That is right. I kept every piece."),
-                PeaceStep(Skill.ORDERING, "<dragon>Now tell me the story, in order: the egg in the snow, the egg cracking, and the baby dragon with you.", "<dragon>That is the story. And it has a happy ending."),
+                PeaceStep(Skill.COUNTING, "<dragon>Your little one brought me a present of shiny gems, all the way up the mountain. Count them with me.", "<dragon>That is right. What a kind little dragon."),
+                PeaceStep(
+                    Skill.ORDERING, "<dragon>Now let us tell the story in order. First, long ago, there was an egg, all alone in the snow.",
+                    "<dragon>Then I curled round it and kept it warm, until it cracked. And then your baby dragon came home with you. That is the story, and it has a happy ending.",
+                    pictures = listOf("story_egg_snow", "story_egg_hatch", "story_dragon_home"), shown = 1,
+                ),
             ),
         ),
     )

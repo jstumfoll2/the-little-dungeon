@@ -70,7 +70,13 @@ class ArtCoverageTest {
         val pictures = cast.flatMap { a -> faceLayers.map { "${a}_$it" } } +
             listOf("woolly_hat", "paper_crown", "snow_coat", "race_bib", "snow_boots").flatMap { listOf("gear_$it", "item_$it") } +
             listOf("scene_castle_whisperwood", "scene_undercroft", "scene_inkdeep", "scene_storybook_ball", "scene_goblin_throne",
-                "scene_winter_market", "scene_frost_hollow", "scene_camp_winter", "fx_snowfall", "fx_ink_cloud", "item_letter_sign")
+                "scene_winter_market", "scene_frost_hollow", "scene_camp_winter", "fx_snowfall", "fx_ink_cloud", "item_letter_sign",
+                "fx_crack") +
+            listOf("tapestry_castle", "tapestry_dragon", "tapestry_crown", "tapestry_shadow", "story_blank", "story_lonely",
+                "story_eating", "story_friend", "dragon_scale", "kit_shell", "please_page", "plume_feather", "dragon_bed",
+                "story_egg_snow", "story_egg_hatch", "story_dragon_home").map { "item_$it" } +
+            // Every story told in picture cards, as the stories tell it.
+            Content.arcs.flatMap { it.climaxSteps }.flatMap { it.pictures }.map { "item_$it" }
         val gone = missing(pictures)
         assertTrue(gone.isEmpty(), "missing art for the planned stories: $gone")
         // Characters that float are told apart by their resolved art name.

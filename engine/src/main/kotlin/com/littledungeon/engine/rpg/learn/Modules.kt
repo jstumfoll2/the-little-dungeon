@@ -121,9 +121,43 @@ object Ordering : SkillModule {
         return OrderChallenge(level, seed, ask(intro, "The ${thing.many} go from $word. Which one comes next?"), thing, shown, next, options, shrinking)
     }
 
-    override fun explain(c: Challenge): List<Speech> = (c as? OrderChallenge)?.let {
-        Speech.of(if (it.shrinking) "Each one is a little SMALLER than the one before. This one comes next." else "Each one is a little BIGGER than the one before. This one comes next.")
-    } ?: emptyList()
+    override fun explain(c: Challenge): List<Speech> = when (c) {
+        is OrderChallenge -> Speech.of(if (c.shrinking) "Each one is a little SMALLER than the one before. This one comes next." else "Each one is a little BIGGER than the one before. This one comes next.")
+        is StoryOrderChallenge -> Speech.of(if (c.shown == 0) "This is how the story begins. It comes first." else "This is what happened next in the story.")
+        else -> emptyList()
+    }
+}
+
+/**
+ * A story told in picture cards ([cards], in the order things happened): the first [shown] are laid out in a row, and the
+ * child picks the card that comes next. The cards are painted as items (`art_item_<card>`), so a story can tell its own
+ * events in order: the Ink Shadow's life, the castle tapestry, the baby dragon's egg.
+ */
+data class StoryOrderChallenge(
+    override val level: Int,
+    override val seed: Long,
+    override val prompt: List<Speech>,
+    val cards: List<String>,
+    val shown: Int,
+    val options: List<String>,
+) : PickOne {
+    override val skill get() = Skill.ORDERING
+    override val optionCount get() = options.size
+    val next: String get() = cards[shown]
+    override val answer get() = options.indexOf(next)
+
+    companion object {
+        /** Up to three cards to pick from: the next one, the ones still to come, then ones already laid out. */
+        fun make(level: Int, seed: Long, intro: String, cards: List<String>, shown: Int): StoryOrderChallenge {
+            require(cards.size >= 2 && shown in 0 until cards.size) { "a story in order needs a card to place: $cards, $shown" }
+            val r = Random(seed)
+            val later = cards.drop(shown + 1).shuffled(r)
+            val before = cards.take(shown).shuffled(r)
+            val options = (listOf(cards[shown]) + later + before).take(if (level <= 1) 2 else 3).shuffled(r)
+            val question = if (shown == 0) "Which picture comes first?" else "Which picture comes next?"
+            return StoryOrderChallenge(level, seed, ask(intro, question), cards, shown, options)
+        }
+    }
 }
 
 // ------------------------------------------------------------------ same and different

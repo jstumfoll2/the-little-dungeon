@@ -206,9 +206,10 @@ def grubnik():
 
 
 def snig():
-    """Snig, Grubnik's nephew and the little goblin from the first dungeon: patched tunic, a satchel of
+    """Snig, Grubnik's nephew and the little goblin from the first dungeon, so he wears that goblin's brown tunic, big
+    round head and long ears: a patched tunic, a satchel of
     stolen letters, and a waving arm."""
-    defs = grad("sk", GOBLIN) + grad("st", "#4a8aa8", "lin")
+    defs = grad("sk", GOBLIN) + grad("st", "#b5835a", "lin")
     body = (
         f'<path d="M80 244 C76 210 86 180 98 170 C110 164 130 164 142 170 C154 180 164 210 160 244 Z" fill="url(#st)" {S(o)}/>'
         f'<rect x="102" y="208" width="18" height="14" fill="#e8b84a" {S(o, 2)}/>'
@@ -216,15 +217,15 @@ def snig():
         f'<path d="M146 214 h26 v24 h-26 Z" fill="#7a4e2a" {S(o, 3.5)}/><path d="M146 214 h26 l-4 9 h-18 Z" fill="#5a3a1c" {S(o, 2.5)}/>'
         f'<ellipse cx="100" cy="246" rx="15" ry="7" fill="url(#sk)" {S(o, 3)}/><ellipse cx="140" cy="246" rx="15" ry="7" fill="url(#sk)" {S(o, 3)}/>'
         f'<circle cx="84" cy="214" r="10" fill="url(#sk)" {S(o, 3.5)}/>'
-        + _ears(120, 112, 38, 34, "sk")
-        + f'<ellipse cx="120" cy="116" rx="44" ry="42" fill="url(#sk)" {S(o)}/>'
-        f'<path d="M100 76 C104 64 112 62 116 68 M126 66 C132 58 140 62 138 72" stroke="{o}" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
-        f'<ellipse cx="120" cy="124" rx="7" ry="5" fill="{dark(GOBLIN, 0.15)}"/>'
-        f'{cheeks(90, 150, 132, "#ff9a9a", 7, 4)}'
+        + _ears(120, 104, 50, 44, "sk")
+        + f'<ellipse cx="120" cy="108" rx="56" ry="52" fill="url(#sk)" {S(o)}/>'
+        f'<path d="M100 58 C104 46 112 44 116 50 M126 56 C132 44 140 46 138 56" stroke="{o}" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
+        f'<ellipse cx="120" cy="116" rx="7" ry="5" fill="{dark(GOBLIN, 0.15)}"/>'
+        f'{cheeks(84, 156, 126, "#ff9a9a", 7, 4)}'
     )
     arm = sleeve("M146 178 C156 168 164 158 168 144", GOBLIN, 15, (168, 140), "url(#sk)")
-    return rig(defs, body, eyes(102, 138, 114, r=9, white=True, pupil="#2a4a1c"), mouth(120, 140, 14), arm=arm,
-               tf=fit(0.86), shadow=ground_shadow(rx=46))
+    return rig(defs, body, eyes(98, 142, 102, r=12, white=True, pupil="#3a2410"), mouth(120, 136, 14), arm=arm,
+               tf=fit(0.96), shadow=ground_shadow(rx=46))
 
 
 # ---------------------------------------------------------------- foxes
@@ -239,8 +240,12 @@ def masked_thief():
     scarf = (f'<path d="M84 152 C100 166 140 166 156 152 L160 168 C140 182 100 182 80 168 Z" fill="#e23b3b" {S(o, 3.5)}/>'
              f'<path d="M96 170 L84 212 L102 210 L108 174 Z" fill="#e23b3b" {S(o, 3.5)}/>')
     feather = f'<path d="M164 56 C176 30 196 22 206 28 C194 36 182 48 170 64 Z" fill="#ffb3d0" {S(o, 3)}/>'
+    # the pink feather tucked behind the right ear, with its quill line, so it reads as a feather
+    feather = (f'<path d="M154 66 C164 40 184 26 198 26 C192 44 178 60 160 74 Z" fill="#ffb3d0" {S(o, 3)}/>'
+               f'<path d="M150 78 C164 58 178 42 194 30" stroke="#c0507a" stroke-width="3" fill="none" stroke-linecap="round"/>')
     # the body group ends right before the eye-open group
     svg = svg.replace('</g>\n<g id="eye-open">', mask + scarf + '</g>\n<g id="eye-open">', 1)
+    svg = svg.replace('<g id="body">', '<g id="body">' + feather, 1)
     # closed eyes are drawn light, so a blink shows against the black mask
     a = svg.index('<g id="eye-closed">'); b = svg.index('</g>', a)
     svg = svg[:a] + svg[a:b].replace(f'stroke="{INK}"', 'stroke="#fff1d6"') + svg[b:]
