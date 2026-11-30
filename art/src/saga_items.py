@@ -291,11 +291,14 @@ def tapestry_crown():
 
 
 def tapestry_shadow():
-    """What the mended tapestry shows at the end of Ruby's Quest: a dark shape slipping away down a crack."""
-    return _card(f'<rect x="38" y="96" width="84" height="26" fill="#8a8090"/>'
-                 f'<path d="M66 96 L74 104 L68 110 L78 122 L90 122 L82 110 L88 104 L80 96 Z" fill="#17101f"/>'
-                 f'<path d="M64 98 C54 80 64 56 84 58 C100 60 104 78 94 92 C90 98 86 100 80 104 Z" fill="#3a2d66" {S("#120a2a", 3)}/>'
-                 f'<circle cx="76" cy="74" r="4" fill="#fff8d0"/><circle cx="88" cy="74" r="4" fill="#fff8d0"/>', bg="#cfc4b0")
+    """What the mended tapestry shows at the end of Ruby's Quest: the Ink Shadow (the same ghost shape as the finale's
+    cards) sinking away into a jagged crack in the floor, with motion lines."""
+    floor = '<rect x="38" y="98" width="84" height="24" fill="#8a8090"/>'
+    crack = '<path d="M58 98 L66 106 L60 112 L70 122 L92 122 L86 112 L96 106 L102 98 Z" fill="#17101f"/>'
+    clip = '<clipPath id="above"><rect x="38" y="38" width="84" height="66"/></clipPath>'
+    body = f'<g clip-path="url(#above)">{_shade(80, 88, 1.15)}</g>'
+    lines = '<path d="M54 60 v14 M106 60 v14 M60 46 v10 M100 46 v10" stroke="#5a4a7a" stroke-width="3" stroke-linecap="round"/>'
+    return _card(floor + crack + clip + body + lines, bg="#cfc4b0")
 
 
 def _shade(x, y, s=1.0, eyes="sad"):
@@ -316,7 +319,7 @@ def story_blank():
 
 def story_lonely():
     """Card 2: then it was lonely, all on its own."""
-    return _card(_shade(80, 84, 1.2) + f'<path d="M70 86 c-3 6 -2 9 1 9 c3 0 4 -3 -1 -9 Z" fill="#9ad4ff"/>', bg="#9a9ac4")
+    return _card(_shade(80, 84, 1.2) + f'<path d="M68 84 c-5 9 -4 14 1 14 c5 0 6 -5 -1 -14 Z" fill="#cfeeff" {S(INK, 1.5)}/>', bg="#9a9ac4")
 
 
 def story_eating():
@@ -380,7 +383,8 @@ def story_egg_hatch():
             f'<circle cx="60" cy="66" r="3.2" fill="{INK}"/><circle cx="61" cy="65" r="1" fill="#fff"/>'
             f'<path d="M64 73 q3 2 6 0" stroke="{INK}" stroke-width="2" fill="none"/>')
     rays = f'<path d="M96 46 l4 -7 M112 56 l7 -4 M80 42 v-7" stroke="#ffb020" stroke-width="3" stroke-linecap="round"/>'
-    return _card(glow + back + _egg(86, 86, 0.78, crack=True) + front + head + rays, bg="#fde6b8")
+    wing = f'<path d="M100 104 L110 84 L114 92 L120 86 L118 106 Z" fill="#ff9a3a" {S(INK, 2.5)}/>'
+    return _card(glow + back + _egg(86, 86, 0.78, crack=True) + front + wing + head + rays, bg="#fde6b8")
 
 
 def _hero(x, y, h):
@@ -396,18 +400,27 @@ def _hero(x, y, h):
                        f'<svg x="{x - h / 2:.0f}" y="{y - h * 0.95:.0f}" width="{h}" height="{h}" viewBox="0 0 300 300">', 1)
 
 
+def _egg_half(x, y, s=1.0):
+    """Half of the old cracked eggshell, zigzag edge up."""
+    def t(v):
+        return f"{v * s:.0f}"
+    return (f'<path d="M{x - 9 * s:.0f} {y} l{t(3)} {t(-8)} l{t(4)} {t(6)} l{t(4)} {t(-7)} l{t(4)} {t(7)} l{t(3)} {t(-5)} '
+            f'C{x + 11 * s:.0f} {y + 10 * s:.0f} {x + 5 * s:.0f} {y + 9 * s:.0f} {x} {y + 9 * s:.0f} C{x - 6 * s:.0f} {y + 9 * s:.0f} {x - 10 * s:.0f} {y + 6 * s:.0f} {x - 9 * s:.0f} {y} Z" fill="#bfe3c8" {S(INK, 2)}/>'
+            f'<circle cx="{x - 2 * s:.0f}" cy="{y + 4 * s:.0f}" r="{1.8 * s:.1f}" fill="#6fae8a"/>')
+
+
 def story_dragon_home():
     """Card 3: the baby dragon home with the hero at camp: snug in its woven basket bed, the old eggshell beside it."""
-    tent = f'<path d="M108 98 L128 52 L128 98 Z" fill="#d8763a" {S(INK, 3)}/>'
+    tent = (f'<path d="M100 98 L120 54 L140 98 Z" fill="#d8763a" {S(INK, 3)}/>'
+            f'<path d="M120 98 L114 80 L126 80 Z" fill="#4a3424"/>')
     ground = '<path d="M38 100 Q80 92 122 100 V122 H38 Z" fill="#8fc462"/>'
-    shell = (f'<path d="M98 112 L101 104 L105 110 L109 103 L113 110 L116 105 C118 116 112 120 107 120 C101 120 97 117 98 112 Z" fill="#bfe3c8" {S(INK, 2)}/>'
-             f'<circle cx="104" cy="115" r="1.8" fill="#6fae8a"/>')
+    shell = _egg_half(104, 95, 1.1)
     handle = '<path d="M64 98 C64 72 106 72 106 98" stroke="#8a5a2a" stroke-width="4" fill="none"/>'
     basket = (f'<path d="M62 98 H112 C109 113 100 120 85 120 C70 120 61 113 60 98 Z" fill="#c98a4a" {S(INK, 3)}/>'
               + "".join(f'<path d="M{62 + k * 8} 102 C{64 + k * 8} 108 {64 + k * 8} 114 {62 + k * 8} 118" stroke="#8a5a2a" stroke-width="2" fill="none"/>' for k in range(6))
               + f'<path d="M58 98 C66 92 104 92 112 98 C112 103 106 104 102 101 C92 106 78 106 68 101 C64 104 58 103 58 98 Z" fill="#e0567a" {S(INK, 2)}/>')
     heart = f'<path d="M96 60 C88 52 88 44 96 48 C104 44 104 52 96 60 Z" fill="#e0567a" {S(INK, 2)}/>'
-    return _card(ground + tent + handle + _baby(88, 76, 0.85) + basket + shell + _hero(56, 122, 50) + heart, bg="#ffe9b6")
+    return _card(ground + tent + handle + _baby(84, 76, 0.85) + basket + shell + _hero(54, 122, 46) + heart, bg="#ffe9b6")
 
 
 def dragon_scale():
