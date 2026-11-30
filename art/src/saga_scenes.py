@@ -148,8 +148,8 @@ def scene_undercroft():
 
 
 def scene_tapestry_hall():
-    """The bottom of the Undercroft: a great torn, blank tapestry hangs on the back wall, with a dark crack in the
-    floor beside it where the shadow slipped away."""
+    """The bottom of the Undercroft: a great tapestry hangs on the back wall with its three story pictures torn out,
+    leaving three empty spaces for the child to fill."""
     d = Doc(1004); r = d.r
     d.add(f'<rect width="{W}" height="{H}" fill="#2e2a3a"/>')
     d.add(stone_blocks(r, 0, 0, W, 820, 120, 60, "#3a3448", "#4e485e", "#221e2c", 0.7))
@@ -160,20 +160,11 @@ def scene_tapestry_hall():
     cloth = "M670 130 H1530 V700 L1490 680 L1460 720 L1410 690 L1360 730 L1300 690 L1240 720 L1180 690 L1120 730 L1060 690 L1000 720 L940 690 L880 730 L820 690 L760 720 L700 690 L670 700 Z"
     d.add(f'<path d="{cloth}" fill="#b8323e" stroke="{INK}" stroke-width="6" stroke-opacity="0.7"/>')
     d.add(f'<path d="M700 160 H1500 V660 H700 Z" fill="none" stroke="#ffd34d" stroke-width="10" stroke-dasharray="30 14"/>')
-    # three woven story pictures (the castle, the dragon, the crown), each with a pale patch torn away
-    d.add(f'<rect x="760" y="230" width="200" height="200" rx="12" fill="#f2e8d0" stroke="#8a6a4a" stroke-width="5"/>'
-          f'<path d="M800 400 V300 h30 v20 h20 v-20 h20 v20 h20 v-20 h30 V400 Z" fill="#cfc4b0" stroke="{INK}" stroke-width="5"/>'
-          f'<path d="M790 300 L815 250 L840 300 Z M880 300 L905 250 L930 300 Z" fill="#3a62a8" stroke="{INK}" stroke-width="4"/>'
-          f'<path d="M845 400 v-36 a15 15 0 0 1 30 0 v36 Z" fill="#4a3424"/>')
-    d.add(f'<rect x="1000" y="230" width="200" height="200" rx="12" fill="#f2e8d0" stroke="#8a6a4a" stroke-width="5"/>'
-          f'<path d="M1030 380 C1030 320 1080 300 1110 320 C1130 280 1170 290 1170 320 C1150 320 1140 336 1150 350 C1170 380 1130 400 1090 396 C1060 400 1030 396 1030 380 Z" fill="#e23b3b" stroke="{INK}" stroke-width="5"/>'
-          f'<path d="M1080 320 L1100 270 L1130 316 Z" fill="#ffb03a" stroke="{INK}" stroke-width="4"/><circle cx="1150" cy="314" r="6" fill="{INK}"/>')
-    d.add(f'<rect x="1240" y="230" width="200" height="200" rx="12" fill="#f2e8d0" stroke="#8a6a4a" stroke-width="5"/>'
-          f'<path d="M1280 380 L1286 290 L1314 330 L1340 270 L1366 330 L1394 290 L1400 380 Z" fill="#ffd34d" stroke="{INK}" stroke-width="5"/>'
-          f'<circle cx="1340" cy="350" r="12" fill="#e0567a" stroke="{INK}" stroke-width="3"/>')
-    for x, y in ((900, 360), (1150, 260), (1250, 390)):
-        hole = blob_pts(r, x, y, 46, 40, 10, 0.2)
-        d.add(f'<path d="{smooth(hole)}" fill="#e8dcc0" stroke="#8a6a4a" stroke-width="4" stroke-dasharray="8 6"/>')
+    # three empty, torn-out spaces where the castle's story pictures used to be; the child puts them back
+    # (item_tapestry_castle, _dragon and _crown), and the mended cloth then shows item_tapestry_shadow
+    for x in (760, 1000, 1240):
+        d.add(f'<path d="M{x} 230 L{x + 200} 230 L{x + 192} 300 L{x + 204} 360 L{x + 196} 430 L{x} 430 L{x + 8} 370 L{x - 4} 310 Z" fill="#3a2a30" stroke="#ffd34d" stroke-width="6" stroke-dasharray="18 10"/>')
+        d.add(f'<path d="M{x + 20} 250 L{x + 180} 250 L{x + 174} 410 L{x + 26} 410 Z" fill="#4a3640" opacity="0.6"/>')
     d.add(f'<path d="M760 480 C900 440 1300 440 1440 480" stroke="#ffd34d" stroke-width="6" fill="none" opacity="0.6"/>')
     d.add('</g>')
     fl = d.lin([(0, "#3a3448"), (1, "#1e1a26")])

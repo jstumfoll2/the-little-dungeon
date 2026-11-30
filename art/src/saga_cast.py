@@ -148,6 +148,23 @@ def tinker_dob():
     return _person(spec, extra=scarf + tools)
 
 
+def juggler_jo():
+    """Suspect three at Pennywhistle: a market juggler in a black eye mask (the thief wore a mask too), a two-colour
+    jester cap and three juggling balls."""
+    spec = dict(skin="fair", robe="#e0567a", trim="#ffd34d", hair="#c98a32", hairstyle="short", build="slim")
+    _, _, hy = person(spec)
+    mask = (f'<path d="M84 {hy - 6} C98 {hy - 16} 112 {hy - 12} 120 {hy - 4} C128 {hy - 12} 142 {hy - 16} 156 {hy - 6} '
+            f'C158 {hy + 8} 146 {hy + 16} 132 {hy + 12} C126 {hy + 10} 122 {hy + 6} 120 {hy + 4} C118 {hy + 6} 114 {hy + 10} 108 {hy + 12} '
+            f'C94 {hy + 16} 82 {hy + 8} 84 {hy - 6} Z" fill="#2a2030" {S(o, 3)}/>')
+    cap = (f'<path d="M78 {hy - 32} C80 {hy - 62} 118 {hy - 72} 120 {hy - 40} Z" fill="#3a8ad6" {S(o, 3.5)}/>'
+           f'<path d="M120 {hy - 40} C122 {hy - 72} 160 {hy - 62} 162 {hy - 32} Z" fill="#ffd34d" {S(o, 3.5)}/>'
+           f'<path d="M78 {hy - 32} C70 {hy - 46} 62 {hy - 40} 64 {hy - 28} M162 {hy - 32} C170 {hy - 46} 178 {hy - 40} 176 {hy - 28}" stroke="{o}" stroke-width="3" fill="none"/>'
+           f'<circle cx="64" cy="{hy - 26}" r="7" fill="#ffd34d" {S(o, 2.5)}/><circle cx="176" cy="{hy - 26}" r="7" fill="#3a8ad6" {S(o, 2.5)}/>'
+           f'<path d="M76 {hy - 30} C100 {hy - 40} 140 {hy - 40} 164 {hy - 30}" stroke="{o}" stroke-width="4" fill="none"/>')
+    balls = "".join(f'<circle cx="{x}" cy="{y}" r="9" fill="{c}" {S(o, 2.5)}/>' for x, y, c in ((176, 150, "#e23b3b"), (196, 128, "#3fae52"), (210, 156, "#3a8ad6")))
+    return _person(spec, extra=mask + cap + balls)
+
+
 def lady_plume():
     """Suspect two: a grand lady with a big feathered hat (the thief had a feather too)."""
     spec = dict(skin="brown", robe="#3a9a9a", trim="#ffd34d", hair="#2a1c10", hairstyle="long", build="tall")
@@ -206,9 +223,10 @@ def grubnik():
 
 
 def snig():
-    """Snig, Grubnik's nephew and the little goblin from the first dungeon: patched tunic, a satchel of
+    """Snig, Grubnik's nephew and the little goblin from the first dungeon, so he wears that goblin's brown tunic, big
+    round head and long ears: a patched tunic, a satchel of
     stolen letters, and a waving arm."""
-    defs = grad("sk", GOBLIN) + grad("st", "#4a8aa8", "lin")
+    defs = grad("sk", GOBLIN) + grad("st", "#b5835a", "lin")
     body = (
         f'<path d="M80 244 C76 210 86 180 98 170 C110 164 130 164 142 170 C154 180 164 210 160 244 Z" fill="url(#st)" {S(o)}/>'
         f'<rect x="102" y="208" width="18" height="14" fill="#e8b84a" {S(o, 2)}/>'
@@ -216,15 +234,15 @@ def snig():
         f'<path d="M146 214 h26 v24 h-26 Z" fill="#7a4e2a" {S(o, 3.5)}/><path d="M146 214 h26 l-4 9 h-18 Z" fill="#5a3a1c" {S(o, 2.5)}/>'
         f'<ellipse cx="100" cy="246" rx="15" ry="7" fill="url(#sk)" {S(o, 3)}/><ellipse cx="140" cy="246" rx="15" ry="7" fill="url(#sk)" {S(o, 3)}/>'
         f'<circle cx="84" cy="214" r="10" fill="url(#sk)" {S(o, 3.5)}/>'
-        + _ears(120, 112, 38, 34, "sk")
-        + f'<ellipse cx="120" cy="116" rx="44" ry="42" fill="url(#sk)" {S(o)}/>'
-        f'<path d="M100 76 C104 64 112 62 116 68 M126 66 C132 58 140 62 138 72" stroke="{o}" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
-        f'<ellipse cx="120" cy="124" rx="7" ry="5" fill="{dark(GOBLIN, 0.15)}"/>'
-        f'{cheeks(90, 150, 132, "#ff9a9a", 7, 4)}'
+        + _ears(120, 104, 50, 44, "sk")
+        + f'<ellipse cx="120" cy="108" rx="56" ry="52" fill="url(#sk)" {S(o)}/>'
+        f'<path d="M100 58 C104 46 112 44 116 50 M126 56 C132 44 140 46 138 56" stroke="{o}" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
+        f'<ellipse cx="120" cy="116" rx="7" ry="5" fill="{dark(GOBLIN, 0.15)}"/>'
+        f'{cheeks(84, 156, 126, "#ff9a9a", 7, 4)}'
     )
     arm = sleeve("M146 178 C156 168 164 158 168 144", GOBLIN, 15, (168, 140), "url(#sk)")
-    return rig(defs, body, eyes(102, 138, 114, r=9, white=True, pupil="#2a4a1c"), mouth(120, 140, 14), arm=arm,
-               tf=fit(0.86), shadow=ground_shadow(rx=46))
+    return rig(defs, body, eyes(98, 142, 102, r=12, white=True, pupil="#3a2410"), mouth(120, 136, 14), arm=arm,
+               tf=fit(0.96), shadow=ground_shadow(rx=46))
 
 
 # ---------------------------------------------------------------- foxes
@@ -239,8 +257,12 @@ def masked_thief():
     scarf = (f'<path d="M84 152 C100 166 140 166 156 152 L160 168 C140 182 100 182 80 168 Z" fill="#e23b3b" {S(o, 3.5)}/>'
              f'<path d="M96 170 L84 212 L102 210 L108 174 Z" fill="#e23b3b" {S(o, 3.5)}/>')
     feather = f'<path d="M164 56 C176 30 196 22 206 28 C194 36 182 48 170 64 Z" fill="#ffb3d0" {S(o, 3)}/>'
+    # the pink feather tucked behind the right ear, with its quill line, so it reads as a feather
+    feather = (f'<path d="M154 66 C164 40 184 26 198 26 C192 44 178 60 160 74 Z" fill="#ffb3d0" {S(o, 3)}/>'
+               f'<path d="M150 78 C164 58 178 42 194 30" stroke="#c0507a" stroke-width="3" fill="none" stroke-linecap="round"/>')
     # the body group ends right before the eye-open group
     svg = svg.replace('</g>\n<g id="eye-open">', mask + scarf + '</g>\n<g id="eye-open">', 1)
+    svg = svg.replace('<g id="body">', '<g id="body">' + feather, 1)
     # closed eyes are drawn light, so a blink shows against the black mask
     a = svg.index('<g id="eye-closed">'); b = svg.index('</g>', a)
     svg = svg[:a] + svg[a:b].replace(f'stroke="{INK}"', 'stroke="#fff1d6"') + svg[b:]
@@ -378,7 +400,7 @@ def page_sprite():
 
 PEOPLE = {
     "nurse_maud": nurse_maud, "guard_tam": guard_tam, "sir_dash": sir_dash, "herald_pim": herald_pim,
-    "knitter_nan": knitter_nan, "tinker_dob": tinker_dob, "lady_plume": lady_plume,
+    "knitter_nan": knitter_nan, "tinker_dob": tinker_dob, "lady_plume": lady_plume, "juggler_jo": juggler_jo,
     "grubnik": grubnik, "snig": snig, "fox_cubs": fox_cubs, "ink_shadow": ink_shadow, "page_sprite": page_sprite,
 }
 MONSTERS = {"masked_thief": masked_thief, "ink_shadow": lambda: ink_shadow(scary=True)}
