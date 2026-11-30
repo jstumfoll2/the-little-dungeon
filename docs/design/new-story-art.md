@@ -17,9 +17,9 @@ Everything is built by `art/build.py` like the rest of the art.
 | `npc_sir_dash` | the knight who says the dragon took Ruby | none |
 | `npc_herald_pim` | Great Race herald | none (the trumpet stays at the lips) |
 | `npc_knitter_nan` | Winter Market knitter | arm (needles and scarf) |
-| `npc_tinker_dob`, `npc_lady_plume` | Pennywhistle suspects (red scarf, feather) | none |
+| `npc_tinker_dob`, `npc_lady_plume`, `npc_juggler_jo` | Pennywhistle suspects (red scarf, feather, mask); the thief wears all three | none |
 | `npc_grubnik` (alias `monster_grubnik`) | the Goblin King | arm (signpost sceptre) |
-| `npc_snig` | Grubnik's nephew, the first dungeon's goblin | arm (wave) |
+| `npc_snig` | Grubnik's nephew, the first dungeon's goblin (same brown tunic, head and ears) | arm (wave) |
 | `npc_fox_cubs` | Rascal's cubs | tail |
 | `monster_masked_thief` (alias `npc_rascal_disguised`) | Rascal in disguise | tail, arm (pie) |
 | `npc_ink_shadow`, `monster_ink_shadow_big` | the Ink Shadow met face to face; floats | two wing layers (wispy arms) |
@@ -69,11 +69,23 @@ The race bib has a blank circle; the app draws the racer's number in it.
 - `letter_sign` has a blank picture spot and a blank letter spot, so one picture serves every letter.
 - `mural_card` is the frame for the ordering puzzle.
 
+Picture cards and keepsakes the stories hand the child:
+
+| Art | Story use |
+|---|---|
+| `tapestry_castle`, `tapestry_dragon`, `tapestry_crown` | Ruby's Quest: the three remembered pictures put back into the torn tapestry |
+| `tapestry_shadow` | What the mended tapestry then shows: a dark shape slipping down a crack |
+| `story_blank`, `story_lonely`, `story_eating`, `story_friend` | Ink Shadow finale: the order puzzle (blank, lonely, ate the pages, met you) |
+| `please_page`, `dragon_scale`, `lantern`, `kit_shell`, `tapestry_thread` | Finale: each friend's remembered picture (Baron, Wren, Pip, Kit, Ruby) |
+| `plume_feather`, `red_scarf`, `thief_mask` | Rascal in Disguise: the three clues |
+| `dragon_bed` | Lost Baby Dragon: the empty bed at camp |
+
 ## Effects (`fx_*`, animated by `Effect(id, Motion)` in `ui/art/Effects.kt`)
 
 | Effect | Motion |
 |---|---|
 | `ink_cloud` | DRIFT |
+| `crack` | PULSE (finale: the crack under the castle on the map) |
 | `ink_splash` | PULSE |
 | `page_glow` | PULSE |
 | `friend_beam` | PULSE |
@@ -90,7 +102,7 @@ The race bib has a blank circle; the app draws the racer's number in it.
 - `castle_whisperwood`
 - `castle_kitchen`
 - `undercroft`
-- `tapestry_hall`
+- `tapestry_hall` (three empty torn spaces for the remembered pictures)
 - `inkdeep`
 - `storybook_ball`
 - `goblin_hills`
