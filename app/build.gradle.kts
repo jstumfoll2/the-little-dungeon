@@ -122,7 +122,7 @@ android {
                 it.maxHeapSize = "3g"
                 // Say what is being drawn as it goes, so a slow or stuck screen shows up in the CI log.
                 it.testLogging { events("started", "passed", "failed", "skipped"); showStandardStreams = true; exceptionFormat = TestExceptionFormat.FULL }
-                it.timeout.set(Duration.ofMinutes(20))
+                it.timeout.set(Duration.ofMinutes(12))
             }
         }
     }

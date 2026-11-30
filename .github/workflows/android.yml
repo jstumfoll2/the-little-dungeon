@@ -34,7 +34,12 @@ jobs:
       # Every kind of beat drawn by the app at 16:9 and 20:9 (app/src/test/.../ScreenshotTest.kt).
       - name: Draw every screen
         timeout-minutes: 30
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
+        # If the screens take too long, every thread of every Java process is printed first, to show where it waits.
+        run: |
+          ./gradlew :app:testDebugUnitTest --stacktrace &
+          gradle=$!
+          ( sleep 480; echo "=== still drawing after 8 minutes: where every thread is ==="; for p in $(jps -q); do echo "--- $(jps -l | grep "^$p ")"; jcmd "$p" Thread.print | grep -v "^\s*- \(locked\|waiting\|parking\)" | head -300; done ) &
+          wait $gradle
       - name: Keep the screenshots with this run
         if: always()
         uses: actions/upload-artifact@v4
