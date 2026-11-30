@@ -17,6 +17,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import kotlin.random.Random
 
 /**
  * Every kind of beat drawn by the real app, with the real pictures, on a 16:9 and a 20:9 phone (roadmap step 4.6): the
@@ -60,7 +61,7 @@ abstract class ScreenshotTest(private val shape: String) {
             }
             compose.runOnUiThread { vm.home() }
         }
-        for (needed in listOf("Tell", "Choose", "Travel", "Ask")) assertTrue("no $needed beat was drawn: $shot", shot.any { it.startsWith(needed) })
+        for (needed in listOf("Tell", "Choose", "Travel", "Ask", "Found", "Night", "Shop")) assertTrue("no $needed beat was drawn: $shot", shot.any { it.startsWith(needed) })
     }
 
     /** What makes a beat look different: its kind, and for a puzzle, which puzzle. */
@@ -70,11 +71,14 @@ abstract class ScreenshotTest(private val shape: String) {
         else -> beat::class.simpleName ?: "Beat"
     }
 
+    private val random = Random(7)
+
     /** A reply that keeps the story going, as a child who gets everything right would. */
     private fun answer(beat: Beat): Reply = when (beat) {
         is Beat.Ask -> Reply.Solved(1, 0, 2_000)
-        is Beat.Choose -> Reply.Picked(0)
-        is Beat.Travel -> Reply.Picked(beat.routes.indexOfFirst { !it.blocked }.coerceAtLeast(0))
+        // Choices and roads are picked at random, so a talk that always offers "ask again" first is left and the story goes on.
+        is Beat.Choose -> Reply.Picked(random.nextInt(beat.options.size))
+        is Beat.Travel -> Reply.Picked(beat.routes.indices.filter { !beat.routes[it].blocked }.randomOrNull(random) ?: 0)
         is Beat.Roll -> Reply.Rolled(false, 1)
         else -> Reply.Next
     }
@@ -106,8 +110,8 @@ abstract class ScreenshotTest(private val shape: String) {
     }
 
     private companion object {
-        const val ADVENTURES = 3
-        const val MAX_STEPS = 600
+        const val ADVENTURES = 2
+        const val MAX_STEPS = 1_500
         const val SETTLE_MS = 1_500L
     }
 }
