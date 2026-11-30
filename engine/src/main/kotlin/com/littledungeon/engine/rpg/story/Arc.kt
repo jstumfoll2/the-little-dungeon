@@ -19,7 +19,19 @@ data class Variant(
  * One step on the peaceful way: a puzzle the boss sets (one of [PEACE_SKILLS]), and what is said before and after. When [skippedBy] is a flag the hero has
  * (something learned along the road), the boss says [skipNote] and goes straight to the next step: the hero already understands.
  */
-data class PeaceStep(val skill: Skill, val intro: String, val yay: String, val skippedBy: String? = null, val skipNote: String? = null)
+data class PeaceStep(
+    val skill: Skill,
+    val intro: String,
+    val yay: String,
+    val skippedBy: String? = null,
+    val skipNote: String? = null,
+    /**
+     * For an ordering step that tells this story's own events: its picture cards in the order they happened, of which the
+     * first [shown] are laid out and the child picks the next. Without cards an ordering step is things growing in size.
+     */
+    val pictures: List<String> = emptyList(),
+    val shown: Int = 0,
+)
 
 /**
  * Something the story shows when the hero first reaches a place: a clue, a sign, a letter. It can
@@ -69,6 +81,8 @@ sealed interface Climax {
         val friendSteps: List<PeaceStep> = emptyList(),
         val friendEnd: String? = null,
         val rivalMeeting: String? = null,
+        /** How the boss looks once it is a friend, when that is not how it looked before (the Ink Shadow becomes a paper sprite). */
+        val friendArt: String? = null,
     ) : Climax
 
     /** Puzzles and then the ending, with nobody to fight (Ruby's tapestry). [speaker] is the person setting them, if any. */
@@ -110,7 +124,7 @@ data class Cloud(val needs: Cond, val step: PeaceStep)
  * Someone at the party after the ending ([Arc.afterwordAt]): a person or a monster made a friend, on screen while [needs]
  * holds (always, when null). [id] is a person's id or a monster's id.
  */
-data class Guest(val id: String, val needs: Cond? = null)
+data class Guest(val id: String, val needs: Cond? = null, val art: String? = null)
 
 /** A place that glows on the map while [needs] holds: a friend's home in a finale. */
 data class Light(val placeId: String, val needs: Cond)

@@ -181,10 +181,11 @@ object CoreMonsters {
         ),
         Monster(
             "ink_shadow", "The Ink Shadow", Tier.BOSS, 62, 8, listOf(LETTERS, PATTERNS, COLORS, NUMBERS), Who.SHADOW,
-            "The Ink Shadow rises out of the Storybook. <shadow>Scribble, scribble, scribble. Everything is mine to scribble on.",
-            "The Ink Shadow shrinks into a tiny blot. <shadow>I only wanted to draw. Nobody ever gave me a page of my own.",
+            "The Ink Shadow towers up, made of every sad story it has eaten, with two big glowing eyes. <shadow>Go away! These stories are mine. I never had one of my own.",
+            "The Ink Shadow shrinks, and shrinks, into one small page. <shadow>I only wanted a story of my own.",
             "The Ink Shadow scribbles on you, and you wake up somewhere safe.",
-            coins = 20..30, drops = listOf(),
+            // Shrunk back into a single small page, which the hero keeps.
+            coins = 20..30, drops = listOf(Drop("shadow_page", 100)),
         ),
         Monster(
             "big_dragon", "The Dragon", Tier.BOSS, 68, 9, listOf(NUMBERS, ADDITION, COUNTING, COLORS, LETTERS), Who.DRAGON,

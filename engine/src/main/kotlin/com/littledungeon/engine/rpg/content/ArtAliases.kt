@@ -7,7 +7,7 @@ package com.littledungeon.engine.rpg.content
 object ArtAliases {
     val names: Map<String, String> = mapOf(
         "monster_bandit_bess" to "npc_bandit_bess",
-        "monster_ink_shadow" to "shadow",
+        "monster_ink_shadow" to "monster_ink_shadow_big",
         "monster_big_dragon" to "dragon_big",
         "npc_pip_bat" to "monster_bat",
         // Book Two friends who are first met as foes, and Princess Ruby, who has her own hero-sized painting.
@@ -20,7 +20,7 @@ object ArtAliases {
         "monster_grubnik" to "npc_grubnik",
         // Guardians and bosses of the new stories, painted as someone already drawn.
         "monster_ink_blot" to "npc_ink_shadow",
-        "monster_scribble_beast" to "monster_ink_shadow_big",
+        "monster_scribble_beast" to "monster_inky_imp",
         "monster_sign_troll" to "monster_cave_troll",
         "monster_flour_ghost" to "monster_ghost",
         "monster_ice_crab" to "monster_rock_crab",

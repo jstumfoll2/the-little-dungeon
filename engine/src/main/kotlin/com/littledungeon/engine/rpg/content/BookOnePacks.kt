@@ -193,6 +193,9 @@ object RubyPack : ContentPack {
 
     override val npcs = listOf(ruby, maud, tam, dash)
 
+    /** The torn tapestry's pictures, in the order the castle's story happened. */
+    private val tapestry = listOf("tapestry_castle", "tapestry_dragon", "tapestry_crown")
+
     val arc = Arc(
         id = "rubys_quest",
         title = "Ruby's Quest",
@@ -261,9 +264,18 @@ object RubyPack : ContentPack {
         ),
         climax = Climax.PuzzleScene(
             listOf(
-                PeaceStep(Skill.ORDERING, "<ruby>These pictures are the castle being built. What happened first?", "<ruby>Yes! The first stone, then the walls, then the towers."),
-                PeaceStep(Skill.ORDERING, "<ruby>Now the pictures of the first king and queen. Put them in order.", "<ruby>That is right. The tapestry is getting brighter!"),
-                PeaceStep(Skill.ORDERING, "<ruby>And the last ones, of me growing up. Which comes first?", "<ruby>A baby, a little girl, and me! We did it!"),
+                PeaceStep(
+                    Skill.ORDERING, "<ruby>The tapestry tells the castle's story, from the very beginning. But its pictures are all gone.",
+                    "<ruby>Yes! First, the castle was built.", pictures = tapestry, shown = 0,
+                ),
+                PeaceStep(
+                    Skill.ORDERING, "<ruby>After the castle was built, a visitor came flying over the towers.",
+                    "<ruby>The great red dragon! It came to say hello. It never carried anybody off.", pictures = tapestry, shown = 1,
+                ),
+                PeaceStep(
+                    Skill.ORDERING, "<ruby>And the last picture is of the day I became the princess.",
+                    "<ruby>My crown! The tapestry is whole again. Look, it is glowing!", pictures = tapestry, shown = 2,
+                ),
             ),
         ),
     )
@@ -330,6 +342,9 @@ object InkShadowPack : ContentPack {
         Objective.Part("run:picture_thread", "castle_whisperwood"),
     )
 
+    /** The Ink Shadow's own story, in picture cards: a blank page, lonely, eating the pages, then meeting the hero. */
+    private val shadowStory = listOf("story_blank", "story_lonely", "story_eating", "story_friend")
+
     val arc = Arc(
         id = "ink_shadow",
         title = "The Ink Shadow and the Storybook Ball",
@@ -363,7 +378,7 @@ object InkShadowPack : ContentPack {
                 Cond.Flag("rival:big_dragon"),
                 PeaceStep(
                     Skill.COUNTING,
-                    "A smoky cloud rolls in, gray like the big dragon's sad smoke. <pet>Another Shadow cloud. We fought the dragon, and it went home sad. Count to blow it away.",
+                    "A smoky cloud rolls in, gray like the big dragon's sad smoke. <pet>Another Shadow cloud. We fought the dragon, and it went home sad. Count the gems hidden in the smoke to blow it away.",
                     "Whoosh! The smoky cloud is gone. <pet>I hope the big dragon is happy now.",
                 ),
             ),
@@ -395,6 +410,8 @@ object InkShadowPack : ContentPack {
             Guest("bat_king", Cond.Flag("friend:bat_king")),
             Guest("kit_beaver", Cond.StoryDone("quiet_river")),
             Guest("beaver_queen", Cond.Flag("friend:beaver_queen")),
+            // The Ink Shadow itself, once it has a story of its own.
+            Guest("ink_shadow", Cond.Flag("friend:ink_shadow"), art = "npc_page_sprite"),
         ),
         missingGuests = "A few seats at the long table stay empty: the ones for friends you never got to make. <pet>Maybe next time they will come too.",
         // Every friend's home lights up on the map: they are all helping.
@@ -450,10 +467,20 @@ object InkShadowPack : ContentPack {
             ask = "What will you do about the Ink Shadow?",
             fightLabel = "Shine your friends' pictures",
             peaceLabel = "Listen to the Ink Shadow",
+            friendArt = "npc_page_sprite",
             peaceSteps = listOf(
-                PeaceStep(Skill.ORDERING, "<shadow>Nobody ever told my story. First I was a blank page, then I was lonely, then I ate the stories. Can you put my pictures in order?", "<shadow>That is my story. Nobody ever told it before."),
-                PeaceStep(Skill.LETTERS, "<shadow>A story needs a title. Will you help me find the first letter?", "<shadow>My very own letter! I love it."),
-                PeaceStep(Skill.ORDERING, "<shadow>And the last part of my story is you. What happened first, and what happened next?", "<shadow>And then I met you. That is the happy ending!"),
+                PeaceStep(
+                    Skill.ORDERING, "<shadow>Nobody ever told my story. Here is how it begins: first, I was a blank page, with nothing on me at all.",
+                    "<shadow>Then I was lonely. All on my own, with no story.", pictures = shadowStory, shown = 1,
+                ),
+                PeaceStep(
+                    Skill.ORDERING, "<shadow>I was so lonely, and so hungry for a story of my own.",
+                    "<shadow>I ate the Storybook's pages. I am sorry. I only wanted a story.", pictures = shadowStory, shown = 2,
+                ),
+                PeaceStep(
+                    Skill.ORDERING, "<shadow>And the last part of my story is you.",
+                    "<shadow>And then I met you, and we were friends. That is the happy ending!", pictures = shadowStory, shown = 3,
+                ),
             ),
         ),
     )

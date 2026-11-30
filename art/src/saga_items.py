@@ -322,6 +322,47 @@ def story_friend():
     return _card(_shade(60, 92, 1.0, "happy") + dragon + heart, bg="#ffe9b6")
 
 
+
+def _egg(x, y, s=1.0, crack=False):
+    """The baby dragon's speckled green egg, for the Lost Baby Dragon's story cards."""
+    body = (f'<path d="M{x} {y - 26 * s:.0f} C{x + 18 * s:.0f} {y - 26 * s:.0f} {x + 22 * s:.0f} {y + 2 * s:.0f} {x + 20 * s:.0f} {y + 10 * s:.0f} '
+            f'C{x + 18 * s:.0f} {y + 24 * s:.0f} {x - 18 * s:.0f} {y + 24 * s:.0f} {x - 20 * s:.0f} {y + 10 * s:.0f} '
+            f'C{x - 22 * s:.0f} {y + 2 * s:.0f} {x - 18 * s:.0f} {y - 26 * s:.0f} {x} {y - 26 * s:.0f} Z" fill="#bfe3c8" {S(INK, 3)}/>')
+    dots = "".join(f'<circle cx="{x + dx * s:.0f}" cy="{y + dy * s:.0f}" r="{r * s:.1f}" fill="#6fae8a"/>' for dx, dy, r in ((-8, -6, 3.5), (8, 4, 3), (-2, 12, 2.5), (10, -14, 2)))
+    shine = f'<ellipse cx="{x - 9 * s:.0f}" cy="{y - 12 * s:.0f}" rx="{3 * s:.0f}" ry="{6 * s:.0f}" fill="#fff" opacity="0.6"/>'
+    cr = (f'<path d="M{x - 19 * s:.0f} {y - 2 * s:.0f} l{7 * s:.0f} {-7 * s:.0f} l{6 * s:.0f} {8 * s:.0f} l{7 * s:.0f} {-9 * s:.0f} l{6 * s:.0f} {8 * s:.0f} l{7 * s:.0f} {-7 * s:.0f} l{6 * s:.0f} {6 * s:.0f}" '
+          f'stroke="{INK}" stroke-width="3" fill="none" stroke-linejoin="round"/>') if crack else ""
+    return body + dots + shine + cr
+
+
+def story_egg_snow():
+    """The Lost Baby Dragon's order puzzle, card 1: long ago, an egg all alone in the snow."""
+    flakes = "".join(f'<circle cx="{x}" cy="{y}" r="3" fill="#fff"/>' for x, y in ((48, 52), (70, 46), (104, 56), (114, 76), (52, 78), (92, 44)))
+    return _card(f'<path d="M38 104 Q80 92 122 104 V122 H38 Z" fill="#fbfdff" {S("#b8cce0", 2)}/>' + _egg(80, 92, 1.0) + flakes, bg="#9fc0e0")
+
+
+def story_egg_hatch():
+    """Card 2: the great red dragon curled round the egg to keep it warm, and the egg cracking."""
+    curl = (f'<path d="M38 122 C40 96 56 84 80 84 C108 84 122 98 122 122 Z" fill="#e23b3b" {S(INK, 3)}/>'
+            f'<path d="M50 112 C60 100 100 100 110 112" stroke="#b8242a" stroke-width="3" fill="none"/>'
+            f'<ellipse cx="108" cy="90" rx="14" ry="11" fill="#e23b3b" {S(INK, 3)}/><path d="M104 80 l4 -10 l5 9 Z" fill="#ffb03a" {S(INK, 2)}/>'
+            f'<path d="M104 90 q4 -3 8 0" stroke="{INK}" stroke-width="2.5" fill="none" stroke-linecap="round"/>')
+    glow = '<circle cx="80" cy="78" r="30" fill="#fff1b0" opacity="0.6"/>'
+    return _card(glow + curl + _egg(80, 80, 0.9, crack=True)
+                 + f'<path d="M58 54 l-6 -6 M102 54 l6 -6 M80 44 v-8" stroke="#ffb020" stroke-width="3" stroke-linecap="round"/>', bg="#fde6b8")
+
+
+def story_dragon_home():
+    """Card 3: the baby dragon home with you, snug in its basket bed at camp, with a heart."""
+    tent = f'<path d="M86 96 L106 56 L126 96 Z" fill="#d8763a" {S(INK, 3)}/><path d="M106 96 L100 80 L112 80 Z" fill="#4a3424"/>'
+    basket = (f'<path d="M44 96 H100 C99 112 90 120 72 120 C54 120 45 112 44 96 Z" fill="#c98a4a" {S(INK, 3)}/>'
+              f'<path d="M48 96 C56 88 88 88 96 96 Z" fill="#e0567a"/>')
+    dragon = (f'<ellipse cx="72" cy="86" rx="14" ry="10" fill="#6fcf6a" {S(INK, 2.5)}/><circle cx="72" cy="68" r="12" fill="#6fcf6a" {S(INK, 2.5)}/>'
+              f'<circle cx="68" cy="66" r="2.5" fill="{INK}"/><circle cx="78" cy="66" r="2.5" fill="{INK}"/>'
+              f'<path d="M68 73 q4 4 8 0" stroke="{INK}" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M64 57 l3 -7 l4 6 Z" fill="#ffd34d"/>')
+    heart = f'<path d="M98 56 C90 48 90 40 98 44 C106 40 106 48 98 56 Z" fill="#e0567a" {S(INK, 2)}/>'
+    return _card(f'<path d="M38 102 Q80 94 122 102 V122 H38 Z" fill="#8fc462"/>' + tent + dragon + basket + heart, bg="#ffe9b6")
+
 def dragon_scale():
     """Wren's golden dragon scale, her remembered picture for the finale."""
     return icon(G("s", "#ffcf4a", "radial"), (
@@ -373,6 +414,7 @@ ITEMS = {
     "tapestry_shadow": tapestry_shadow, "story_blank": story_blank, "story_lonely": story_lonely,
     "story_eating": story_eating, "story_friend": story_friend, "dragon_scale": dragon_scale, "kit_shell": kit_shell,
     "please_page": please_page, "plume_feather": plume_feather, "dragon_bed": dragon_bed,
+    "story_egg_snow": story_egg_snow, "story_egg_hatch": story_egg_hatch, "story_dragon_home": story_dragon_home,
 }
 
 

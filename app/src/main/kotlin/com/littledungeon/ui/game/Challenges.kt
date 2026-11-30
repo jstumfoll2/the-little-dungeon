@@ -98,6 +98,7 @@ import com.littledungeon.engine.rpg.learn.DirectionChallenge
 import com.littledungeon.engine.rpg.learn.MoreFewerChallenge
 import com.littledungeon.engine.rpg.learn.OddOneChallenge
 import com.littledungeon.engine.rpg.learn.OrderChallenge
+import com.littledungeon.engine.rpg.learn.StoryOrderChallenge
 import com.littledungeon.engine.rpg.learn.OrdinalChallenge
 import com.littledungeon.engine.rpg.learn.Way
 import com.littledungeon.engine.rpg.run.Beat
@@ -313,6 +314,7 @@ fun AskBeat(beat: Beat.Ask, sparkle: Boolean, say: (List<Speech>) -> Unit, celeb
             is PuzzleChallenge -> PuzzleRoom(c, turn, zone)
             is DirectionChallenge -> DirectionRoom(c, turn, zone)
             is OrderChallenge -> OrderRoom(c, turn, zone)
+            is StoryOrderChallenge -> StoryOrderRoom(c, turn, zone)
             is OddOneChallenge -> ThingRow(c, c.items, null, turn, zone)
             is OrdinalChallenge -> ThingRow(c, c.items, "→", turn, zone)
             is MoreFewerChallenge -> PilesRoom(c, c.thing, c.piles, null, turn, zone)
@@ -1484,6 +1486,27 @@ private fun OrderRoom(c: OrderChallenge, turn: Turn, z: Zone) {
     z.row(c.options.size, tile).forEachIndexed { i, x ->
         Tile(pick, i, Modifier.at(x, z.h * 0.76f, tile, tile).spot()) {
             Image(painterResource(res), null, Modifier.size(tile * scale(c.options[i])))
+        }
+    }
+}
+
+/** A story in picture cards: the ones that already happened in a row, an empty space, and the cards to choose from. */
+@Composable
+private fun StoryOrderRoom(c: StoryOrderChallenge, turn: Turn, z: Zone) {
+    val pick = remember { Pick(turn, c) }
+    val slot = z.tile(c.shown + 1, z.h * 0.3f)
+    z.row(c.shown + 1, slot).forEachIndexed { i, x ->
+        if (i < c.shown) {
+            Image(painterResource(Art.item(c.cards[i])), null, Modifier.at(x, z.h * 0.3f, slot, slot))
+        } else {
+            Box(Modifier.at(x, z.h * 0.3f, slot * 0.9f, slot * 0.9f).border(4.dp, Color.White, RoundedCornerShape(18.dp)))
+            if (turn.done) Image(painterResource(Art.item(c.next)), null, Modifier.at(x, z.h * 0.3f, slot, slot))
+        }
+    }
+    val tile = z.tile(c.options.size, z.h * 0.3f)
+    z.row(c.options.size, tile).forEachIndexed { i, x ->
+        Tile(pick, i, Modifier.at(x, z.h * 0.76f, tile, tile).spot()) {
+            Image(painterResource(Art.item(c.options[i])), null, Modifier.size(tile * 0.9f))
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.littledungeon.engine.rpg
 
+import com.littledungeon.engine.rpg.content.Content
 import com.littledungeon.engine.rpg.learn.Coach
 import com.littledungeon.engine.rpg.learn.CoinsChallenge
 import com.littledungeon.engine.rpg.learn.DirectionChallenge
@@ -8,6 +9,7 @@ import com.littledungeon.engine.rpg.learn.OddOneChallenge
 import com.littledungeon.engine.rpg.learn.OrderChallenge
 import com.littledungeon.engine.rpg.learn.OrdinalChallenge
 import com.littledungeon.engine.rpg.learn.SkillModules
+import com.littledungeon.engine.rpg.learn.StoryOrderChallenge
 import com.littledungeon.engine.rpg.run.PEACE_SKILLS
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,6 +46,19 @@ class SkillModulesTest {
             for (p in com.littledungeon.engine.model.Voice.pieces(com.littledungeon.engine.model.Speech.of(s)).filterIsInstance<com.littledungeon.engine.model.Voice.Piece.Say>()) {
                 assertTrue(p.text in recorded, "${m.skill}: ${p.text}")
             }
+        }
+    }
+
+    @Test
+    fun `a story told in picture cards asks for the card that really comes next`() {
+        val steps = Content.arcs.flatMap { it.climaxSteps }.filter { it.pictures.isNotEmpty() }
+        assertTrue(steps.size >= 7, "the tapestry, the Ink Shadow and the egg are told in cards")
+        for (step in steps) for (level in 1..5) for (seed in 1L..100L) {
+            val c = StoryOrderChallenge.make(level, seed, step.intro, step.pictures, step.shown)
+            assertEquals(step.pictures[step.shown], c.options[c.answer])
+            assertEquals(c.options.size, c.options.toSet().size, "$c")
+            assertTrue(c.optionCount in 2..3)
+            assertTrue(Coach.explain(c).isNotEmpty())
         }
     }
 }

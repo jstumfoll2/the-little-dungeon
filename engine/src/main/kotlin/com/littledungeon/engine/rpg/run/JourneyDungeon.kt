@@ -7,6 +7,7 @@ import com.littledungeon.engine.rpg.items.Obstacle
 import com.littledungeon.engine.rpg.learn.ChallengeFactory
 import com.littledungeon.engine.rpg.learn.Skill
 import com.littledungeon.engine.rpg.learn.SkillModules
+import com.littledungeon.engine.rpg.learn.StoryOrderChallenge
 import com.littledungeon.engine.rpg.learn.Thing
 import com.littledungeon.engine.rpg.learn.Words
 import com.littledungeon.engine.rpg.learn.Challenge
@@ -258,7 +259,8 @@ private fun Journey.bossChoice(l: Location, c: Climax.BossChoice, bossScene: Sce
 
 /** Who is at the party after the ending: each guest whose [com.littledungeon.engine.rpg.story.Guest.needs] holds, as they look. */
 internal fun Journey.guestsNow(): List<NpcView> = arc.guests.filter { it.needs == null || holds(it.needs) }.mapNotNull { g ->
-    content.npc(g.id)?.let { view(it) } ?: content.monster(g.id)?.let { NpcView(it.id, it.name, it.art, it.who) }
+    val v = content.npc(g.id)?.let { view(it) } ?: content.monster(g.id)?.let { NpcView(it.id, it.name, it.art, it.who) }
+    if (g.art != null) v?.copy(art = g.art) else v
 }
 
 /** The puzzles at the end of a story, peaceful and forgiving, because this is talking. Then [end]. */
@@ -287,7 +289,13 @@ private fun Journey.climaxPuzzles(l: Location, steps: List<PeaceStep>, i: Int, s
 }
 
 /** The puzzle a boss sets on the peaceful way, in the boss's own voice. */
-internal fun Journey.peaceChallenge(step: PeaceStep, who: Who?): Challenge = when (step.skill) {
+internal fun Journey.peaceChallenge(step: PeaceStep, who: Who?): Challenge = when {
+    // The story's own events, in picture cards.
+    step.pictures.isNotEmpty() -> StoryOrderChallenge.make(level(Skill.ORDERING), nextSeed(), step.intro, step.pictures, step.shown)
+    else -> plainPeaceChallenge(step, who)
+}
+
+private fun Journey.plainPeaceChallenge(step: PeaceStep, who: Who?): Challenge = when (step.skill) {
     Skill.LETTERS -> ChallengeFactory.letter(level(Skill.LETTERS), nextSeed(), step.intro)
     Skill.PATTERNS -> ChallengeFactory.pattern(level(Skill.PATTERNS), nextSeed(), step.intro)
     Skill.COLORS -> ChallengeFactory.color(level(Skill.COLORS), nextSeed(), step.intro, "gem", speaker = who ?: Who.NARRATOR)
@@ -307,7 +315,10 @@ val PEACE_SKILLS = setOf(Skill.LETTERS, Skill.PATTERNS, Skill.COLORS, Skill.NUMB
  * child chose is remembered. Only a boss is remembered as a friend or a rival.
  */
 private fun Journey.ending(l: Location, kind: String, said: String): List<JStep> {
-    val s = climaxScene(l).copy(mood = Mood.HAPPY, cleared = true)
+    val made = climaxScene(l).copy(mood = Mood.HAPPY, cleared = true)
+    // A boss who becomes a friend can change how it looks (the Ink Shadow, once it has a story, is a paper sprite).
+    val friendArt = (arc.climax as? Climax.BossChoice)?.friendArt?.takeIf { kind == "peace" }
+    val s = if (friendArt != null) made.copy(npc = made.npc?.copy(art = friendArt)) else made
     val id = "${arc.id}_${variant.id}_$kind"
     val turned = campaign.ended(world, arc.id)
     val bossId = arc.bossId
