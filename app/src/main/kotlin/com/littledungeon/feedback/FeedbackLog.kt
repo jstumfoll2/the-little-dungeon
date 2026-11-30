@@ -45,7 +45,8 @@ object FeedbackLog {
 
     /** Starts timing every frame (call on the main thread, once). A hitch of a tenth of a second or more is noted with the screen it happened on. */
     fun watchFrames() {
-        if (watching) return
+        // Robolectric (the screenshot tests) answers each frame request at once, so watching would never stop.
+        if (watching || Build.FINGERPRINT == "robolectric") return
         watching = true
         Choreographer.getInstance().postFrameCallback(object : Choreographer.FrameCallback {
             private var last = 0L
