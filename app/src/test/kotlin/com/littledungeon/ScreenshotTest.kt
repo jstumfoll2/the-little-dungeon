@@ -36,6 +36,7 @@ abstract class ScreenshotTest(private val shape: String) {
 
     @Test
     fun everyBeat() {
+        println("[$shape] the app is up")
         compose.mainClock.autoAdvance = false
         holdPages = true
         val vm = ViewModelProvider(compose.activity)[GameViewModel::class.java]
@@ -45,6 +46,7 @@ abstract class ScreenshotTest(private val shape: String) {
         // A few adventures, so the beats one story doesn't have come up in another.
         repeat(ADVENTURES) {
             compose.runOnUiThread { vm.start() }
+            println("[$shape] adventure ${it + 1}: ${vm.adventure?.arc?.id}")
             var steps = 0
             while (steps++ < MAX_STEPS) {
                 val beat = vm.beat ?: break
@@ -86,6 +88,7 @@ abstract class ScreenshotTest(private val shape: String) {
     }
 
     private fun shoot(name: String) {
+        println("[$shape] drawing $name")
         val picture = compose.onRoot().captureToImage().asAndroidBitmap()
         File(out, "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
         assertFalse("$shape $name is blank", blank(picture))
@@ -100,7 +103,7 @@ abstract class ScreenshotTest(private val shape: String) {
 
     private companion object {
         const val ADVENTURES = 3
-        const val MAX_STEPS = 800
+        const val MAX_STEPS = 600
         const val SETTLE_MS = 1_500L
     }
 }

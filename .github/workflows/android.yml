@@ -33,6 +33,7 @@ jobs:
         run: ./gradlew :engine:test :app:assembleRelease --stacktrace
       # Every kind of beat drawn by the app at 16:9 and 20:9 (app/src/test/.../ScreenshotTest.kt).
       - name: Draw every screen
+        timeout-minutes: 30
         run: ./gradlew :app:testDebugUnitTest --stacktrace
       - name: Keep the screenshots with this run
         if: always()
