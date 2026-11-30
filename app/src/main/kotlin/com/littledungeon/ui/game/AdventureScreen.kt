@@ -333,7 +333,7 @@ private fun TellBeat(lines: List<Speech>, say: (List<Speech>) -> Unit, next: () 
         delay(250)
         narrator.speak(lines)
         delay(if (narrator.talking) 600 else 150)
-        next()
+        if (!holdPages) next()
     }
     // With the voice off, a child who reads faster than the page turns taps anywhere to go on.
     if (!narrator.talking) Box(Modifier.fillMaxSize().clickable(NoRipple, null) { narrator.stop() })
@@ -399,7 +399,7 @@ private fun FoundBeat(beat: Beat.Found, say: (List<Speech>) -> Unit, celebrate: 
         pop.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 300f))
         narrator.speak(beat.lines)
         delay(500)
-        next()
+        if (!holdPages) next()
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val h = maxHeight

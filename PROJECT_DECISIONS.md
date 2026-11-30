@@ -1453,3 +1453,17 @@ device.
 
 **What might cause us to change it:** A real portrait layout.
 
+### 72. The story board is the checklist
+
+**Status:** Accepted · 2026-11-30
+
+**Decision:** What the story board promises is built and held by `StoryBoardTest`: rivals of Book One each leave a Shadow cloud (one
+more puzzle) in the finale and stay home from the Storybook Ball, while friends come and their homes light up on the map; guardians
+remember being befriended or beaten; Ruby's Quest opens by asking whether to believe Sir Dash; friends in the party solve one of the last
+puzzles. In Book Two, King Grubnik, Rascal and the Great Moon Wolf live in the kingdom once befriended and help, and the lost baby dragon
+is found past a snowy peak path (a dungeon one step harder than the child's level). The APK carries the narrator for 32-bit phones too
+(some Fire tablets), which adds roughly 15 MB (an estimate until the next build).
+
+**Why we made it:** Jason asked that nothing from the plan or the story board be left for later.
+
+**What might cause us to change it:** APK size on the tablet; if 32-bit isn't needed, drop `armeabi-v7a` from `abiFilters` and the fetch script.

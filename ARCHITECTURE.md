@@ -115,9 +115,10 @@ cloud backup; moving to a new device brings the save along (decision #18, `res/x
 
 Art is drawn as code in `art/src/*.py` (SVG), built into layered WebP pictures by `art/build.py` (Chromium and ffmpeg), and committed as
 `app/src/main/res/drawable-nodpi/art_*.webp`. `Rigs` stacks the layers of a character (body, gear, hat) and animates them; `Art.byName` finds a
-picture by name. The layers of every character, their order and pivots are listed once in the engine's `ArtManifest`; `Rigs` is built from
+picture by name in `ArtTable`, which the `artTable` Gradle task writes from the picture files at build time (no reflection). The layers of every character, their order and pivots are listed once in the engine's `ArtManifest`; `Rigs` is built from
 it. Every layer is painted on its character's whole canvas and is mostly empty, so `ui/art/Layers` cuts each one down to
-what is drawn when it is first loaded and keeps it in one shared cache (about 83% less memory than the whole pictures). Backdrops are 1920x1080 scenes. Known layering problems and the fix plan are in the review's section 6.
+what is drawn when it is first loaded and keeps it in one shared cache (about 83% less memory than the whole pictures). The characters of
+the next few beats (`Journey.upcoming`) are loaded in the background while the current one plays. Backdrops are 1920x1080 scenes. Known layering problems and the fix plan are in the review's section 6.
 
 ### Sound
 
@@ -131,10 +132,14 @@ Spoken words are the recordings above. Sound effects are small files in `assets/
   guessed from where they sit, no forced fights, a sitting is about ten minutes, and one child playing thirty adventures reads both books).
   `./gradlew :engine:balanceReport` prints the full table. `StoryContractTest` holds every story to its promises.
 - The `check` job runs the engine tests (all but the slow voice catalog), builds the release app, and checks the art layers against the
-  manifest (`scripts/art-review.py --check`).
+  manifest (`scripts/art-review.py --check`, which also fails a hat that comes down over the eyes), then draws every kind of beat at
+  16:9 and 20:9 (`app/src/test/.../ScreenshotTest.kt`, Robolectric); the pictures are kept with the run as `screenshots`.
 - The `Build` workflow: fetches the voice, lists and records every sentence, runs the engine tests, builds the debug APK, prints the balance
   report in the run summary, and on `main` publishes a new numbered release (`build-N`) with the APK (decision #65).
-- The app has no tests yet (they need the Android SDK); screenshot tests are step 4.6 of the plan.
+- Voice recordings: a pull request's run keeps its recordings as a `voice-cache` file, and the run on `main` after it merges brings
+  them back, so main doesn't record them again.
+- Playtest notes say how smoothly the game ran: frame times over the last ten seconds, every hitch of a tenth of a second or more, and
+  memory in use.
 
 ## Dependencies
 

@@ -31,6 +31,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Test the engine and build the app
         run: ./gradlew :engine:test :app:assembleRelease --stacktrace
+      # Every kind of beat drawn by the app at 16:9 and 20:9 (app/src/test/.../ScreenshotTest.kt).
+      - name: Draw every screen
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
+      - name: Keep the screenshots with this run
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: app/build/screenshots
+          if-no-files-found: ignore
       # Every character's layers on one canvas, none empty, faces inside heads, hats above the eyes, backdrops 16:9 (scripts/art-review.py).
       - name: Check the art
         run: |

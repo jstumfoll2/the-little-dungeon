@@ -110,6 +110,14 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // The screenshot tests draw the real screens with the real pictures (Robolectric).
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all { it.maxHeapSize = "3g" }
+        }
+    }
 }
 
 dependencies {
@@ -129,4 +137,9 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     // Installs the startup profiles Compose ships with, so a sideloaded APK is smooth from its first launch.
     implementation(libs.androidx.profileinstaller)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
 }
