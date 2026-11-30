@@ -1,10 +1,8 @@
 package com.littledungeon
 
 import android.graphics.Bitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
+import android.graphics.Canvas
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onRoot
 import androidx.lifecycle.ViewModelProvider
 import com.littledungeon.engine.rpg.run.Beat
 import com.littledungeon.engine.rpg.run.Reply
@@ -89,7 +87,13 @@ abstract class ScreenshotTest(private val shape: String) {
 
     private fun shoot(name: String) {
         println("[$shape] drawing $name")
-        val picture = compose.onRoot().captureToImage().asAndroidBitmap()
+        // The window drawn straight onto a picture: the test's own capture waits for a real frame, which a paused clock never gives.
+        var drawn: Bitmap? = null
+        compose.runOnUiThread {
+            val window = compose.activity.window.decorView
+            drawn = Bitmap.createBitmap(window.width.coerceAtLeast(1), window.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888).also { window.draw(Canvas(it)) }
+        }
+        val picture = drawn!!
         File(out, "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
         assertFalse("$shape $name is blank", blank(picture))
     }
