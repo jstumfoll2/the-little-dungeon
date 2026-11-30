@@ -81,7 +81,7 @@ private fun Journey.storyRooms(l: Location, i: Int): List<JStep> {
         dungeonRooms[l.id] = i
         listOf(tell(sceneAt(l), say.thrownOut(l.name)))
     }
-    RoomKind.learningRooms.firstOrNull { it.skill == skill }?.let { kind -> return roomPuzzle(kind, s, solved, failed) }
+    RoomKind.learningRooms.firstOrNull { it.skill == skill }?.let { kind -> return roomPuzzle(kind, s, solved, failed, stretch = l.stretch) }
     val module = requireNotNull(SkillModules[skill]) { "${l.id}: $skill is neither a puzzle room nor a puzzle module" }
     val intro = when (skill) {
         Skill.DIRECTIONS -> rooms.directionsRoom()
@@ -91,21 +91,24 @@ private fun Journey.storyRooms(l: Location, i: Int): List<JStep> {
         Skill.MORE_FEWER -> rooms.moreFewerRoom()
         else -> rooms.coinsRoom()
     }
-    val c = module.make(level(skill), nextSeed())
+    val c = module.make(if (l.stretch) stretchLevel(skill) else level(skill), nextSeed())
     return listOf(
         tell(s, intro),
         askOnce(s, c, rooms.storyRoomOops(), rooms.storyRoomYay(), Obstacle.RIDDLE, onWin = { solved() }, onFail = { listOf(tell(s, say.failedFor(Obstacle.RIDDLE))) + failed() }),
     )
 }
 
+/** The hardest the child can do in [skill]: one level above where they are, up to the top. */
+internal fun Journey.stretchLevel(skill: Skill): Int = (skills.level(skill) + 1).coerceAtMost(com.littledungeon.engine.rpg.learn.SkillBook.MAX)
+
 /** Where a room of this kind is drawn, and who is in it. */
 internal fun Journey.roomScene(kind: RoomKind): Scene =
     scene(placeOf(kind), *(if (kind == RoomKind.CRYSTAL_CAVE) arrayOf(Actor.WIZARD) else emptyArray()))
 
 /** One room of one kind: a short scene, then its puzzle with one try. */
-internal fun Journey.roomPuzzle(kind: RoomKind, s: Scene, solved: () -> List<JStep>, failed: () -> List<JStep>): List<JStep> {
+internal fun Journey.roomPuzzle(kind: RoomKind, s: Scene, solved: () -> List<JStep>, failed: () -> List<JStep>, stretch: Boolean = false): List<JStep> {
     val seed = nextSeed()
-    fun lv(skill: Skill) = level(skill)
+    fun lv(skill: Skill) = if (stretch) stretchLevel(skill) else level(skill)
     val (intro, c, oops, yay, obstacle) = when (kind) {
         RoomKind.RUNE_DOOR -> Room5(rooms.runeDoor(), ChallengeFactory.pattern(lv(Skill.PATTERNS), seed), rooms.runeOops(), rooms.runeYay(), Obstacle.RIDDLE)
         RoomKind.BRIDGE -> Room5(rooms.bridge(), ChallengeFactory.count(lv(Skill.COUNTING), seed, Thing.STONE, "How many stones are on the bridge?"), rooms.bridgeOops(), rooms.bridgeYay(), Obstacle.CROSS)
@@ -137,10 +140,28 @@ internal fun vaultStory(have: Int, more: Int, missing: Boolean): String =
 
 private data class Room5(val intro: String, val c: com.littledungeon.engine.rpg.learn.Challenge, val oops: String, val yay: String, val obstacle: Obstacle)
 
+/**
+ * The guardian at the end of a dungeon, remembered from one adventure to the next: one made a friend (with a Friendship
+ * Cookie) hands over what it keeps without a fight; one that was beaten remembers it, and wants another go.
+ */
 private fun Journey.guardian(l: Location): List<JStep> {
     val g = l.guardian?.let { content.monster(it) } ?: return finishDungeon(l)
     val s = sceneAt(l)
-    return listOf(tell(s, say.guardianAhead())) + battle(g, s.place, onWin = { finishDungeon(l) })
+    if (hasFlag("friend:${g.id}")) return listOf(tell(s.copy(npc = NpcView(g.id, g.name, g.art, g.who)), say.guardianFriend(g.name))) + finishDungeon(l)
+    val ahead = if (hasFlag("rival:${g.id}")) say.guardianRival(g.name) else say.guardianAhead()
+    // Every guardian can be won over with a Friendship Cookie.
+    return listOf(tell(s, ahead)) + battle(
+        g.copy(befriendable = true), s.place,
+        onWin = {
+            setFlag("rival:${g.id}")
+            finishDungeon(l)
+        },
+        onBefriend = {
+            clearFlag("rival:${g.id}")
+            setFlag("friend:${g.id}")
+            finishDungeon(l)
+        },
+    )
 }
 
 private fun Journey.finishDungeon(l: Location): List<JStep> {
@@ -179,6 +200,18 @@ internal fun Journey.lairArrival(l: Location): List<JStep> {
         steps += tell(s, arc.gateOpens)
     }
     val scene = climaxScene(l)
+    // A finale counts the rivals of the book, gently: a Shadow cloud for each, cleared with one puzzle, whatever is answered.
+    val clouds = arc.clouds.filter { holds(it.needs) }.map { it.step }
+    if (clouds.isNotEmpty() && "run:clouds" !in runFlags) {
+        runFlags += "run:clouds"
+        return steps + climaxPuzzles(l, clouds, 0, s, voice = null) { climax(l, scene) }
+    }
+    return steps + climax(l, scene)
+}
+
+/** The end of the story itself, once the way into the lair is open. */
+private fun Journey.climax(l: Location, scene: Scene): List<JStep> {
+    val steps = mutableListOf<JStep>()
     when (val c = arc.climax) {
         is Climax.BossChoice -> steps += bossChoice(l, c, scene)
         is Climax.PuzzleScene -> {
@@ -223,20 +256,32 @@ private fun Journey.bossChoice(l: Location, c: Climax.BossChoice, bossScene: Sce
     return steps
 }
 
+/** Who is at the party after the ending: each guest whose [com.littledungeon.engine.rpg.story.Guest.needs] holds, as they look. */
+internal fun Journey.guestsNow(): List<NpcView> = arc.guests.filter { it.needs == null || holds(it.needs) }.mapNotNull { g ->
+    content.npc(g.id)?.let { view(it) } ?: content.monster(g.id)?.let { NpcView(it.id, it.name, it.art, it.who) }
+}
+
 /** The puzzles at the end of a story, peaceful and forgiving, because this is talking. Then [end]. */
-private fun Journey.climaxPuzzles(l: Location, steps: List<PeaceStep>, i: Int, s: Scene, end: () -> List<JStep>): List<JStep> {
+private fun Journey.climaxPuzzles(l: Location, steps: List<PeaceStep>, i: Int, s: Scene, voice: Who? = s.npc?.who, end: () -> List<JStep>): List<JStep> {
     if (i >= steps.size) return end()
     val step = steps[i]
     // Something learned along the road can spare the hero a puzzle: they already understand.
     if (step.skippedBy != null && hasFlag(step.skippedBy)) {
-        return listOfNotNull(step.skipNote?.let { tell(s, it) }) + climaxPuzzles(l, steps, i + 1, s, end)
+        return listOfNotNull(step.skipNote?.let { tell(s, it) }) + climaxPuzzles(l, steps, i + 1, s, voice, end)
     }
-    val c = peaceChallenge(step, s.npc?.who)
+    // A friend in the party who knows this kind of puzzle solves one of them, once an adventure (Ruby puts pictures in order).
+    // Never the first: the child always does some of the ending.
+    if (i > 0) partyHelper(step.skill)?.takeIf { it.spareLine != null }?.let { friend ->
+        runFlags += "helped:${friend.id}"
+        return listOf(tell(s, step.intro, "<${friend.who.tag}>${friend.spareLine}", step.yay)) +
+            climaxPuzzles(l, steps, i + 1, s, voice, end)
+    }
+    val c = peaceChallenge(step, voice)
     return listOf(
         JStep(Beat.Ask(s, c, Speech.of(say.peaceOops()), Speech.of(step.yay))) { reply ->
             val r = reply as? Reply.Solved ?: Reply.Solved(1, 0, 0)
             record(c, r.tries, r.hints, r.millis)
-            climaxPuzzles(l, steps, i + 1, s, end)
+            climaxPuzzles(l, steps, i + 1, s, voice, end)
         },
     )
 }
@@ -284,7 +329,16 @@ private fun Journey.ending(l: Location, kind: String, said: String): List<JStep>
     lastEnding = id
     finishing = true
     val steps = mutableListOf(tell(s, said))
-    variant.afterword?.let { steps += tell(arc.afterwordAt?.let { at -> s.copy(place = Place(at)) } ?: s, it) }
+    variant.afterword?.let { words ->
+        val at = arc.afterwordAt
+        if (at == null) {
+            steps += tell(s, words)
+        } else {
+            // The party: every friend made comes, and only friends. Someone who was beaten instead stays at home.
+            val party = s.copy(place = Place(at), npc = null, guests = guestsNow())
+            steps += tell(party, words, arc.missingGuests?.takeIf { arc.guests.any { g -> (g.needs as? com.littledungeon.engine.rpg.story.Cond.Flag)?.name?.let { hasFlag(it.replace("friend:", "rival:")) } == true } })
+        }
+    }
     steps += item(s, "storybook_page").take(1)
     if (turned.bookDone) {
         steps += tell(s, say.pageFound(), say.bookWhole(turned.book.pages, turned.book.title))

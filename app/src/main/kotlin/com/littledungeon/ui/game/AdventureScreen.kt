@@ -82,7 +82,13 @@ import com.littledungeon.ui.art.DieFace
 import com.littledungeon.ui.art.HueMark
 import com.littledungeon.ui.art.Mood
 import com.littledungeon.ui.art.Picto
+import com.littledungeon.ui.art.Layers
 import com.littledungeon.ui.art.Rigs
+import com.littledungeon.ui.art.layers
+import androidx.compose.ui.platform.LocalContext
+import com.littledungeon.engine.rpg.run.Scene
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.random.Random
@@ -119,6 +125,15 @@ fun AdventureScreen(vm: GameViewModel) {
     LaunchedEffect(vm.beatNumber) {
         beat.speech().forEach { narrator.prepare(it) }
         adventure.upcoming.forEach { next -> next.speech().forEach { narrator.prepare(it) } }
+    }
+
+    // And their characters: the people of the next scenes are decoded in the background, not as they step on stage.
+    val resources = LocalContext.current.resources
+    LaunchedEffect(vm.beatNumber) {
+        withContext(Dispatchers.Default) {
+            val ahead = adventure.upcoming.take(3).flatMap { it.scene.artNames() }.distinct()
+            runCatching { Layers.warm(resources, ahead.flatMap { Rigs.byArt(it).layers }.distinct()) }
+        }
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -234,16 +249,37 @@ private fun Cast(beat: Beat, interactive: Boolean, who: Who?, heroMood: Mood, ba
             Modifier.at(w * 0.24f, h * 0.72f, h * 0.48f, h * 0.48f), voice = voice(Who.RUBY),
         )
     }
-    Character(
+    // A friend travelling along with no place of their own (Grubnik, Rascal, the Moon Wolf) walks where Ruby would.
+    val friend = scene.friends.firstOrNull()?.takeIf { !ruby }
+    friend?.let { f ->
+        Character(
+            Rigs.byArt(f.art), if (who == f.who) Mood.TALKING else if (happy) Mood.HAPPY else Mood.CALM,
+            Modifier.at(w * 0.24f, h * 0.72f, h * 0.46f, h * 0.46f), voice = voice(f.who),
+        )
+    }
+    // The baby dragon is not on stage while it is lost.
+    if (Actor.COMPANION in scene.cast) Character(
         Rigs.babyDragon,
         when {
             who == Who.PET -> Mood.TALKING
             heroState == Mood.HAPPY -> Mood.HAPPY
             else -> Mood.CALM
         },
-        Modifier.at(w * if (ruby) 0.34f else 0.27f, h * 0.8f, h * 0.36f, h * 0.36f),
+        Modifier.at(w * if (ruby || friend != null) 0.34f else 0.27f, h * 0.8f, h * 0.36f, h * 0.36f),
         voice = voice(Who.PET),
     )
+    // A party (the Storybook Ball): every guest in a row across the stage, the speaker's mouth moving.
+    if (scene.guests.isNotEmpty() && beat !is Beat.Ask) {
+        val row = scene.guests.take(7)
+        val step = 0.52f / row.size.coerceAtLeast(1)
+        row.forEachIndexed { i, g ->
+            val size = h * (if (row.size > 4) 0.34f else 0.42f)
+            Character(
+                Rigs.byArt(g.art), if (who == g.who) Mood.TALKING else Mood.HAPPY,
+                Modifier.at(w * (0.44f + step * (i + 0.5f)), h * (if (i % 2 == 0) 0.74f else 0.68f), size, size), facingLeft = true, voice = voice(g.who),
+            )
+        }
+    }
     val npcMood = when (scene.mood) {
         SceneMood.HAPPY -> Mood.HAPPY
         SceneMood.CALM -> Mood.CALM
@@ -757,3 +793,6 @@ private fun Dots(count: Int, dot: Dp) {
     }
 }
 
+/** The art of everyone a scene puts on stage from the open content (the fixed cast is loaded once, up front). */
+private fun Scene.artNames(): List<String> =
+    listOfNotNull(npc?.art, battle?.foe?.art) + friends.map { it.art } + guests.map { it.art }

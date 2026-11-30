@@ -44,6 +44,11 @@ data class Location(
      * Undercroft: dice, then pictures in order). Each is a puzzle room's skill or a puzzle module's.
      */
     val puzzles: List<com.littledungeon.engine.rpg.learn.Skill> = emptyList(),
+    /**
+     * A last dungeon that asks the hardest the child can do: every puzzle one level above where they are (up to the top),
+     * and never the easier warm-up (snowy Dragon's Peak, at the end of Book Two).
+     */
+    val stretch: Boolean = false,
     /** Null for a place always on the map; otherwise it appears only once this is true (Castle Whisperwood, the Goblin Den). */
     val shownWhen: Cond? = null,
 )

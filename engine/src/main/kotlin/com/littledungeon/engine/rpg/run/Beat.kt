@@ -73,6 +73,10 @@ data class Scene(
     val battle: BattleView? = null,
     /** The story is set in winter: the map is drawn snowy. */
     val winter: Boolean = false,
+    /** Friends travelling with the hero who have no place of their own on stage ([Npc.actor]): drawn beside the hero. */
+    val friends: List<NpcView> = emptyList(),
+    /** Everyone at a party (the Storybook Ball): drawn in a row across the stage. */
+    val guests: List<NpcView> = emptyList(),
 )
 
 /** A picture choice: [icon] is a painted icon (`art_<icon>`) the child taps; the narrator says [said]. */
@@ -140,7 +144,11 @@ sealed interface Beat {
     /**
      * Pick where to go on the map of the kingdom. Reply [Reply.Picked] with the index of the route.
      */
-    data class Travel(override val scene: Scene, val prompt: List<Speech>, val here: String, val routes: List<Route>) : Beat
+    data class Travel(
+        override val scene: Scene, val prompt: List<Speech>, val here: String, val routes: List<Route>,
+        /** Places glowing on the map: every friend's home, in a finale. */
+        val lit: Set<String> = emptySet(),
+    ) : Beat
 
     /** A shop. Reply [Reply.Bought] to buy something (the shop shows again), or [Reply.Next] to leave. */
     data class Shop(

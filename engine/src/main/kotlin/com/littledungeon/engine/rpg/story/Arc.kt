@@ -88,6 +88,33 @@ sealed interface Climax {
     data class Ending(val icon: String, val label: String, val says: String, val kind: String)
 }
 
+/**
+ * A choice at camp, after the setup: how the hero takes the news (Ruby's Quest: believe the knight, or go and find out).
+ * Every option goes on to the same adventure; what was picked is remembered for the adventure ([OpeningOption.flag]).
+ */
+data class Opening(val ask: String, val options: List<OpeningOption>) {
+    init {
+        require(options.size in 2..4) { "an opening choice has two to four pictures" }
+    }
+}
+
+data class OpeningOption(val icon: String, val label: String, val says: String, val flag: String? = null)
+
+/**
+ * A Shadow cloud in a finale: a quick puzzle set at the lair, before the climax, only while [needs] holds (a boss of an
+ * earlier chapter was beaten instead of befriended). Rivals count, gently: every cloud is cleared whatever is answered.
+ */
+data class Cloud(val needs: Cond, val step: PeaceStep)
+
+/**
+ * Someone at the party after the ending ([Arc.afterwordAt]): a person or a monster made a friend, on screen while [needs]
+ * holds (always, when null). [id] is a person's id or a monster's id.
+ */
+data class Guest(val id: String, val needs: Cond? = null)
+
+/** A place that glows on the map while [needs] holds: a friend's home in a finale. */
+data class Light(val placeId: String, val needs: Cond)
+
 /** How the way to go is shown on the map. */
 enum class Guide {
     /** The baby dragon points along the best road, and it glows. */
@@ -131,6 +158,16 @@ data class Arc(
     val clues: List<Clue> = emptyList(),
     /** Where the afterword is told, when it is somewhere else (the Storybook Ball, at the castle): a backdrop name. */
     val afterwordAt: String? = null,
+    /** A choice at camp after the setup, if the story has one. */
+    val opening: Opening? = null,
+    /** Shadow clouds set at the lair before the climax, one for each that [Cloud.needs] (a finale counting rivals). */
+    val clouds: List<Cloud> = emptyList(),
+    /** Who comes to the party where the afterword is told ([afterwordAt]). Someone not here is not shown. */
+    val guests: List<Guest> = emptyList(),
+    /** Said at the party when a guest who comes as a friend (`friend:<id>`) stays at home, because they were beaten instead. */
+    val missingGuests: String? = null,
+    /** Places that glow on the map while this story is told: every friend's home, in a finale. */
+    val lights: List<Light> = emptyList(),
     /** "winter" for a story told in the snow: winter backdrops where they are painted, and the snowy roads closed. */
     val season: String? = null,
     /** How the way is shown on the map: the baby dragon points ([Guide.PET]), or the way is only said aloud ([Guide.DIRECTIONS]). */
@@ -155,5 +192,5 @@ data class Arc(
             is Climax.BossChoice -> c.peaceSteps + c.friendSteps
             is Climax.PuzzleScene -> c.steps
             is Climax.Circuit -> emptyList()
-        }
+        } + clouds.map { it.step }
 }

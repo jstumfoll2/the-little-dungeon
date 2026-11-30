@@ -53,6 +53,11 @@ object Layers {
         return layer
     }
 
+    /** Loads [ids] now (call off the main thread), so the characters of the next scene come on stage without a hitch. */
+    fun warm(resources: Resources, ids: Collection<Int>) {
+        ids.forEach { if (cache.get(it) == null) get(resources, it) }
+    }
+
     private fun load(resources: Resources, @DrawableRes id: Int): CutPicture {
         // A picture painted bigger than any screen draws it (the rune door is 1800 by 2100) is read at half size.
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true; inScaled = false }

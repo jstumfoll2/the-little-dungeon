@@ -15,7 +15,7 @@ object CoreKingdom {
         Location("camp", "Hatchling Camp", CAMP, 0.07f, 0.55f, "Home sweet home: the camp where every adventure begins.", residents = listOf("professor_hoot", "snig"), winterTheme = "camp_winter"),
         Location("meadow", "Sleepy Meadow", WILD, 0.14f, 0.20f, "A quiet meadow full of nodding flowers and sleepy bees.", residents = listOf("henrietta_hen")),
         Location("fairy_ring", "Fairy Ring", WILD, 0.15f, 0.82f, "A ring of mushrooms glows softly in the shade.", residents = listOf("fern_fairy")),
-        Location("mossbrook", "Mossbrook", TOWN, 0.25f, 0.38f, "A cozy village beside a bubbling stream.", residents = listOf("mayor_tilly", "baker_bun", "healer_willow"), shops = listOf("bakery", "healer")),
+        Location("mossbrook", "Mossbrook", TOWN, 0.25f, 0.38f, "A cozy village beside a bubbling stream.", residents = listOf("mayor_tilly", "baker_bun", "healer_willow", "king_grubnik"), shops = listOf("bakery", "healer")),
         Location("old_bridge", "Old Stone Bridge", WILD, 0.30f, 0.58f, "A mossy stone bridge arches over the river.", residents = listOf("grumble")),
         Location("sunken_crypt", "The Sunken Crypt", DUNGEON, 0.31f, 0.86f, "Old stone steps lead down into a crypt full of rattling noises.", guardian = "captain_rattlebones", rooms = 3),
         Location("hermit_hill", "Hermit's Hill", WILD, 0.40f, 0.22f, "A windy hill with one tiny round door in its side.", residents = listOf("hazel_hermit")),

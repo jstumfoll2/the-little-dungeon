@@ -72,7 +72,11 @@ internal fun Journey.travel(): List<JStep> {
     val roads = roadsHere()
     // Never leave the hero with every road closed: the ones closed for a while open again (a lair has only two roads).
     if (roads.isNotEmpty() && roads.all { isClosed(it) }) roads.forEach { closed.remove(it.id) }
-    val marked = markedRoad(roads)
+    // A friend who knows the way (the Moon Wolf) lights the right road once, in a story where nobody points.
+    val lighter = if (arc.guide == Guide.DIRECTIONS && markedRoad(roads) == null) partyHelper(com.littledungeon.engine.rpg.learn.Skill.DIRECTIONS)?.takeIf { it.spareLine != null } else null
+    val lit = lighter?.let { bestRoad(roads) }
+    if (lighter != null && lit != null) runFlags += "helped:${lighter.id}"
+    val marked = markedRoad(roads) ?: lit
     val routes = roads.map { r ->
         val to = kingdom.location(r.other(here))
         val terrain = terrainOf(r)
@@ -84,10 +88,12 @@ internal fun Journey.travel(): List<JStep> {
         )
     }
     // With no road pointed out, the way is said: up or down, left or right, as the map shows it.
-    val way = if (arc.guide == Guide.DIRECTIONS) bestRoad(roads)?.let { wayTo(kingdom.location(here), kingdom.location(it.other(here))) } else null
-    val prompt = Speech.of(listOfNotNull(say.travelPrompt(kingdom.location(here).name), way).joinToString(" "))
+    val way = if (arc.guide == Guide.DIRECTIONS && lit == null) bestRoad(roads)?.let { wayTo(kingdom.location(here), kingdom.location(it.other(here))) } else null
+    val prompt = Speech.of(listOfNotNull(say.travelPrompt(kingdom.location(here).name), way).joinToString(" ")) +
+        (lighter?.takeIf { lit != null }?.let { Speech.of("<${it.who.tag}>${it.spareLine}") } ?: emptyList())
+    val glowing = arc.lights.filter { holds(it.needs) && kingdom.locationOrNull(it.placeId) != null }.map { it.placeId }.toSet()
     return listOf(
-        JStep(Beat.Travel(Scene(Place.WORLD_MAP, cast, winter = winter), prompt, here, routes)) { reply ->
+        JStep(Beat.Travel(JourneyStory.mapScene(this), prompt, here, routes, glowing)) { reply ->
             val index = ((reply as? Reply.Picked)?.index ?: 0).coerceIn(routes.indices)
             // A closed road can't be taken; the first open one is taken instead.
             val road = roads[index].takeUnless { isClosed(it) } ?: roads.firstOrNull { !isClosed(it) } ?: roads[index]

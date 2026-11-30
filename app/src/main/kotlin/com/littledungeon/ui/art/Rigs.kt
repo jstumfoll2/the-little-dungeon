@@ -64,6 +64,9 @@ data class Rig(
 
 enum class Mood { CALM, TALKING, HAPPY, SCARED, LISTENING }
 
+/** Every painted layer [Rig] draws, faces included: what to load before it comes on stage. */
+val Rig.layers: List<Int> get() = pieces.map { it.res }.filter { it != 0 } + listOf(eyeOpen, eyeClosed, mouthCalm, mouthHappy, mouthTalk)
+
 /**
  * The characters, built from the engine's art manifest ([ArtManifest]): the same layers, order and pivots the art review
  * tool stacks and the layer checks read. A layer that is not painted is left out, so a missing picture never crashes.

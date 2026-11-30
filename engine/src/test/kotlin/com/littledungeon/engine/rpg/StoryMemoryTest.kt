@@ -189,6 +189,11 @@ class StoryMemoryTest {
                 m.effects.forEach(::effect)
             }
             arc.climaxSteps.forEach { s -> s.skippedBy?.let { read += it } }
+            // A choice at camp remembers what was picked; Shadow clouds, guests and lights read what the world remembers.
+            set += arc.opening?.options.orEmpty().mapNotNull { it.flag }
+            arc.clouds.forEach { cond(it.needs) }
+            arc.guests.mapNotNull { it.needs }.forEach(::cond)
+            arc.lights.forEach { cond(it.needs) }
         }
         // The quest book reads flags too, and so do the story's clues in it.
         for (q in Content.quests) (q.starts + q.done + q.steps.flatMap { it.until + it.knows }).forEach(::cond)

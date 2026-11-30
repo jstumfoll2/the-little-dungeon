@@ -195,6 +195,16 @@ internal class JourneyLines(private var r: Random) {
 
     fun thrownOut(name: String) = pick("The dungeon rumbles, and you tumble out of $name.", "Whoosh! You are pushed back out of $name. <pet>We can try again later!")
 
+    fun guardianFriend(name: String) = pick(
+        "$name waves from the end of the hall. It is your friend now! <pet>Hello, friend! It is giving us what it keeps, no fighting at all.",
+        "At the end of the hall, $name smiles. You made friends last time, so it just hands over what it keeps. <pet>Friends do not fight!",
+    )
+
+    fun guardianRival(name: String) = pick(
+        "At the end of the hall stands $name. It remembers you! <pet>It wants another try, because we beat it last time.",
+        "$name is waiting at the end of the hall, and it has not forgotten you. <pet>It wants to try again. Maybe this time we can be friends.",
+    )
+
     fun guardianAhead() = pick("Something big is waiting at the end of the hall.", "At the end of the hall, a guardian stands in the way.")
 
     fun dungeonDone(name: String) = pick("You explored all of $name. What a brave adventurer!", "$name is cleared. <pet>We are a great team!")

@@ -1,7 +1,9 @@
 package com.littledungeon.feedback
 
 import android.os.Build
+import android.os.Debug
 import android.os.SystemClock
+import android.view.Choreographer
 import com.littledungeon.engine.model.Voice
 import com.littledungeon.engine.rpg.run.Beat
 
@@ -12,6 +14,8 @@ import com.littledungeon.engine.rpg.run.Beat
  */
 object FeedbackLog {
     private const val KEEP = 120
+    private const val FRAMES = 600
+    private const val HITCH = 100f
     private val events = ArrayDeque<String>()
     private val started = SystemClock.elapsedRealtime()
 
@@ -31,6 +35,57 @@ object FeedbackLog {
      */
     @Volatile
     var replayData: () -> String = { "" }
+
+    // ------------------------------------------------------------ how smoothly the game runs (the performance pass)
+
+    /** The time between the last [FRAMES] frames, in milliseconds, round and round. */
+    private val frames = FloatArray(FRAMES)
+    private var frameCount = 0
+    private var watching = false
+
+    /** Starts timing every frame (call on the main thread, once). A hitch of a tenth of a second or more is noted with the screen it happened on. */
+    fun watchFrames() {
+        if (watching) return
+        watching = true
+        Choreographer.getInstance().postFrameCallback(object : Choreographer.FrameCallback {
+            private var last = 0L
+
+            override fun doFrame(now: Long) {
+                if (last != 0L) frame((now - last) / 1_000_000f)
+                last = now
+                Choreographer.getInstance().postFrameCallback(this)
+            }
+        })
+    }
+
+    @Synchronized
+    private fun frame(ms: Float) {
+        frames[frameCount % FRAMES] = ms
+        frameCount++
+        // A long gap is the app sleeping in the background, not a hitch.
+        if (ms in HITCH..5_000f) note("hitch", "%.0f ms on %s".format(ms, screen))
+    }
+
+    /** Frame times over the last few seconds and the memory in use, for the report. */
+    @Synchronized
+    fun performance(): String {
+        val n = minOf(frameCount, FRAMES)
+        val recent = frames.copyOf(n).filter { it < 5_000f }
+        val rt = Runtime.getRuntime()
+        val mb = 1024f * 1024f
+        val memory = "memory: %.0f of %.0f MB in use by the game, %.0f MB of pictures and sound".format(
+            (rt.totalMemory() - rt.freeMemory()) / mb, rt.maxMemory() / mb, Debug.getNativeHeapAllocatedSize() / mb,
+        )
+        if (recent.isEmpty()) return "frames: not timed yet\n$memory"
+        val sorted = recent.sorted()
+        val avg = recent.average()
+        return buildString {
+            appendLine("frames: last %d, %.0f per second on average, slowest %.0f ms, 1 in 20 slower than %.0f ms, %d slower than a 30 per second frame".format(
+                recent.size, 1000.0 / avg, sorted.last(), sorted[(sorted.size * 0.95).toInt().coerceAtMost(sorted.size - 1)], recent.count { it > 34f },
+            ))
+            append(memory)
+        }
+    }
 
     @Synchronized
     fun note(kind: String, text: String) {
@@ -75,7 +130,9 @@ object FeedbackLog {
         appendLine("\n## Last things heard and done")
         recent(60).forEach { appendLine("- $it") }
         appendLine("\n## Phone")
-        appendLine("App $version, ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}")
+        appendLine("App $version, ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}, ${Build.SUPPORTED_ABIS.firstOrNull()}")
+        appendLine("\n## How smoothly it ran")
+        appendLine(performance())
     }
 
     /** A short version that fits in a web address. */

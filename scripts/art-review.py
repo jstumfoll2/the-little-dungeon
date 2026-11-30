@@ -10,8 +10,8 @@ pivots marked, and every backdrop with the stage drawn over it (the floor band w
 visitors' side and the corner the picture choices sit in), so a review is a look at a few pages, not at 500 files.
 
 Checks (they fail the build): every layer of a character is painted on the same canvas; no painted layer is empty; the
-eyes and mouths sit inside the head (or the body, for one-piece characters); every pivot is on the canvas; every
-backdrop is 16:9.
+eyes and mouths sit inside the head (or the body, for one-piece characters); no hat, helmet or crown (a character's own,
+or any head gear on a hero) comes down over the eyes; every pivot is on the canvas; every backdrop is 16:9.
 """
 import json
 import os
@@ -20,6 +20,47 @@ import sys
 from PIL import Image, ImageDraw
 
 FACE_TOLERANCE = 0.04  # a face may reach this far (of the canvas) past its head, for ears and big grins
+HAT_WORDS = {"hat", "helm", "helmet", "crown", "hood", "cap"}
+HAT_LIMIT = 0.5  # a hat's brim may come down this far into the eyes' box (which holds the brows), and no further
+
+
+def is_hat(name):
+    """A hat by the words of its name (art_gear_leather_cap, hat, iron_helm), so a cape is not one."""
+    words = name.replace(".webp", "").split("_")
+    return any(w in HAT_WORDS for w in words)
+
+
+def brim(img, x0, x1, fill=0.25):
+    """The lowest row where the hat covers at least [fill] of the columns between x0 and x1, or None."""
+    a = img.getchannel("A").crop((x0, 0, x1, img.size[1]))
+    w = x1 - x0
+    px = a.load()
+    for y in range(a.size[1] - 1, -1, -1):
+        if sum(1 for x in range(w) if px[x, y] > 128) > fill * w:
+            return y
+    return None
+
+
+def hats_over_eyes(manifest, art_dir):
+    """Jason's note (low hats): every hat a character can wear must sit above the eye line."""
+    problems = []
+    head_gear = sorted(f[:-5] for f in os.listdir(art_dir) if f.startswith("art_gear_") and f.endswith(".webp") and is_hat(f))
+    for rig in manifest["rigs"]:
+        eye = load(art_dir, f"art_{rig['id']}_{rig['eyeOpen']}")
+        box = eye.getchannel("A").getbbox() if eye is not None else None
+        if box is None:
+            continue
+        hats = [(l["name"], load(art_dir, f"art_{rig['id']}_{l['name']}")) for l in rig["layers"] if not l.get("gear") and is_hat(l["name"])]
+        if any(l.get("gear") == "HEAD" for l in rig["layers"]):
+            hats += [(g, load(art_dir, g)) for g in head_gear]
+        line = box[1] + HAT_LIMIT * (box[3] - box[1])
+        for name, img in hats:
+            if img is None or img.size != eye.size:
+                continue
+            y = brim(img, box[0], box[2])
+            if y is not None and y > line:
+                problems.append(f"{rig['id']}: {name} comes down to row {y}, over the eyes (they start at {box[1]})")
+    return problems
 
 
 def load(art_dir, name):
@@ -75,6 +116,7 @@ def check(manifest, art_dir):
             x, y = rig[key]
             if not (0 <= x <= 1 and 0 <= y <= 1):
                 problems.append(f"{rig['id']}: {key} {rig[key]} is off the canvas")
+    problems += hats_over_eyes(manifest, art_dir)
     aspect = manifest["stage"]["aspect"]
     for f in sorted(os.listdir(art_dir)):
         if f.startswith("art_scene_") and f.endswith(".webp"):

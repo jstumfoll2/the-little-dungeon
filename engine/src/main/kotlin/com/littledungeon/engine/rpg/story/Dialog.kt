@@ -137,12 +137,17 @@ data class Npc(
      * way they came after talking to them unless one of these things is true (paid, befriended, beaten).
      */
     val passFlags: List<String> = emptyList(),
-    /** Where they stand on screen while they travel with the hero ([Effect.Join]). Only someone with a place can join. */
+    /** Where they stand on screen while they travel with the hero ([Effect.Join]); null, and they are drawn from their own art beside the hero. */
     val actor: Actor? = null,
     /** A friend in the party helps once an adventure with a puzzle of this skill, like a charm: one wrong answer goes. */
     val helpsWith: Skill? = null,
     /** What they say when they help. */
     val helpLine: String? = null,
+    /**
+     * What they say when they solve one of the last puzzles of a story for the hero (once an adventure, a puzzle of
+     * [helpsWith]): Ruby puts one set of pictures in order, Grubnik sounds out one letter. Null: they never do.
+     */
+    val spareLine: String? = null,
     /** Null for someone always at home; otherwise they are in their town only while this is true. */
     val presentWhen: Cond? = null,
 ) {

@@ -44,15 +44,9 @@ object Art {
     @DrawableRes
     fun place(p: Place): Int = byName("art_scene_${p.id}") ?: R.drawable.art_scene_camp
 
-    private val found = HashMap<String, Int?>()
-
-    /** A picture by resource name, or null if this build has none: the way open content finds its art. */
+    /** A picture by resource name, or null if this build has none: the way open content finds its art (the table is made at build time). */
     @DrawableRes
-    fun byName(name: String): Int? = synchronized(found) {
-        found.getOrPut(name) {
-            runCatching { R.drawable::class.java.getField(name).getInt(null) }.getOrNull()
-        }
-    }
+    fun byName(name: String): Int? = ArtTable.id(name)
 
     /** The picture a mosaic puzzle is made of. */
     @DrawableRes

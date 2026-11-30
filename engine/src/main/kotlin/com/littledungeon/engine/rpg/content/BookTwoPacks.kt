@@ -36,6 +36,10 @@ internal val denShown: Cond = Cond.AnyOf(Cond.ArcIs("goblin_king"), Cond.ArcIs("
 /** One story's own places and roads are on the map only while it is told. */
 private fun only(arcId: String): Cond = Cond.ArcIs(arcId)
 
+/** A Book Two friend is at home once their story ended as friends, except while their own story is told again. */
+private fun befriended(bossId: String, arcId: String): Cond =
+    Cond.Not(Cond.AnyOf(Cond.Not(Cond.Flag("friend:$bossId")), Cond.ArcIs(arcId)))
+
 /**
  * The Goblin King Who Couldn't Read. Grubnik has been taking Whisperwood's signs because he is ashamed he can't read them.
  * Each sign is a picture and a first letter, so the child matches a sound to a picture and nobody reads a word. The Goblin
@@ -109,7 +113,31 @@ object GoblinPack : ContentPack {
         presentWhen = only("goblin_king"),
     )
 
-    override val npcs = listOf(snig)
+    /** King Grubnik, once he can read: he lives in Mossbrook now, reading every sign out loud, and helps with letters. */
+    private val grubnikFriend = Npc(
+        "king_grubnik", "King Grubnik", "The goblin king who can read", Who.GOBLIN,
+        "Grubnik was King of the Goblins, and ashamed that he could not read the signs. Since the hero taught him his letters, he reads every sign in Mossbrook out loud, twice.",
+        "Hello, my teacher! Listen: M for Mossbrook! I read that one all by myself.",
+        listOf(Start("hub")),
+        listOf(
+            n(
+                "hub", "I read every sign in the village now, and some of them twice. Shall I come along? I am very good at letters now.",
+                listOf(
+                    o("Ask Grubnik to come along", "talk_help", "join", listOf(Effect.Join("king_grubnik"), Effect.Relation("king_grubnik", 1))),
+                    o("Ask him to read a sign", "talk_ask", "read"),
+                    bye(),
+                ),
+            ),
+            n("read", "That one says B, for bakery. And that one says P, for pond. Reading is the best thing a king can do!", listOf(o("Well done!", "talk_yes", "hub"))),
+            n("join", "A king on an adventure! If there is a letter to find, ask me. I will sound it out.", listOf(bye("Let's go!"))),
+        ),
+        helpsWith = Skill.LETTERS,
+        helpLine = "I know that sound! It is not that letter. Let me cross it out.",
+        spareLine = "Let me sound this one out. I can read now, you know! There. That is the letter.",
+        presentWhen = befriended("grubnik", "goblin_king"),
+    )
+
+    override val npcs = listOf(snig, grubnikFriend)
 
     val arc = Arc(
         id = "goblin_king",
@@ -171,8 +199,8 @@ object GoblinPack : ContentPack {
 }
 
 /**
- * Rascal in Disguise. A masked pie thief is loose in Pennywhistle. Two suspects wear something the thief wore, and a
- * same-or-different puzzle clears each one. In the Bakery Cellars the thief is Rascal the Fox, hungry, with hungry cubs.
+ * Rascal in Disguise. A masked pie thief is loose in Pennywhistle. Three suspects each wear something the thief wore (a red
+ * scarf, a feather, a mask: Tinker Dob, Lady Plume and Zig), and a same-or-different puzzle clears each one. In the Bakery Cellars the thief is Rascal the Fox, hungry, with hungry cubs.
  */
 object RascalPack : ContentPack {
     override val id = "rascal_disguise"
@@ -257,17 +285,18 @@ object RascalPack : ContentPack {
     val arc = Arc(
         id = "rascal_disguise",
         title = "Rascal in Disguise",
-        summary = "A masked thief is stealing pies from the Pennywhistle bakery. Two people in town wear things the thief wore.",
+        summary = "A masked thief is stealing pies from the Pennywhistle bakery. Three people in town wear things the thief wore.",
         clues = listOf(
             Clue("dob_cleared", "Tinker Dob's red scarf is different from the thief's. It was not Dob."),
             Clue("plume_cleared", "Lady Plume's feather is different from the thief's. It was not Lady Plume."),
+            Clue("zig_cleared", "Zig's mask has stars on it, and the thief's does not. It was not Zig."),
         ),
         lairId = "lair_pie_cellar",
         keyDungeonId = "bakery_cellars",
         keyItemId = "thief_mask",
         setup = listOf(
             "<elder>Little adventurer, the baker in Pennywhistle has a mystery. Every morning she puts her pies on the windowsill to cool, and every morning they are gone!",
-            "<elder>Somebody saw the thief: a little mask, a red scarf, and a feather. Will you find out who it is?",
+            "<elder>Somebody saw the thief: a little mask, a red scarf, and a feather. Three people in the market wear one of those. Will you find out who it is?",
             "<pet>A pie mystery! I love pie.",
         ),
         returnSetup = listOf("The pies are vanishing again! <pet>Somebody in a mask, again. Let's go and look."),
@@ -377,7 +406,10 @@ object RacePack : ContentPack {
         sealed = "The finish line is up ahead, but the race goes the whole way round first. <pet>Pennywhistle, the falls, and the dock. Let's run!",
         gateOpens = "You race round the last bend by the lake, and the finish line is right in front of you.",
         moments = listOf(
-            Moment("pennywhistle", "The racers line up in Pennywhistle market square with numbers on their bibs, and the crowd cheers. <pet>Ready, steady, go!"),
+            Moment(
+                "pennywhistle", "The racers line up in Pennywhistle market square with numbers on their bibs, and the crowd cheers. Before the lake, everybody runs laps of the square. <pet>Ready, steady, go! Count the laps!",
+                effects = listOf(Effect.Puzzle("RIDDLE", null, null, skill = Skill.COUNTING, ask = "Every time you run round the square, you drop a stone in the herald's bucket. Count your laps!")),
+            ),
             Moment(
                 "whispering_falls", "At the falls, the racers splash through the shallow pool. Two groups run ahead.",
                 effects = listOf(Effect.Puzzle("RIDDLE", null, null, skill = Skill.MORE_FEWER, ask = "Which group has more racers?")),
@@ -407,7 +439,7 @@ object RacePack : ContentPack {
             endings = listOf(
                 Climax.Ending(
                     "hub_peace", "Stop and help your friend",
-                    "You run back and help your friend up, and you cross the finish line together, last of all. Everybody cheers the loudest cheer of the day. Your friend gives you a ribbon that says Best Friend. <pet>Last, but the best!",
+                    "You run back and help your friend up, and you cross the finish line together, last of all. Everybody cheers the loudest cheer of the day, and the herald hangs a medal round both your necks. Then your friend gives you a ribbon that says Best Friend. <pet>Last, but the best!",
                     "peace",
                 ),
                 Climax.Ending(
@@ -436,7 +468,7 @@ object WinterPack : ContentPack {
         Location(
             "winter_market", "The Winter Market", LocationKind.TOWN, 0.80f, 0.26f,
             "Snowy stalls with striped roofs, all lit with little lanterns.",
-            residents = listOf("knitter_nan"), shops = listOf("winter_stalls"), shownWhen = winter,
+            residents = listOf("knitter_nan", "great_moon_wolf"), shops = listOf("winter_stalls"), shownWhen = winter,
         ),
         Location(
             "frost_hollow", "Frost Hollow", LocationKind.DUNGEON, 0.72f, 0.11f,
@@ -499,21 +531,60 @@ object WinterPack : ContentPack {
                         "Finish the pattern", "talk_puzzle", null,
                         listOf(Effect.Puzzle("RIDDLE", "thanks", "hub", skill = Skill.PATTERNS, ask = "Look at the stripes and dots on the scarf.")),
                     ),
+                    o(
+                        "Buy a present for a friend", "talk_coin", null,
+                        listOf(Effect.Puzzle("RIDDLE", "present", "hub", skill = Skill.COINS, ask = "A present costs a handful of coins. Count out the right coins to pay.")),
+                        needs = listOf(Cond.NoFlag("run:present_bought")),
+                    ),
                     o("Buy something warm", "talk_buy", "shop"),
                     bye(),
                 ),
+            ),
+            n(
+                "present", "Just right! Here is a present, wrapped up with a bow. The Moon Wolf has never had a present from a friend.",
+                listOf(o("Thank you", "talk_yes", "hub")), listOf(Effect.SetFlag("run:present_bought"), Effect.Give("gift_box")),
             ),
             n(
                 "thanks", "That is it! Stripe, stripe, dot! Here, take this little gift for the Moon Wolf. Everybody needs a present on the long night.",
                 listOf(bye()), listOf(Effect.SetFlag("nan_pattern"), Effect.Give("gift_box"), Effect.Relation("knitter_nan", 2)),
             ),
             n("shop", "Something warm for the snow? Count your coins, dearie.", emptyList(), listOf(Effect.Shop("winter_stalls"))),
-            n("done", "The scarf is done, and it is lovely. Would you like something warm too?", listOf(o("Buy something warm", "talk_buy", "shop"), bye())),
+            n(
+                "done", "The scarf is done, and it is lovely. Would you like something warm too?",
+                listOf(
+                    o(
+                        "Buy a present for a friend", "talk_coin", null,
+                        listOf(Effect.Puzzle("RIDDLE", "present", "done", skill = Skill.COINS, ask = "A present costs a handful of coins. Count out the right coins to pay.")),
+                        needs = listOf(Cond.NoFlag("run:present_bought")),
+                    ),
+                    o("Buy something warm", "talk_buy", "shop"),
+                    bye(),
+                ),
+            ),
         ),
         shop = "winter_stalls",
     )
 
-    override val npcs = listOf(nan)
+    /** The Great Moon Wolf, once it has friends: it waits at the Winter Market and lights the way once, in a story nobody points. */
+    private val wolfFriend = Npc(
+        "great_moon_wolf", "The Great Moon Wolf", "Guardian of the winter road", Who.GROWLER,
+        "The Moon Wolf guards the winter road on the long nights. It used to be lonely, until the hero sat with it under the moon. Now it comes down to the market every winter to see its friends.",
+        "My friend! The moon is bright tonight, and so is the market.",
+        listOf(Start("hub")),
+        listOf(
+            n(
+                "hub", "I know every road under the snow. Shall I come with you? When nobody can point the way, I can light it with the moon.",
+                listOf(o("Ask the Moon Wolf to come along", "talk_help", "join", listOf(Effect.Join("great_moon_wolf"), Effect.Relation("great_moon_wolf", 1))), bye()),
+            ),
+            n("join", "Then let us go together. When you cannot see the way, I will light it, once.", listOf(bye("Let's go!"))),
+        ),
+        helpsWith = Skill.DIRECTIONS,
+        helpLine = "I know this way. Not that one! Let me cross it out.",
+        spareLine = "Look, the moon lights the way for you! Follow the shining road.",
+        presentWhen = befriended("winter_wolf", "winter_market"),
+    )
+
+    override val npcs = listOf(nan, wolfFriend)
 
     val arc = Arc(
         id = "winter_market",
@@ -561,7 +632,11 @@ object WinterPack : ContentPack {
             fightLabel = "Howl louder than the wolf",
             peaceLabel = "Sit with the Moon Wolf",
             peaceSteps = listOf(
-                PeaceStep(Skill.COUNTING, "<growler>Count the stars with me. How many can you see?", "<growler>So many stars. I never counted them with anybody before."),
+                // A present for every friend: everyone the hero has made friends with sends one up the hill.
+                PeaceStep(
+                    Skill.COUNTING, "You bring out a present for every friend you have made, one after another, each with a shiny gem on its bow. <growler>Presents? For me? Count them with me.",
+                    "<growler>So many presents, from so many friends. I never had a present before.",
+                ),
                 PeaceStep(
                     Skill.PATTERNS, "<growler>The snowflakes fall in a pattern tonight. What comes next?", "<growler>You see it too!",
                     skippedBy = "nan_pattern",
@@ -583,6 +658,32 @@ object WinterPack : ContentPack {
 object LostDragonPack : ContentPack {
     override val id = "lost_baby_dragon"
 
+    /** The snowy path up Dragon's Peak: the hardest of every puzzle the child knows, on the way to the top. */
+    override val locations = listOf(
+        Location(
+            "snowy_peak", "The Snowy Peak Path", LocationKind.DUNGEON, 0.86f, 0.53f,
+            "A steep, snowy path winds up the side of Dragon's Peak, past icy caves and frozen waterfalls.",
+            theme = "lair_peak_winter", guardian = "frost_crab", puzzles = listOf(Skill.COUNTING, Skill.LETTERS, Skill.PATTERNS, Skill.DIRECTIONS), stretch = true,
+            shownWhen = only("lost_baby_dragon"),
+        ),
+    )
+
+    override val monsters = listOf(
+        Monster(
+            "frost_crab", "The Big Frost Crab", Tier.MINI_BOSS, 40, 7, listOf(Skill.COUNTING, Skill.PATTERNS, Skill.NUMBERS), Who.CRITTER,
+            "A big crab made of snow scuttles across the path, clack, clack. <critter>Nobody goes up my mountain in the snow! Well, nobody except a little dragon.",
+            "The frost crab tumbles into a snowdrift and pops out again, laughing. <critter>Go on, then. The little dragon went up that way.",
+            "The frost crab flicks a snowball, and you slide all the way down the path.",
+            coins = 14..20, drops = listOf(Drop("snow_boots", 30)), roams = false,
+        ),
+    )
+
+    override val roads = listOf(
+        Road("windy_pass", "snowy_peak", Terrain.MOUNTAIN, 1),
+        Road("whispering_falls", "snowy_peak", Terrain.FOREST, 1),
+        Road("snowy_peak", "lair_peak", Terrain.MOUNTAIN, 1),
+    )
+
     /** A clue from a friend, or from someone in the friend's town. */
     private fun clue(at: String, flag: String, friend: Cond, fromFriend: String, fromTown: String) = listOf(
         Moment(at, fromFriend, needs = listOf(friend), effects = listOf(Effect.SetFlag(flag))),
@@ -594,6 +695,8 @@ object LostDragonPack : ContentPack {
         Objective.Part("run:clue_sign", "goblin_den"),
         Objective.Part("run:clue_scorch", "lantern_hollow"),
         Objective.Part("run:clue_road", "winter_market"),
+        Objective.Part("run:clue_page", "mossbrook"),
+        Objective.Part("run:clue_shell", "fishers_dock"),
     )
 
     val arc = Arc(
@@ -604,14 +707,14 @@ object LostDragonPack : ContentPack {
         season = "winter",
         guide = Guide.DIRECTIONS,
         companionLost = true,
-        objectives = listOf(Objective.Gather(clues, n = 3), Objective.Reach("lair_peak")),
+        objectives = listOf(Objective.Gather(clues, n = 3), Objective.Clear("snowy_peak"), Objective.Reach("lair_peak")),
         setup = listOf(
             "It is the middle of winter. You wake up at camp, and the baby dragon's little bed is empty!",
             "<elder>Oh my. Little scorch marks lead away into the snow. Your baby dragon has gone off on its own, little adventurer.",
             "<elder>This time nobody can point the way. Listen carefully to which way to go, and ask your friends. They will help you.",
         ),
         returnSetup = listOf("The baby dragon's bed is empty again! <elder>Follow the scorch marks, and listen for the way."),
-        sealed = "Snow blows across the mountain path, and you cannot see the way up. You need more clues from your friends first.",
+        sealed = "Snow blows across the mountain path, and you cannot see the way up. You need more clues from your friends first, and then the snowy path up the side of the peak.",
         gateOpens = "Your friends' clues all point the same way: up, up, up the snowy mountain, to a warm cave at the very top.",
         moments = clue(
             "pennywhistle", "run:clue_footprint", Cond.Flag("friend:masked_thief"),
@@ -629,6 +732,23 @@ object LostDragonPack : ContentPack {
             "winter_market", "run:clue_road", Cond.Flag("friend:winter_wolf"),
             "The Great Moon Wolf lifts its head and howls, and the moon lights up a road through the snow, all the way to Dragon's Peak. <growler>That way, my friend.",
             "Knitter Nan saw a little dragon fly over the stalls. <granny>It went toward Dragon's Peak, dearie, flapping as fast as it could.",
+        ) + clue(
+            "mossbrook", "run:clue_page", Cond.Flag("friend:baron_grumblewick"),
+            "Baron Grumblewick is waiting by the library with a page in his hand. <baron>I wrote down everything I saw last night. A little dragon, flying east, all alone. Go to the mountain!",
+            "Mayor Tilly rings her bell. <townswoman>A little dragon flew over the village last night, toward the big mountain in the east!",
+        ) + clue(
+            "fishers_dock", "run:clue_shell", Cond.Flag("friend:beaver_queen"),
+            "Kit swims up with a shell. <child>Mama heard a little dragon crying on the river last night. It flew up the falls, toward the snowy mountain.",
+            "Finn points up the river. <townsman>I saw a little dragon fly up past the falls, toward Dragon's Peak.",
+        ) + listOf(
+            // The baker who forgave Rascal comes with a cake, if Rascal's story ended as friends.
+            Moment(
+                "pennywhistle",
+                "Baker Bun is at the market with a basket. <merchant>Rascal told me your baby dragon is lost! I baked you something for the journey. A dragon that is found will be hungry.",
+                needs = listOf(Cond.Flag("friend:masked_thief")),
+                effects = listOf(Effect.Give("berry_pie")),
+            ),
+            Moment("snowy_peak", "Little scorch marks melt a trail up the snowy path. <narrator>Somewhere at the very top, something small is fast asleep."),
         ),
         variants = listOf(
             Variant(

@@ -148,7 +148,7 @@ fun TravelBeat(beat: Beat.Travel, journey: Journey, say: (List<Speech>) -> Unit,
         journey.shownLocations.forEach { l ->
             if (beat.routes.any { it.to == l.id } || l.id == beat.here) return@forEach
             val seen = l.id in journey.visited
-            Marker(l.name, kindColor(l.kind), size * 0.7f, Modifier.at(box.x(l.x), box.y(l.y), size * 2.6f, size * 1.6f), faded = !seen)
+            Marker(l.name, kindColor(l.kind), size * 0.7f, Modifier.at(box.x(l.x), box.y(l.y), size * 2.6f, size * 1.6f), faded = !seen && l.id !in beat.lit, glowing = l.id in beat.lit)
         }
         // The roads out of here.
         beat.routes.forEachIndexed { i, route ->
@@ -168,7 +168,7 @@ fun TravelBeat(beat: Beat.Travel, journey: Journey, say: (List<Speech>) -> Unit,
                         }
                     },
             ) {
-                Marker(route.name, kindColor(route.kind), size, Modifier.fillMaxSize(), faded = route.blocked, glowing = route.marked, ticks = route.danger ?: 0)
+                Marker(route.name, kindColor(route.kind), size, Modifier.fillMaxSize(), faded = route.blocked, glowing = route.marked || route.to in beat.lit, ticks = route.danger ?: 0)
                 if (route.blocked) Image(painterResource(Art.byName("art_talk_no") ?: R.drawable.art_key), null, Modifier.align(Alignment.TopEnd).size(size * 0.6f))
             }
         }

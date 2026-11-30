@@ -180,7 +180,8 @@ private fun enumerateDomains(hear: (List<Speech>) -> Unit) {
         }
         val said = arc.setup + arc.returnSetup + listOf(arc.sealed, arc.keyFound, arc.gateOpens) + climax +
             arc.climaxSteps.flatMap { listOfNotNull(it.intro, it.yay, it.skipNote) } +
-            arc.variants.flatMap { listOfNotNull(it.meeting, it.fightEnd, it.peaceEnd, it.afterword) } + arc.moments.map { it.says }
+            arc.variants.flatMap { listOfNotNull(it.meeting, it.fightEnd, it.peaceEnd, it.afterword) } + arc.moments.map { it.says } +
+            listOfNotNull(arc.opening?.ask, arc.missingGuests) + arc.opening?.options.orEmpty().map { it.says }
         said.forEach { hear(Speech.of(it)) }
     }
     for (npc in Content.npcs) {
@@ -191,6 +192,7 @@ private fun enumerateDomains(hear: (List<Speech>) -> Unit) {
             hear(Speech.of(JourneyLines(Random(1)).askFriend(npc.name)))
             hear(Speech.of("<${npc.who.tag}>${npc.helpLine ?: JourneyLines(Random(1)).friendHelps()}"))
         }
+        npc.spareLine?.let { hear(Speech.of("<${npc.who.tag}>$it")) }
     }
     for (m in Content.monsters) for (t in listOf(m.taunt, m.beaten, m.wins)) hear(Speech.of(t))
     // Every puzzle module's questions and explanations.
@@ -215,6 +217,11 @@ private fun enumerateDomains(hear: (List<Speech>) -> Unit) {
     for (m in Content.monsters) repeat(30) {
         val lower = m.name.lowercase()
         for (line in listOf(lines.fightAsk(lower), lines.attackOops(m.name), lines.foeStunned(lower), lines.weaknessHit(lower), lines.befriended(lower), lines.victory(lower))) hear(Speech.of(line))
+    }
+    // A guardian remembered as a friend or a rival.
+    for (g in Content.locations.mapNotNull { it.guardian }.distinct().mapNotNull { Content.monster(it) }) repeat(30) {
+        hear(Speech.of(lines.guardianFriend(g.name)))
+        hear(Speech.of(lines.guardianRival(g.name)))
     }
     for (l in Content.locations) repeat(30) {
         for (line in listOf(

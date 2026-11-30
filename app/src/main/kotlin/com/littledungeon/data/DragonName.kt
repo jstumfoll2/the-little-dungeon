@@ -13,6 +13,8 @@ import java.io.File
  */
 class DragonName(context: Context) {
     private val prefs = context.getSharedPreferences("dragon", Context.MODE_PRIVATE)
+    /** Sentences the narrator made on this phone (VoiceBank): only ones with the name in them, since everything else is packed. */
+    private val made = File(context.filesDir, "voice")
 
     var name by mutableStateOf(prefs.getString(KEY, null)?.takeIf { it.isNotBlank() } ?: Voice.DEFAULT_NAME)
         private set
@@ -27,6 +29,8 @@ class DragonName(context: Context) {
         val clean = typed.filter { it.isLetter() || it == ' ' || it == '-' || it == '\'' }.trim().take(16)
         if (clean.isEmpty()) return false
         val proper = clean.split(' ').filter { it.isNotEmpty() }.joinToString(" ") { w -> w.lowercase().replaceFirstChar { it.uppercase() } }
+        // The clips made for the old name will never be said again: clear them so they don't pile up.
+        if (proper != name) runCatching { made.deleteRecursively() }
         name = proper
         prefs.edit().putString(KEY, proper).apply()
         return true

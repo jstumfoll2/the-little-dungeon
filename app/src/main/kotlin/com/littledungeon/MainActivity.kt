@@ -27,6 +27,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.littledungeon.audio.Narrator
 import com.littledungeon.audio.Sfx
 import com.littledungeon.data.DragonName
+import com.littledungeon.feedback.FeedbackLog
 import com.littledungeon.engine.rpg.run.Beat
 import com.littledungeon.ui.art.Picto
 import com.littledungeon.ui.game.AdventureScreen
@@ -67,6 +68,8 @@ class MainActivity : ComponentActivity() {
         dragon = app.dragon
         sfx = app.sfx
         narrator = app.narrator
+        // Frame times and memory go into playtest notes, so a slow phone shows up in the report.
+        FeedbackLog.watchFrames()
         setContent {
             LittleDungeonTheme {
                 LandscapeFrame {

@@ -12,6 +12,8 @@ object ArtAliases {
         "npc_pip_bat" to "monster_bat",
         // Book Two friends who are first met as foes, and Princess Ruby, who has her own hero-sized painting.
         "npc_moon_wolf" to "monster_moon_wolf",
+        "npc_great_moon_wolf" to "monster_moon_wolf",
+        "npc_king_grubnik" to "npc_grubnik",
         "npc_rascal_disguised" to "monster_masked_thief",
         "npc_ruby" to "ruby",
         "npc_princess_ruby" to "ruby",
@@ -22,6 +24,7 @@ object ArtAliases {
         "monster_sign_troll" to "monster_cave_troll",
         "monster_flour_ghost" to "monster_ghost",
         "monster_ice_crab" to "monster_rock_crab",
+        "monster_frost_crab" to "monster_rock_crab",
         "monster_winter_wolf" to "monster_moon_wolf",
     )
 

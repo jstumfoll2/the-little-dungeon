@@ -285,7 +285,10 @@ class Journey(
     internal fun scene(
         place: Place, vararg extra: Actor, mood: Mood = Mood.CALM, cleared: Boolean = false,
         npc: NpcView? = null, battle: BattleView? = null,
-    ) = Scene(place, cast + extra, mood, cleared, npc, battle, winter)
+    ) = Scene(place, cast + extra, mood, cleared, npc, battle, winter, friends = friendsOnStage)
+
+    /** Friends in the party with no place of their own on stage, drawn from their own art beside the hero. */
+    internal val friendsOnStage: List<NpcView> get() = party.mapNotNull { content.npc(it) }.filter { it.actor == null }.map { view(it) }
 
     /** The story is set in winter. */
     internal val winter: Boolean get() = arc.season == "winter"
@@ -426,6 +429,14 @@ class Journey(
             if ("<elder>" in it) hootHere = true
             steps += tell(if (hootHere) withHoot else s, it)
         }
+        // How the hero takes the news (Ruby's Quest: believe the knight, or go and find out). Every way goes on to the map.
+        arc.opening?.let { o ->
+            steps += JStep(Beat.Choose(s, Speech.of(o.ask), o.options.map { Choice(it.icon, it.label) })) { reply ->
+                val picked = o.options[((reply as? Reply.Picked)?.index ?: 0).coerceIn(o.options.indices)]
+                picked.flag?.let { setFlag(it) }
+                listOf(tell(s, picked.says))
+            }
+        }
         steps += tell(JourneyStory.mapScene(this), JourneyStory.toTheMap(this, chapter))
         return steps
     }
@@ -462,7 +473,7 @@ class Journey(
 }
 
 internal object JourneyStory {
-    fun mapScene(j: Journey): Scene = Scene(Place.WORLD_MAP, j.cast, winter = j.winter)
+    fun mapScene(j: Journey): Scene = Scene(Place.WORLD_MAP, j.cast, winter = j.winter, friends = j.friendsOnStage)
 
     fun toTheMap(j: Journey, chapter: Int): String =
         "This is the kingdom of Whisperwood. You are at ${j.kingdom.camp.name}, and the story ends at ${j.kingdom.location(j.arc.lairId).name}. Many roads lead there. Visit the towns, make friends, and find what you need. Every friend you make could help!"

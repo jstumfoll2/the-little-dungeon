@@ -11,14 +11,19 @@ import com.littledungeon.engine.rpg.learn.Skill
 import com.littledungeon.engine.rpg.run.Actor
 import com.littledungeon.engine.rpg.story.Arc
 import com.littledungeon.engine.rpg.story.Climax
+import com.littledungeon.engine.rpg.story.Cloud
 import com.littledungeon.engine.rpg.story.Clue
 import com.littledungeon.engine.rpg.story.Cond
 import com.littledungeon.engine.rpg.story.DialogNode
 import com.littledungeon.engine.rpg.story.Effect
+import com.littledungeon.engine.rpg.story.Guest
 import com.littledungeon.engine.rpg.story.Guide
+import com.littledungeon.engine.rpg.story.Light
 import com.littledungeon.engine.rpg.story.Moment
 import com.littledungeon.engine.rpg.story.Npc
 import com.littledungeon.engine.rpg.story.Objective
+import com.littledungeon.engine.rpg.story.Opening
+import com.littledungeon.engine.rpg.story.OpeningOption
 import com.littledungeon.engine.rpg.story.Option
 import com.littledungeon.engine.rpg.story.PeaceStep
 import com.littledungeon.engine.rpg.story.ShopDef
@@ -113,6 +118,7 @@ object RubyPack : ContentPack {
         actor = Actor.RUBY,
         helpsWith = Skill.ORDERING,
         helpLine = "I love putting things in order! That one does not go there. Let me cross it out.",
+        spareLine = "Let me do these ones! I put every story in the castle in order, you know. First this one, then this one, then this one. There!",
         presentWhen = Cond.StoryDone("rubys_quest"),
     )
 
@@ -164,8 +170,15 @@ object RubyPack : ContentPack {
         "sir_dash", "Sir Dash", "The fastest knight", Who.TOWNSMAN,
         "Sir Dash is the fastest knight in Whisperwood, and the quickest to make up his mind. He was sure the dragon took the princess, before he had even looked.",
         "Sir Dash, at your service! The fastest knight in the kingdom.",
-        listOf(Start("sorry", Cond.StoryDone("rubys_quest")), Start("hub")),
+        listOf(Start("sorry", Cond.StoryDone("rubys_quest")), Start("believed", Cond.Flag("run:believed_dash")), Start("hub")),
         listOf(
+            n(
+                "believed", "You believed me! Thank you. Not everybody does. Have you found that dragon yet?",
+                listOf(
+                    o("Tell him Ruby left", "talk_think", "think", needs = listOf(Cond.Flag("knows_ruby_left"))),
+                    o("Say goodbye", "talk_leave"),
+                ),
+            ),
             n(
                 "hub", "The dragon took the princess, I am sure of it! Who else could it be?",
                 listOf(
@@ -190,6 +203,17 @@ object RubyPack : ContentPack {
         lairId = "lair_tapestry",
         objectives = listOf(Objective.Reach("castle_whisperwood"), Objective.Clear("undercroft"), Objective.Reach("lair_tapestry")),
         guide = Guide.DIRECTIONS,
+        opening = Opening(
+            "Did the dragon really carry off Princess Ruby?",
+            listOf(
+                OpeningOption(
+                    "talk_yes", "Believe Sir Dash",
+                    "<townsman>Ha! I knew you would believe me. <pet>Hmm. Sir Dash is very fast, but I do not think he looked first. Let's go and see for ourselves.",
+                    flag = "run:believed_dash",
+                ),
+                OpeningOption("talk_think", "Go and find out", "<pet>Good thinking! Let's go and find out what really happened."),
+            ),
+        ),
         setup = listOf(
             "A knight gallops into camp on a tall white horse. <townsman>Help! Princess Ruby is gone! The dragon must have carried her off!",
             "<pet>That is not true! Dragons do not carry off princesses. Not ever!",
@@ -325,6 +349,63 @@ object InkShadowPack : ContentPack {
         sealed = "The dark hall is too dark to cross. <pet>We need more of our friends' pictures to light the way, and we have to get through the Inkdeep.",
         gateOpens = "You hold up your friends' pictures, and they shine like lanterns. The dark hall lights up, page by floating page.",
         afterwordAt = "storybook_ball",
+        // Rivals count, gently: every boss of the book who was beaten instead of befriended leaves one Shadow cloud to clear.
+        clouds = listOf(
+            Cloud(
+                Cond.Flag("rival:baron_grumblewick"),
+                PeaceStep(
+                    Skill.LETTERS,
+                    "A dark cloud blocks the hall, made of the Baron's sad ink. <pet>A Shadow cloud! The Baron never got to be our friend, so the Shadow kept his sadness. Find the letter to blow it away.",
+                    "Whoosh! The Baron's cloud blows away. <pet>One day we will make friends with him.",
+                ),
+            ),
+            Cloud(
+                Cond.Flag("rival:big_dragon"),
+                PeaceStep(
+                    Skill.COUNTING,
+                    "A smoky cloud rolls in, gray like the big dragon's sad smoke. <pet>Another Shadow cloud. We fought the dragon, and it went home sad. Count to blow it away.",
+                    "Whoosh! The smoky cloud is gone. <pet>I hope the big dragon is happy now.",
+                ),
+            ),
+            Cloud(
+                Cond.Flag("rival:bat_king"),
+                PeaceStep(
+                    Skill.PATTERNS,
+                    "A cloud of flapping dark shapes swirls around you, like scared little bats. <pet>The Bat King's cloud! The bats were scared, and we chased them. Find what comes next to blow it away.",
+                    "Whoosh! The flapping cloud flies off. <pet>Bats are not scary. They are just little.",
+                ),
+            ),
+            Cloud(
+                Cond.Flag("rival:beaver_queen"),
+                PeaceStep(
+                    Skill.NUMBERS,
+                    "A wet gray cloud drips all over the floor, plip, plop, like the Beaver Queen's broken dam. <pet>Her cloud! We broke her dam instead of helping. Find the number to blow it away.",
+                    "Whoosh! The dripping cloud is gone. <pet>Next time, let's help her build a door.",
+                ),
+            ),
+        ),
+        // The Storybook Ball: every friend made in the book comes. Someone who was beaten instead stays at home.
+        guests = listOf(
+            Guest("professor_hoot"),
+            Guest("ruby", Cond.StoryDone("rubys_quest")),
+            Guest("baron_grumblewick", Cond.Flag("friend:baron_grumblewick")),
+            Guest("wren_girl", Cond.StoryDone("dragon_peak")),
+            Guest("big_dragon", Cond.Flag("friend:big_dragon")),
+            Guest("pip_bat", Cond.StoryDone("thousand_lanterns")),
+            Guest("bat_king", Cond.Flag("friend:bat_king")),
+            Guest("kit_beaver", Cond.StoryDone("quiet_river")),
+            Guest("beaver_queen", Cond.Flag("friend:beaver_queen")),
+        ),
+        missingGuests = "A few seats at the long table stay empty: the ones for friends you never got to make. <pet>Maybe next time they will come too.",
+        // Every friend's home lights up on the map: they are all helping.
+        lights = listOf(
+            Light("mossbrook", Cond.StoryDone("missing_pages")),
+            Light("pennywhistle", Cond.StoryDone("dragon_peak")),
+            Light("lair_peak", Cond.Flag("friend:big_dragon")),
+            Light("lantern_hollow", Cond.StoryDone("thousand_lanterns")),
+            Light("fishers_dock", Cond.StoryDone("quiet_river")),
+            Light("castle_whisperwood", Cond.StoryDone("rubys_quest")),
+        ),
         moments = picture(
             "mossbrook", "run:picture_please", Cond.Flag("friend:baron_grumblewick"),
             "Baron Grumblewick is reading stories to the children of Mossbrook. He gives you a page with one word on it. <baron>Please. The blank page that said Please. Take it. It was asking for a friend.",

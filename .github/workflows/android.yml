@@ -8,6 +8,9 @@ on:
 
 permissions:
   contents: write
+  # To find the merged pull request's run and bring back the recordings it made.
+  actions: read
+  pull-requests: read
 
 # Merges to main queue up rather than race, so two releases never take the same number. A newer push to a pull request
 # cancels the build already running for it.
@@ -28,7 +31,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Test the engine and build the app
         run: ./gradlew :engine:test :app:assembleRelease --stacktrace
-      # Every character's layers on one canvas, none empty, faces inside heads, backdrops 16:9 (scripts/art-review.py).
+      # Every character's layers on one canvas, none empty, faces inside heads, hats above the eyes, backdrops 16:9 (scripts/art-review.py).
       - name: Check the art
         run: |
           pip install pillow
@@ -90,6 +93,27 @@ jobs:
           key: voice-clips-${{ github.run_id }}
           restore-keys: voice-clips-
 
+      # A pull request's cache can't be read from main, so the recordings a merged pull request made are brought back from
+      # its run's files. Without this, main would record them all again (about three hours).
+      - name: Bring back the recordings the merged pull request made
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[0].head.sha // empty' || true)
+          if [ -z "$head" ]; then echo "No pull request for this commit"; exit 0; fi
+          for run in $(gh run list --repo "$GITHUB_REPOSITORY" --commit "$head" --workflow "${{ github.workflow }}" --limit 5 --json databaseId --jq '.[].databaseId'); do
+            rm -rf pr-voice
+            if gh run download "$run" --repo "$GITHUB_REPOSITORY" --name voice-cache --dir pr-voice; then
+              mkdir -p voice-cache
+              cp -rn pr-voice/. voice-cache/ || true
+              echo "Brought back $(find pr-voice -type f | wc -l) recordings from run $run"
+              break
+            fi
+          done
+          rm -rf pr-voice
+
       - name: Record the narrator's sentences
         run: python3 scripts/render-voice.py engine/build/voice/lines.txt app/src/main/assets/kokoro voice-cache app/src/main/assets/voice
 
@@ -99,6 +123,17 @@ jobs:
         with:
           path: voice-cache
           key: voice-clips-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # And for main, when this pull request merges (see "Bring back the recordings the merged pull request made").
+      - name: Keep the recordings for main
+        if: always() && github.event_name == 'pull_request' && hashFiles('voice-cache/**') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: voice-cache
+          path: voice-cache
+          retention-days: 14
+          overwrite: true
+          compression-level: 0
 
       - name: Test the engine and build the app
         run: ./gradlew :engine:test :app:assembleRelease --stacktrace ${{ steps.release.outputs.number && format('-PbuildNumber={0}', steps.release.outputs.number) || '' }}
