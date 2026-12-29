@@ -296,8 +296,10 @@ def skeleton(captain=False):
 
 
 def ghost(c="#dff2ff"):
-    defs = grad("gh", c)
+    defs = grad("gh", c) + '<radialGradient id="ghg" cx="0.5" cy="0.45" r="0.5"><stop offset="0" stop-color="#eaf8ff" stop-opacity="0.9"/><stop offset="1" stop-color="#bfe6ff" stop-opacity="0"/></radialGradient>'
     body = (
+        '<ellipse cx="120" cy="160" rx="96" ry="110" fill="url(#ghg)"/>'
+
         f'<path d="M50 246 C36 160 64 70 120 66 C176 70 204 160 190 246 C176 232 164 252 148 238 C134 254 122 232 108 244 C94 254 80 232 66 246 Z" fill="url(#gh)" fill-opacity="0.92" {S("#6a8ab0")}/>'
         f'<path d="M58 170 C32 168 24 188 36 202 C50 204 62 196 66 184 Z M182 170 C208 168 216 188 204 202 C190 204 178 196 174 184 Z" fill="url(#gh)" fill-opacity="0.92" {S("#6a8ab0", 3.5)}/>'
         f'<ellipse cx="92" cy="110" rx="16" ry="9" fill="#fff" opacity="0.6" transform="rotate(-24 92 110)"/>'

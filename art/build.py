@@ -38,7 +38,9 @@ def main():
 
 def build(sprites, backgrounds, OUT):
     jobs = []
+    from style import graded, papered, polish
     for name, (svg, layers) in sprites.items():
+        svg = polish(svg, sprite=True, grade_colours=graded(name), paper=papered(name))
         w, h = map(float, re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', svg).groups())
         size = [int(w * CHAR_SCALE), int(h * CHAR_SCALE)]
         if layers is None:
@@ -49,6 +51,7 @@ def build(sprites, backgrounds, OUT):
             open(os.path.join(OUT, out + ".svg"), "w").write(s)
             jobs.append({"name": out, "w": size[0], "h": size[1], "transparent": True})
     for name, svg in backgrounds.items():
+        svg = polish(svg, sprite=False)
         open(os.path.join(OUT, name + ".svg"), "w").write(svg)
         jobs.append({"name": name, "w": 1920, "h": 1080, "transparent": False})
     json.dump(jobs, open(os.path.join(OUT, "jobs.json"), "w"))

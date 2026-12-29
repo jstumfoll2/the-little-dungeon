@@ -10,7 +10,7 @@ import re
 
 import dungeon_scenes as ds
 import world
-from dungeon_scenes import (Doc, W, H, INK, smooth, blob_pts, glow, sparkle, torch, tree, pine, lantern, candle,
+from dungeon_scenes import (ground_shadow, Doc, W, H, INK, smooth, blob_pts, glow, sparkle, torch, tree, pine, lantern, candle,
                             stone_blocks, barrel, crate, sack, banner, arch_path, pillar, floor_planks, rug, motes,
                             stalactites, books_row, grass_blades)
 from world import sky, hills, ground, frame_trees, flowers, mountain, house, path_ribbon, finish
@@ -404,13 +404,15 @@ def scene_winter_market():
     hills(d, 560, "#e8eef6", "#cfd8e6", 40, 9)
     for x in (1420, 1560, 1700, 1820):
         d.add(pine(x, 640, 0.9, "#3f6e5a", "#2f5a48"))
-        d.add(f'<path d="M{x - 40} {560} l40 -60 l40 60 Z" fill="#fff" opacity="0.8"/>')
+        d.add(f'<path d="M{x - 30} 442 C{x - 20} 420 {x - 6} 388 {x} 384 C{x + 6} 388 {x + 20} 420 {x + 30} 442 C{x + 16} 434 {x + 8} 448 {x} 440 C{x - 8} 448 {x - 16} 434 {x - 30} 442 Z" fill="#fbfdff"/>'
+              f'<path d="M{x - 52} 500 C{x - 30} 486 {x + 30} 486 {x + 52} 500 C{x + 30} 494 {x + 10} 506 {x} 498 C{x - 12} 506 {x - 30} 494 {x - 52} 500 Z" fill="#fbfdff" opacity="0.9"/>')
     g = d.lin([(0, "#f2f6fb"), (1, "#c8d4e4")])
     d.add(f'<path d="M0 760 Q480 748 960 768 Q1440 784 1920 754 L1920 {H} L0 {H} Z" fill="{g}"/>')
     path_ribbon(d, [(-60, 1000), (600, 900), (1300, 780), (1700, 640)], 150, "#e6ecf4", "#b8c4d6")
     cols = ["#e23b3b", "#3fae9a", "#ffd34d"]
     d.add('<g transform="translate(1180 780) scale(0.72) translate(-1180 -780) translate(0 -40)">')
     for i, x in enumerate((760, 1040, 1320)):
+        d.add(ground_shadow(d, x + 130, 784, 140, 14))
         d.add(f'<rect x="{x}" y="640" width="220" height="140" fill="#c9a06a" stroke="{INK}" stroke-width="4" stroke-opacity="0.5"/>')
         for k in range(7):
             c = cols[i] if k % 2 == 0 else "#fff3dc"
@@ -429,6 +431,7 @@ def scene_winter_market():
     d.add('</g>')
     # snowman, right (away from the hero's corner)
     sx = 1680
+    d.add(ground_shadow(d, sx + 18, 858, 74, 12))
     d.add(f'<circle cx="{sx}" cy="800" r="60" fill="#fff" stroke="#a8b8cc" stroke-width="4"/><circle cx="{sx}" cy="710" r="42" fill="#fff" stroke="#a8b8cc" stroke-width="4"/>'
           f'<path d="M{sx} 712 l30 6 l-30 6 Z" fill="#f08a20"/><circle cx="{sx - 12}" cy="700" r="5" fill="#2a2a2a"/><circle cx="{sx + 12}" cy="700" r="5" fill="#2a2a2a"/>'
           f'<path d="M{sx - 38} 740 Q{sx} 756 {sx + 38} 740" stroke="#e23b3b" stroke-width="10" fill="none"/>')
@@ -476,7 +479,12 @@ def snow_over(svg, seed=5, ground_y=760, tint=0.0):
     o = []
     for _ in range(14):
         x, y = r.uniform(0, W), r.uniform(H - 90, H)
-        o.append(f'<ellipse cx="{x:.0f}" cy="{y:.0f}" rx="{r.uniform(90, 200):.0f}" ry="{r.uniform(16, 30):.0f}" fill="#f8fbff" opacity="0.9"/>')
+        rx, ry = r.uniform(90, 200), r.uniform(16, 30)
+        # a soft drift: a cool shadow pool, a mound with a curved top, and a bright lit crest
+        o.append(f'<ellipse cx="{x + rx * 0.12:.0f}" cy="{y + ry * 0.6:.0f}" rx="{rx * 1.05:.0f}" ry="{ry * 0.6:.0f}" fill="#8aa0c0" opacity="0.25"/>'
+                 f'<path d="M{x - rx:.0f} {y + ry * 0.5:.0f} C{x - rx * 0.7:.0f} {y - ry:.0f} {x + rx * 0.5:.0f} {y - ry * 1.1:.0f} {x + rx:.0f} {y + ry * 0.5:.0f} Z" fill="#f8fbff" opacity="0.95"/>'
+                 f'<path d="M{x - rx * 0.6:.0f} {y - ry * 0.2:.0f} C{x - rx * 0.3:.0f} {y - ry * 0.8:.0f} {x + rx * 0.2:.0f} {y - ry * 0.85:.0f} {x + rx * 0.45:.0f} {y - ry * 0.4:.0f}" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>'
+                 f'<path d="M{x - rx * 0.2:.0f} {y + ry * 0.4:.0f} C{x + rx * 0.2:.0f} {y + ry * 0.1:.0f} {x + rx * 0.6:.0f} {y + ry * 0.1:.0f} {x + rx * 0.9:.0f} {y + ry * 0.45:.0f}" fill="none" stroke="#c4d2e6" stroke-width="5" stroke-linecap="round" opacity="0.8"/>')
     for _ in range(110):
         o.append(f'<circle cx="{r.uniform(0, W):.0f}" cy="{r.uniform(0, H):.0f}" r="{r.uniform(2, 6):.1f}" fill="#fff" opacity="0.85"/>')
     return frost(svg, "".join(o))
@@ -557,14 +565,15 @@ def scene_lair_peak_winter():
 
 
 def scene_world_map_winter():
-    """The map under snow, for the Winter Market and the last story: a pale tint and flakes, no drifts."""
+    """The map under snow, for the Winter Market and the last story: painted snowy (worldmap winter=True) with falling flakes."""
     import random
     r = random.Random(8)
-    svg = world.scene_world_map()
+    import worldmap
+    svg = worldmap.scene_world_map(winter=True)
     o = []
     for _ in range(140):
         o.append(f'<circle cx="{r.uniform(0, W):.0f}" cy="{r.uniform(0, H):.0f}" r="{r.uniform(2, 5):.1f}" fill="#fff" opacity="0.8"/>')
-    return frost(svg, "".join(o), snow=0.45)
+    return svg[:svg.rindex("</svg>")] + "".join(o) + "</svg>"
 
 
 def scenes() -> dict:

@@ -595,7 +595,8 @@ def snowfall():
         for dy in (0, -540, 540):
             yy = y + dy
             if -10 < yy < 550:
-                flakes += f'<circle cx="{x:.0f}" cy="{yy:.0f}" r="{s:.1f}" fill="#fff" opacity="{0.55 + s / 30:.2f}"/>'
+                flakes += (f'<circle cx="{x:.0f}" cy="{yy + s * 0.25:.0f}" r="{s * 1.08:.1f}" fill="#8aa4c0" opacity="0.35"/>'
+                          f'<circle cx="{x:.0f}" cy="{yy:.0f}" r="{s:.1f}" fill="#fff" opacity="{0.7 + s / 40:.2f}"/>')  # a soft blue under-edge so flakes show on snow
     return fx(960, 540, flakes)
 
 

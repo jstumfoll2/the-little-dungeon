@@ -6,7 +6,7 @@ Names: `scene_world_map`, `scene_road_<terrain>`, `scene_<location id>` (camp is
 already painted in dungeon_scenes).
 """
 import math
-from dungeon_scenes import (Doc, W, H, INK, smooth, blob_pts, glow, sparkle, flame, torch, tree, pine,
+from dungeon_scenes import (Doc, W, H, INK, cloud, ground_shadow, smooth, blob_pts, glow, sparkle, flame, torch, tree, pine,
                             lantern, mushroom, grass_blades, motes, stalactites, stone_blocks, barrel,
                             crate, sack, apple, cattails, lily_pad, banner, arch_path, crystal_cluster)
 
@@ -28,24 +28,64 @@ def sky(d, kind="day", sun=None):
         d.add('<circle cx="1500" cy="160" r="52" fill="#fbf8ff"/>')
     elif sun:
         d.add(glow(d, sun[0], sun[1], 420, "#fff1b8", 0.7))
-        d.add(f'<circle cx="{sun[0]}" cy="{sun[1]}" r="64" fill="#fff0a8" stroke="#ffd36a" stroke-width="5"/>')
+        d.add(glow(d, sun[0], sun[1], 120, "#fffbe6", 0.8))
+        d.add(f'<circle cx="{sun[0]}" cy="{sun[1]}" r="64" fill="{d.rad([(0, "#fffbe8"), (0.7, "#fff0b0"), (1, "#ffe08a")])}"/>')
     for cx, cy, s in [(240, 150, 1.0), (1650, 130, 1.2), (1000, 330, 0.7)]:
-        col = "#ffffff" if kind != "gloom" else "#aaa6c4"
-        for k in range(4):
-            d.add(f'<ellipse cx="{cx + k * 60 * s - 90 * s:.0f}" cy="{cy - (k % 2) * 16 * s:.0f}" rx="{(90 - k * 6) * s:.0f}" ry="{24 * s:.0f}" fill="{col}" opacity="0.55"/>')
+        d.add(cloud(d, cx, cy, s, kind))
 
 
 def hills(d, y, col_a, col_b, amp=70, seed=0, step=240):
+    """A band of soft rolling hills: a gradient body, a sunlit crest line and a few tufts along the top."""
     r = d.r
     pts = [(x, y + r.uniform(-amp, amp)) for x in range(-100, W + 200, step)]
     g = d.lin([(0, col_a), (1, col_b)])
-    d.add(f'<path d="{smooth(pts, closed=False)} L{W + 200} {H} L-100 {H} Z" fill="{g}"/>')
+    crest = smooth(pts, closed=False)
+    d.add(f'<path d="{crest} L{W + 200} {H} L-100 {H} Z" fill="{g}"/>')
+    d.add(f'<path d="{crest}" fill="none" stroke="#fdf6d8" stroke-width="7" stroke-linecap="round" opacity="0.35" transform="translate(0 6)"/>')
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        if r.random() < 0.5:
+            t = r.uniform(0.2, 0.8)
+            x, yy = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + 14
+            d.add(tuft(x, yy, 1.4, col_b))
 
 
-def ground(d, y, a="#a9cf6c", b="#5e9440", wave=30):
-    g = d.lin([(0, a), (0.5, (a if False else "#88b955")), (1, b)])
-    d.add(f'<path d="M0 {y} Q480 {y - wave} 960 {y + 8} Q1440 {y + wave} 1920 {y - 6} L1920 {H} L0 {H} Z" fill="{g}"/>')
-    d.add(grass_blades(d.r, 0, W, y, H, 380, ["#7fb04c", "#6ea443", "#98c75e"]))
+def tuft(x, y, s=1.0, col="#6f9a48"):
+    """A little grass tuft: three curved blades."""
+    return (f'<path d="M{x - 6 * s:.0f} {y:.0f} C{x - 6 * s:.0f} {y - 5 * s:.0f} {x - 8 * s:.0f} {y - 9 * s:.0f} {x - 11 * s:.0f} {y - 12 * s:.0f} '
+            f'M{x:.0f} {y:.0f} C{x:.0f} {y - 6 * s:.0f} {x + 1 * s:.0f} {y - 12 * s:.0f} {x + 2 * s:.0f} {y - 15 * s:.0f} '
+            f'M{x + 5 * s:.0f} {y:.0f} C{x + 6 * s:.0f} {y - 5 * s:.0f} {x + 8 * s:.0f} {y - 8 * s:.0f} {x + 11 * s:.0f} {y - 10 * s:.0f}" '
+            f'fill="none" stroke="{col}" stroke-width="{2.2 * s:.1f}" stroke-linecap="round" opacity="0.8"/>')
+
+
+def pebbles(x, y, s=1.0):
+    """Two or three small stones with a soft shadow and a light top."""
+    return (f'<ellipse cx="{x + 3 * s:.0f}" cy="{y + 3 * s:.0f}" rx="{14 * s:.0f}" ry="{4 * s:.0f}" fill="rgb(20,40,20)" fill-opacity="0.2"/>'
+            f'<ellipse cx="{x - 4 * s:.0f}" cy="{y - 2 * s:.0f}" rx="{9 * s:.0f}" ry="{6 * s:.0f}" fill="#c9bfb0" stroke="#9e9080" stroke-width="{1.5 * s:.1f}"/>'
+            f'<ellipse cx="{x + 7 * s:.0f}" cy="{y:.0f}" rx="{6 * s:.0f}" ry="{4 * s:.0f}" fill="#d8d0c2" stroke="#9e9080" stroke-width="{1.5 * s:.1f}"/>'
+            f'<ellipse cx="{x - 6 * s:.0f}" cy="{y - 5 * s:.0f}" rx="{4 * s:.0f}" ry="{1.6 * s:.0f}" fill="#f1ebe0"/>')
+
+
+def ground(d, y, a="#a9cf6c", b="#5e9440", wave=30, blades=("#7fb04c", "#6ea443", "#98c75e")):
+    """Layered ground: a gradient field, sunny and shaded patches, grass blades, tufts and a few pebbles."""
+    g = d.lin([(0, a), (0.5, "#88b955"), (1, b)])
+    d.add(f'<path d="M0 {y} C320 {y - wave} 640 {y - wave} 960 {y + 8} S1600 {y + wave} 1920 {y - 6} L1920 {H} L0 {H} Z" fill="{g}"/>')
+    r = d.r
+    for _ in range(7):
+        cx, cy = r.uniform(0, W), r.uniform(y + 40, H)
+        light = r.random() < 0.6
+        col = "#fdf2c8" if light else "#2f4a22"
+        d.add(f'<path d="{smooth(blob_pts(r, cx, cy, r.uniform(160, 320), r.uniform(30, 60), 10, 0.2))}" fill="{d.rad([(0, col, 0.16 if light else 0.1), (1, col, 0)])}"/>')
+    d.add(grass_blades(d.r, 0, W, y, H, 380, list(blades)))
+    for _ in range(26):
+        x, yy = r.uniform(0, W), r.uniform(y + 30, H - 10)
+        if 720 < x < 1880 and yy < 1000:
+            continue
+        d.add(tuft(x, yy, r.uniform(1.2, 1.9), "#5f8f3e"))
+    for _ in range(6):
+        x, yy = r.uniform(0, W), r.uniform(y + 60, H - 10)
+        if 720 < x < 1880 and yy < 1000:
+            continue
+        d.add(pebbles(x, yy, r.uniform(1.0, 1.6)))
 
 
 def frame_trees(d, left=True, right=True, pal=("#4f7d3e", "#66974b", "#86b25c")):
@@ -56,31 +96,68 @@ def frame_trees(d, left=True, right=True, pal=("#4f7d3e", "#66974b", "#86b25c"))
 
 
 def flowers(d, n=34, y0=820, dry=None):
-    """[dry] (x, y) -> bool keeps flowers off water."""
+    """Wildflowers: five soft petals round a warm centre, on a short stem. [dry] (x, y) -> bool keeps them off water."""
     for _ in range(n):
         x, y = d.r.uniform(0, W), d.r.uniform(y0, 1070)
         if 720 < x < 1880 and y < 1000:
             continue
         if dry and not dry(x, y):
             continue
-        col = d.r.choice(["#ffffff", "#ffd36a", "#ff9fb8", "#c7a6ff"])
-        d.add(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="7" fill="{col}" stroke="{INK}" stroke-width="1.5" stroke-opacity="0.4"/><circle cx="{x:.0f}" cy="{y:.0f}" r="2.5" fill="#e09a2a"/>')
+        col = d.r.choice(["#fbf3e2", "#f3d27a", "#f6b6c4", "#cdb8f0"])
+        s = d.r.uniform(0.9, 1.3)
+        o = f'<path d="M{x:.0f} {y + 14 * s:.0f} C{x - 2:.0f} {y + 8 * s:.0f} {x + 1:.0f} {y + 4 * s:.0f} {x:.0f} {y:.0f}" fill="none" stroke="#6f9a48" stroke-width="2.5"/>'
+        for k in range(5):
+            a = k * 2 * math.pi / 5 - math.pi / 2
+            o += f'<ellipse cx="{x + math.cos(a) * 6 * s:.1f}" cy="{y + math.sin(a) * 6 * s:.1f}" rx="{4.6 * s:.1f}" ry="{3.6 * s:.1f}" fill="{col}" transform="rotate({math.degrees(a):.0f} {x + math.cos(a) * 6 * s:.1f} {y + math.sin(a) * 6 * s:.1f})"/>'
+        o += f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{3 * s:.1f}" fill="#e6a94a"/>'
+        d.add(o)
 
 
 def mountain(d, cx, base, w, h, col=("#b49acb", "#8a72a6"), snow=True):
+    """A rounded mountain: soft bulging slopes into a rounded peak (the same footprint as before, so caves and paths
+    drawn on it still sit on rock), a shaded right flank, creases, and a two-layer snow cap with a scalloped hem."""
+    A, B = (cx - w / 2, base), (cx + w / 2, base)
+    P, Q = (cx - w * 0.06, base - h), (cx + w * 0.08, base - h * 0.95)
+    def bulge(p0, p1, t, k):
+        mx, my = p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t
+        dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+        m = math.hypot(dx, dy)
+        return (mx + dy / m * k, my - dx / m * k)
+    pts = [(A[0], base + 60), A, bulge(A, P, 0.35, w * 0.06), bulge(A, P, 0.75, w * 0.045), P, Q,
+           bulge(B, Q, 0.75, -w * 0.045), bulge(B, Q, 0.35, -w * 0.06), B, (B[0], base + 60)]
+    body = smooth(pts)
+    clip = d.clip(body)
     g = d.lin([(0, col[0]), (1, col[1])])
-    d.add(f'<path d="M{cx - w / 2} {base} L{cx - w * 0.06} {base - h} L{cx + w * 0.08} {base - h * 0.95} L{cx + w / 2} {base} Z" fill="{g}" stroke="{INK}" stroke-width="4" stroke-opacity="0.25" stroke-linejoin="round"/>')
-    d.add(f'<path d="M{cx + w * 0.02} {base - h * 0.97} L{cx + w / 2} {base} L{cx + w * 0.12} {base} Z" fill="#000" opacity="0.13"/>')
+    d.add(f'<path d="{body}" fill="{g}"/>')
+    d.add(f'<g clip-path="{clip}">')
+    d.add(f'<path d="M{P[0] + w * 0.07:.0f} {base - h * 1.1:.0f} C{cx + w * 0.02:.0f} {base - h * 0.6:.0f} {cx + w * 0.14:.0f} {base - h * 0.3:.0f} {cx + w * 0.1:.0f} {base + 60:.0f} L{B[0] + 40:.0f} {base + 60:.0f} L{B[0] + 40:.0f} {base - h * 1.1:.0f} Z" fill="#2a1e3a" opacity="0.16"/>')
+    d.add(f'<path d="M{A[0]:.0f} {base:.0f} C{cx - w * 0.3:.0f} {base - h * 0.3:.0f} {cx - w * 0.18:.0f} {base - h * 0.75:.0f} {P[0]:.0f} {P[1] + h * 0.04:.0f} C{cx - w * 0.16:.0f} {base - h * 0.6:.0f} {cx - w * 0.26:.0f} {base - h * 0.3:.0f} {cx - w * 0.3:.0f} {base:.0f} Z" fill="#ffffff" opacity="0.12"/>')
+    for fx, k in ((-0.16, 1), (0.2, -1)):
+        x0 = cx + w * fx
+        d.add(f'<path d="M{x0:.0f} {base - h * 0.55:.0f} C{x0 - 10 * k:.0f} {base - h * 0.4:.0f} {x0 + 12 * k:.0f} {base - h * 0.25:.0f} {x0 - 4 * k:.0f} {base - h * 0.08:.0f}" fill="none" stroke="#2a1e3a" stroke-width="5" stroke-linecap="round" opacity="0.13"/>')
     if snow:
-        d.add(f'<path d="M{cx - w * 0.16} {base - h * 0.72} L{cx - w * 0.06} {base - h} L{cx + w * 0.08} {base - h * 0.95} L{cx + w * 0.17} {base - h * 0.7} L{cx + w * 0.08} {base - h * 0.76} L{cx} {base - h * 0.66} L{cx - w * 0.07} {base - h * 0.76} Z" fill="#f6eef8"/>')
+        y = base - h * 0.7
+        def hem(dy, k):
+            return (f"M{cx - w * 0.3:.0f} {y + dy:.0f} C{cx - w * 0.22:.0f} {y + dy + h * 0.06:.0f} {cx - w * 0.16:.0f} {y + dy - h * 0.05 * k:.0f} {cx - w * 0.09:.0f} {y + dy + h * 0.05:.0f} "
+                    f"S{cx + w * 0.02:.0f} {y + dy - h * 0.06 * k:.0f} {cx + w * 0.08:.0f} {y + dy + h * 0.06:.0f} "
+                    f"S{cx + w * 0.2:.0f} {y + dy - h * 0.04:.0f} {cx + w * 0.32:.0f} {y + dy:.0f} L{cx + w * 0.5:.0f} {base - h * 1.2:.0f} L{cx - w * 0.5:.0f} {base - h * 1.2:.0f} Z")
+        d.add(f'<path d="{hem(h * 0.04, 1)}" fill="#dfe4f0"/>')
+        d.add(f'<path d="{hem(0, 1.2)}" fill="#fbf6ee"/>')
+        d.add(f'<path d="M{Q[0]:.0f} {Q[1]:.0f} C{cx + w * 0.06:.0f} {base - h * 0.86:.0f} {cx + w * 0.1:.0f} {y + h * 0.04:.0f} {cx + w * 0.12:.0f} {y + h * 0.08:.0f} L{cx + w * 0.5:.0f} {y:.0f} L{cx + w * 0.5:.0f} {base - h * 1.2:.0f} Z" fill="#dfe4f0" opacity="0.7"/>')
+    d.add('</g>')
+    d.add(f'<path d="{body}" fill="none" stroke="{col[1]}" stroke-width="5" stroke-linejoin="round" opacity="0.9" filter="none"/>')
 
 
 def house(d, x, base, w, h, wall="#f2dcb6", roof="#cf6a58", door="#7a4e2e", win=True, lit=False):
-    d.add(f'<ellipse cx="{x + w / 2}" cy="{base + 4}" rx="{w * 0.62}" ry="12" fill="#2f4a22" opacity="0.28"/>')
-    d.add(f'<rect x="{x}" y="{base - h}" width="{w}" height="{h}" fill="{wall}" stroke="{INK}" stroke-width="4" stroke-opacity="0.55"/>')
-    d.add(f'<rect x="{x}" y="{base - h}" width="{w * 0.3}" height="{h}" fill="#b89a74" opacity="0.28"/>')
-    d.add(f'<path d="M{x - 14} {base - h} L{x + w / 2} {base - h - w * 0.55} L{x + w + 14} {base - h} Z" fill="{roof}" stroke="{INK}" stroke-width="4" stroke-opacity="0.6" stroke-linejoin="round"/>')
-    d.add(f'<path d="M{x + w / 2} {base - h - w * 0.55} L{x + w + 14} {base - h} L{x + w * 0.7} {base - h} Z" fill="#000" opacity="0.14"/>')
+    """A cottage: soft shadow on the ground, shaded side wall, a curved roof with eaves, door and window."""
+    d.add(ground_shadow(d, x + w / 2 + w * 0.12, base + 4, w * 0.75, 14))
+    d.add(f'<rect x="{x}" y="{base - h}" width="{w}" height="{h}" rx="3" fill="{wall}" stroke="{INK}" stroke-width="4" stroke-opacity="0.55"/>')
+    d.add(f'<rect x="{x + w * 0.7}" y="{base - h}" width="{w * 0.3}" height="{h}" fill="#b89a74" opacity="0.28"/>')
+    top = base - h - w * 0.55
+    d.add(f'<path d="M{x - 14} {base - h + 2} C{x + w * 0.12} {base - h - w * 0.2} {x + w * 0.4} {top + 6} {x + w / 2} {top} '
+          f'C{x + w * 0.6} {top + 6} {x + w * 0.88} {base - h - w * 0.2} {x + w + 14} {base - h + 2} C{x + w * 0.6} {base - h + 8} {x + w * 0.4} {base - h + 8} {x - 14} {base - h + 2} Z" '
+          f'fill="{roof}" stroke="{INK}" stroke-width="4" stroke-opacity="0.6" stroke-linejoin="round"/>')
+    d.add(f'<path d="M{x + w / 2} {top} C{x + w * 0.6} {top + 6} {x + w * 0.88} {base - h - w * 0.2} {x + w + 14} {base - h + 2} L{x + w * 0.66} {base - h + 4} C{x + w * 0.62} {base - h - w * 0.2} {x + w * 0.56} {top + 12} {x + w / 2} {top} Z" fill="#000" opacity="0.12"/>')
     dw = w * 0.24
     d.add(f'<path d="M{x + w * 0.22} {base} v{-h * 0.5} a{dw / 2} {dw / 2} 0 0 1 {dw} 0 v{h * 0.5} Z" fill="{door}" stroke="{INK}" stroke-width="3" stroke-opacity="0.6"/>')
     if win:
@@ -91,13 +168,32 @@ def house(d, x, base, w, h, wall="#f2dcb6", roof="#cf6a58", door="#7a4e2e", win=
 
 
 def path_ribbon(d, pts, wid, col="#e6c98b", edge="#b8975e"):
-    d.add(f'<path d="{smooth(pts, closed=False)}" fill="none" stroke="{edge}" stroke-width="{wid + 8}" stroke-linecap="round"/>')
-    d.add(f'<path d="{smooth(pts, closed=False)}" fill="none" stroke="{col}" stroke-width="{wid}" stroke-linecap="round"/>')
+    """A dirt path: a darker worn edge, the path, a sunlit middle and pebbles along its sides."""
+    p = smooth(pts, closed=False)
+    d.add(f'<path d="{p}" fill="none" stroke="{edge}" stroke-width="{wid + 10}" stroke-linecap="round"/>')
+    d.add(f'<path d="{p}" fill="none" stroke="{col}" stroke-width="{wid}" stroke-linecap="round"/>')
+    d.add(f'<path d="{p}" fill="none" stroke="#fff6dc" stroke-width="{wid * 0.35:.0f}" stroke-linecap="round" opacity="0.25"/>')
+    r = d.r
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        for _ in range(2):
+            t = r.uniform(0.1, 0.9)
+            x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + r.choice((-1, 1)) * wid * 0.42
+            if 720 < x < 1880 and y < 1000:
+                continue
+            d.add(pebbles(x, y, r.uniform(0.8, 1.3)))
+
+
+FOAM = "#f3faf4"
 
 
 def river(d, pts, wid, col="#6fc3e6", hi="#bfeaf7"):
-    d.add(f'<path d="{smooth(pts, closed=False)}" fill="none" stroke="#3f8fb8" stroke-width="{wid + 8}" stroke-linecap="round"/>')
-    d.add(f'<path d="{smooth(pts, closed=False)}" fill="none" stroke="{col}" stroke-width="{wid}" stroke-linecap="round"/>')
+    """A river: earthy bank, a foamy shore line, a deeper edge, the water and soft ripples."""
+    p = smooth(pts, closed=False)
+    d.add(f'<path d="{p}" fill="none" stroke="#8fa86a" stroke-width="{wid + 26}" stroke-linecap="round" opacity="0.55"/>')
+    d.add(f'<path d="{p}" fill="none" stroke="{FOAM}" stroke-width="{wid + 14}" stroke-linecap="round"/>')
+    d.add(f'<path d="{p}" fill="none" stroke="#4f8ea6" stroke-width="{wid + 6}" stroke-linecap="round" opacity="0.7"/>')
+    d.add(f'<path d="{p}" fill="none" stroke="{col}" stroke-width="{wid}" stroke-linecap="round"/>')
+    d.add(f'<path d="{p}" fill="none" stroke="#4f8ea6" stroke-width="{wid * 0.3:.0f}" stroke-linecap="round" opacity="0.15"/>')
     # a few soft ripples scattered on the water (a dashed centre line read as a road marking)
     if wid >= 60:
         r = d.r
@@ -106,14 +202,17 @@ def river(d, pts, wid, col="#6fc3e6", hi="#bfeaf7"):
                 t = r.uniform(0.15, 0.85)
                 x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + r.uniform(-0.25, 0.25) * wid
                 L = r.uniform(26, 44)
-                d.add(f'<path d="M{x - L:.0f} {y:.0f} q{L / 2:.0f} -10 {L:.0f} 0 q{L / 2:.0f} 10 {L:.0f} 0" fill="none" stroke="{hi}" stroke-width="4" stroke-linecap="round" opacity="0.7"/>')
+                d.add(f'<path d="M{x - L:.0f} {y:.0f} C{x - L * 0.6:.0f} {y - 10:.0f} {x - L * 0.2:.0f} {y - 10:.0f} {x:.0f} {y:.0f} S{x + L * 0.6:.0f} {y + 10:.0f} {x + L:.0f} {y:.0f}" fill="none" stroke="{hi}" stroke-width="4" stroke-linecap="round" opacity="0.7"/>')
 
 
 def river_toward(d, left, right, col="#6fc3e6", hi="#bfeaf7", horizon=None):
     """A river seen from its bank, flowing from the far hills down to the bottom edge: [left] and [right] are its
     banks from far to near. Bridges can cross it with both ends on dry land. [horizon] cuts its far end flat
-    where the ground meets the hills, so it runs off into the distance instead of ending in a round cap."""
-    body = f'<path d="{smooth(left + list(reversed(right)))}" fill="{col}" stroke="#3f8fb8" stroke-width="8" stroke-linejoin="round"/>'
+    where the ground meets the hills, so it runs off into the distance instead of ending in a round cap.
+    The banks get a foamy white edge."""
+    shape = smooth(left + list(reversed(right)))
+    body = (f'<path d="{shape}" fill="none" stroke="{FOAM}" stroke-width="22" stroke-linejoin="round"/>'
+            f'<path d="{shape}" fill="{col}" stroke="#4f8ea6" stroke-width="8" stroke-linejoin="round" stroke-opacity="0.8"/>')
     if horizon is not None:
         d.add(f'<defs><clipPath id="farbank"><rect x="0" y="{horizon}" width="{W}" height="{H}"/></clipPath></defs>')
         body = f'<g clip-path="url(#farbank)">{body}</g>'
@@ -124,7 +223,7 @@ def river_toward(d, left, right, col="#6fc3e6", hi="#bfeaf7", horizon=None):
             t = r.uniform(0.2, 0.8)
             x, y = lx + (rx - lx) * t, (ly + ry) / 2 + r.uniform(-20, 20)
             L = 12 + (y - left[0][1]) * 0.06
-            d.add(f'<path d="M{x - L:.0f} {y:.0f} q{L / 2:.0f} -8 {L:.0f} 0 q{L / 2:.0f} 8 {L:.0f} 0" fill="none" stroke="{hi}" stroke-width="4" stroke-linecap="round" opacity="0.75"/>')
+            d.add(f'<path d="M{x - L:.0f} {y:.0f} C{x - L * 0.6:.0f} {y - 8:.0f} {x - L * 0.2:.0f} {y - 8:.0f} {x:.0f} {y:.0f} S{x + L * 0.6:.0f} {y + 8:.0f} {x + L:.0f} {y:.0f}" fill="none" stroke="{hi}" stroke-width="4" stroke-linecap="round" opacity="0.75"/>')
 
 
 def finish(d, v=0.22):
@@ -132,131 +231,8 @@ def finish(d, v=0.22):
 
 
 # ------------------------------------------------------------------------------ world map
-def map_landmarks(d):
-    """Little pictures for the places the new stories add, at the map spots their locations will use:
-    castle (0.27, 0.12), goblin den (0.09, 0.31), frost hollow (0.72, 0.11)."""
-    o = INK
-    # Castle Whisperwood: pale walls, three towers with blue roofs and red flags
-    cx, by = 518, 196
-    d.add(f'<g transform="translate({cx} {by}) scale(0.55) translate({-cx} {-by})">')
-    d.add(f'<ellipse cx="{cx}" cy="{by + 6}" rx="96" ry="16" fill="#2f4a22" opacity="0.25"/>')
-    d.add(f'<rect x="{cx - 70}" y="{by - 60}" width="140" height="60" fill="#e8e0d0" stroke="{o}" stroke-width="4" stroke-opacity="0.6"/>')
-    for k in range(7):
-        d.add(f'<rect x="{cx - 70 + k * 21}" y="{by - 72}" width="12" height="14" fill="#e8e0d0" stroke="{o}" stroke-width="3" stroke-opacity="0.6"/>')
-    for tx, th in ((cx - 78, 100), (cx + 78, 100), (cx, 126)):
-        d.add(f'<rect x="{tx - 18}" y="{by - th}" width="36" height="{th}" fill="#f2ece0" stroke="{o}" stroke-width="4" stroke-opacity="0.6"/>')
-        d.add(f'<path d="M{tx - 24} {by - th} L{tx} {by - th - 40} L{tx + 24} {by - th} Z" fill="#4a7ac8" stroke="{o}" stroke-width="4" stroke-opacity="0.6" stroke-linejoin="round"/>')
-        d.add(f'<path d="M{tx} {by - th - 40} v-22" stroke="{o}" stroke-width="3"/><path d="M{tx} {by - th - 62} l22 6 l-22 6 Z" fill="#e23b3b"/>')
-        d.add(f'<rect x="{tx - 5}" y="{by - th + 22}" width="10" height="16" rx="5" fill="#4a3a30"/>')
-    d.add(f'<path d="M{cx - 16} {by} v-26 a16 16 0 0 1 32 0 v26 Z" fill="#7a4e2e" stroke="{o}" stroke-width="3" stroke-opacity="0.6"/>')
-    d.add('</g>')
-    # Goblin Den: a grassy hill with a round dark door and a crooked signpost
-    gx, gy = 173, 360
-    d.add(f'<path d="M{gx - 90} {gy} Q{gx} {gy - 110} {gx + 90} {gy} Z" fill="#7fae52" stroke="{o}" stroke-width="4" stroke-opacity="0.5"/>')
-    d.add(f'<path d="M{gx - 22} {gy} v-22 a22 22 0 0 1 44 0 v22 Z" fill="#2a2016" stroke="{o}" stroke-width="4" stroke-opacity="0.6"/>')
-    d.add(f'<path d="M{gx - 14} {gy} v-14 a14 14 0 0 1 28 0 v14 Z" fill="#e8a040" opacity="0.8"/>')
-    d.add(f'<path d="M{gx + 52} {gy - 4} L{gx + 46} {gy - 50}" stroke="#7a4e2a" stroke-width="6" stroke-linecap="round"/>')
-    d.add(f'<path d="M{gx + 26} {gy - 64} h40 l8 10 l-8 10 h-40 Z" fill="#e9d2a8" stroke="{o}" stroke-width="3" stroke-opacity="0.6" transform="rotate(-12 {gx + 46} {gy - 54})"/>')
-    # Frost Hollow: an icy cave under a snowy hump, with icicles
-    fx, fy = 1390, 150
-    d.add(f'<path d="M{fx - 80} {fy} Q{fx} {fy - 100} {fx + 80} {fy} Z" fill="#cfe6f6" stroke="#5a8ab8" stroke-width="4"/>')
-    # its snow cap is cut to the hump's own outline, so it sits exactly on top
-    hump = f"M{fx - 80} {fy} Q{fx} {fy - 100} {fx + 80} {fy} Z"
-    d.add(f'<clipPath id="fhump"><path d="{hump}"/></clipPath><g clip-path="url(#fhump)">'
-          f'<path d="M{fx - 90} {fy - 30} Q{fx - 45} {fy - 42} {fx} {fy - 32} Q{fx + 45} {fy - 42} {fx + 90} {fy - 30} V{fy - 120} H{fx - 90} Z" fill="#ffffff"/></g>'
-          f'<path d="{hump}" fill="none" stroke="#5a8ab8" stroke-width="4"/>')
-    d.add(f'<path d="M{fx - 24} {fy} v-20 a24 24 0 0 1 48 0 v20 Z" fill="#7aa8d8" stroke="#3a5a8a" stroke-width="4"/>')
-    d.add(f'<path d="M{fx - 14} {fy} v-12 a14 14 0 0 1 28 0 v12 Z" fill="#cfe6ff" opacity="0.8"/>')
-    d.add(sparkle(fx + 50, fy - 70, 12, "#ffffff"))
-
-
-def scene_world_map():
-    d = Doc(900)
-    r = d.r
-    sea = d.lin([(0, "#7fc0de"), (1, "#5fa5cc")])
-    d.add(f'<rect width="{W}" height="{H}" fill="{sea}"/>')
-    land = [(70, 130), (300, 40), (760, 70), (1200, 30), (1650, 60), (1880, 200), (1900, 600), (1860, 960),
-            (1500, 1040), (1000, 1030), (560, 1040), (200, 980), (50, 760), (30, 420)]
-    d.add(f'<path d="{smooth(land)}" fill="#e9dca8" stroke="#c9b57a" stroke-width="20"/>')
-    inner = [(x + (960 - x) * 0.025, y + (540 - y) * 0.04) for x, y in land]
-    lg = d.lin([(0, "#b9d67a"), (0.55, "#9cc462"), (1, "#86b055")])
-    d.add(f'<path d="{smooth(inner)}" fill="{lg}"/>')
-    # soft grass patches
-    for _ in range(26):
-        x, y = r.uniform(120, 1800), r.uniform(100, 980)
-        d.add(f'<ellipse cx="{x:.0f}" cy="{y:.0f}" rx="{r.uniform(60, 160):.0f}" ry="{r.uniform(30, 70):.0f}" fill="#c4e08a" opacity="0.35"/>')
-    # rivers
-    # the west river runs down through the woods and into the lake, like the east one
-    d.add('<ellipse cx="316" cy="128" rx="44" ry="20" fill="#3f8fb8"/><ellipse cx="316" cy="126" rx="38" ry="15" fill="#6fc3e6"/>')
-    river(d, [(318, 132), (336, 260), (520, 420), (580, 630), (700, 790), (860, 850), (1000, 895), (1110, 920), (1200, 930)], 34)
-    river(d, [(1212, 130), (1234, 300), (1280, 560), (1330, 780), (1370, 900), (1390, 940)], 28)
-    # the lake is drawn over the rivers' ends, so they flow into it
-    lake = blob_pts(r, 1400, 922, 330, 96, 12, 0.1)
-    d.add(f'<path d="{smooth(lake)}" fill="#3f8fb8"/>')
-    d.add(f'<path d="{smooth([(x * 0.97 + 1400 * 0.03, y * 0.95 + 922 * 0.05) for x, y in lake])}" fill="#6fc3e6"/>')
-    for k in range(4):
-        d.add(f'<path d="M{1200 + k * 120} {915 + (k % 2) * 26} q30 -12 60 0" stroke="#bfeaf7" stroke-width="4" fill="none" stroke-linecap="round"/>')
-    # forests
-    for cx, cy, rx, ry, n in [(300, 880, 280, 90, 26), (240, 560, 160, 220, 18), (700, 330, 150, 80, 12), (1110, 190, 200, 50, 14), (1000, 800, 160, 70, 12)]:
-        for _ in range(n):
-            x, y = cx + r.uniform(-rx, rx), cy + r.uniform(-ry, ry)
-            if abs(x - 1212) < 110 and abs(y - 110) < 90:
-                continue  # keep the Beaver Dam clear
-            if abs(x - 173) < 90 and abs(y - 335) < 80:
-                continue  # keep the Goblin Den clear
-            d.add(pine(x, y, r.uniform(0.35, 0.55), "#3f7a4a", "#2f6040"))
-    # swamp
-    for _ in range(14):
-        x, y = 1010 + r.uniform(-140, 170), 600 + r.uniform(-70, 70)
-        d.add(f'<ellipse cx="{x:.0f}" cy="{y:.0f}" rx="{r.uniform(24, 60):.0f}" ry="{r.uniform(10, 22):.0f}" fill="#6a8a4a" opacity="0.8"/>')
-        d.add(f'<ellipse cx="{x + 4:.0f}" cy="{y:.0f}" rx="{r.uniform(10, 24):.0f}" ry="5" fill="#4f7a58"/>')
-    # hills
-    for cx, cy in [(780, 240), (760, 990), (560, 690)]:
-        for k in range(3):
-            d.add(f'<path d="M{cx - 70 + k * 50} {cy + 20} q30 -60 70 0 Z" fill="#a9c76a" stroke="#7a9a48" stroke-width="3" opacity="0.9"/>')
-    # mountains (right side) with the dragon's peak
-    for cx, base, w, h in [(1500, 330, 260, 190), (1600, 560, 300, 220), (1720, 360, 260, 230), (1560, 230, 240, 150), (1740, 600, 200, 170), (1690, 240, 220, 150), (1480, 560, 220, 150)]:
-        mountain(d, cx, base, w, h)
-    mountain(d, 1790, 540, 190, 330, ("#9a82b8", "#715a8e"))
-    # glowing cave
-    d.add(glow(d, 1790, 470, 70, "#ffc777", 0.5))
-    # little northern mountains
-    for cx in (1000, 1060):
-        mountain(d, cx, 260, 180, 130, ("#c3b2d8", "#9d8cb8"))
-    # a dark manor on a crooked hill, right below
-    d.add(f'<path d="M1650 800 Q1770 700 1880 790 Z" fill="#6b7a50"/>')
-    house(d, 1732, 790, 70, 90, "#a8a0b8", "#4a4a6a")
-    # the Bat Belfry: an old bell tower on a rocky hill among the eastern mountains
-    bx, bb = 1824, 248
-    d.add(f'<path d="M{bx - 62} {bb + 20} Q{bx} {bb - 50} {bx + 52} {bb + 20} Z" fill="#8a7f78" stroke="{INK}" stroke-width="3" stroke-opacity="0.5"/>')
-    d.add(f'<rect x="{bx - 18}" y="{bb - 90}" width="36" height="80" fill="#a8a0b8" stroke="{INK}" stroke-width="4"/>')
-    d.add(f'<path d="M{bx - 26} {bb - 88} L{bx} {bb - 128} L{bx + 26} {bb - 88} Z" fill="#4a4a6a" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>')
-    d.add(f'<path d="M{bx - 9} {bb - 50} v-22 a9 9 0 0 1 18 0 v22 Z" fill="#2a2640"/><path d="M{bx - 6} {bb - 56} q6 -12 12 0 Z" fill="#e8c46a"/>')
-    for k, (vx, vy) in enumerate([(bx - 40, bb - 120), (bx + 36, bb - 132), (bx + 52, bb - 104)]):
-        d.add(f'<path d="M{vx - 10} {vy} q5 -6 10 0 q5 -6 10 0" fill="none" stroke="#3a3046" stroke-width="3" stroke-linecap="round"/>')
-    # the Beaver Dam: a wall of sticks across the top of the east river, with its pond and lodge behind it
-    vx, vy = 1212, 138
-    d.add(f'<ellipse cx="{vx - 6}" cy="{vy - 44}" rx="70" ry="30" fill="#3f8fb8"/><ellipse cx="{vx - 6}" cy="{vy - 46}" rx="62" ry="24" fill="#6fc3e6"/>')
-    d.add(f'<path d="M{vx + 2} {vy - 42} C{vx + 2} {vy - 66} {vx + 42} {vy - 66} {vx + 42} {vy - 42} Z" fill="#8a6a48" stroke="{INK}" stroke-width="3"/>'
-          f'<path d="M{vx + 8} {vy - 52} h28 M{vx + 12} {vy - 60} h20" stroke="#5a4028" stroke-width="3" stroke-linecap="round"/>')
-    d.add(f'<rect x="{vx - 50}" y="{vy - 22}" width="100" height="22" rx="10" fill="#7a5a3c" stroke="{INK}" stroke-width="4"/>')
-    for k in range(5):
-        d.add(f'<path d="M{vx - 44 + k * 20} {vy - 16 + (k % 2) * 6} h22" stroke="#a07a50" stroke-width="4" stroke-linecap="round"/>')
-    # Castle Whisperwood in the north, the Goblin Den in the western hills and the Frost Hollow up the winter road
-    # (Ruby's Quest and Book Two; see the storyline document)
-    map_landmarks(d)
-    # compass
-    cx, cy = 150, 910
-    d.add(f'<circle cx="{cx}" cy="{cy}" r="70" fill="#f6ead0" stroke="{INK}" stroke-width="5" opacity="0.92"/>')
-    for a, c in [(0, "#c4473f"), (90, "#5a4838"), (180, "#5a4838"), (270, "#5a4838")]:
-        d.add(f'<path d="M0 -58 L10 0 L-10 0 Z" fill="{c}" stroke="{INK}" stroke-width="2" transform="translate({cx} {cy}) rotate({a})"/>')
-    # sea waves & a little boat
-    for _ in range(18):
-        x, y = r.uniform(0, W), r.uniform(0, H)
-        if 80 < x < 1840 and 60 < y < 1000:
-            continue
-        d.add(f'<path d="M{x:.0f} {y:.0f} q18 -10 36 0 q18 10 36 0" stroke="#d6f0fa" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.8"/>')
-    return d.svg(grain=0.12, vignette=0.2)
+# The map is built from reusable <defs> components in worldmap.py.
+from worldmap import scene_world_map  # noqa: E402
 
 
 # ------------------------------------------------------------------------------ road backdrops
@@ -275,6 +251,8 @@ def scene_road(kind):
         flowers(d)
     elif kind == "forest":
         sky(d, "dusk")
+        # the forest floor the trees stand on, so their shadows fall on moss, not on the sky
+        d.add(f'<path d="M0 600 C400 585 800 610 1200 596 S1700 590 1920 604 L1920 {H} L0 {H} Z" fill="{d.lin([(0, "#6f9a58"), (1, "#4f7a45")])}"/>')
         for i, (cx, s) in enumerate([(100, 1.4), (400, 1.1), (800, 0.9), (1300, 1.0), (1700, 1.3), (1000, 0.7), (600, 0.7)]):
             d.add(pine(cx, 640 + i * 6, s * 2.2, "#4a7f55", "#35634a"))
         ground(d, 740, "#7aa850", "#3f7040")
@@ -298,7 +276,7 @@ def scene_road(kind):
             x, y = r.uniform(0, W), r.uniform(790, 1060)
             if 700 < x < 1880 and y < 1000:
                 continue
-            d.add(f'<ellipse cx="{x:.0f}" cy="{y:.0f}" rx="{r.uniform(20, 50):.0f}" ry="{r.uniform(12, 26):.0f}" fill="#8f8a9a" stroke="{INK}" stroke-width="3" stroke-opacity="0.4"/>')
+            d.add(pebbles(x, y, r.uniform(1.6, 3.4)))
         d.add(pine(120, 1000, 2.4, "#4a6a58", "#385046"))
         d.add(pine(1820, 980, 2.0, "#4a6a58", "#385046"))
     elif kind == "river":
@@ -327,7 +305,11 @@ def scene_road(kind):
         d.add(f'<path d="M0 720 Q480 700 960 730 Q1440 750 1920 710 L1920 {H} L0 {H} Z" fill="{g}"/>')
         for _ in range(6):
             x, y = r.uniform(200, 1700), r.uniform(800, 1040)
-            d.add(f'<ellipse cx="{x:.0f}" cy="{y:.0f}" rx="{r.uniform(120, 240):.0f}" ry="{r.uniform(30, 50):.0f}" fill="#5f8f78" stroke="#3f6a5a" stroke-width="4"/>')
+            prx, pry = r.uniform(120, 240), r.uniform(30, 50)
+            d.add(f'<path d="{smooth(blob_pts(r, x, y, prx + 16, pry + 10, 12, 0.1))}" fill="#7a9a5e" opacity="0.7"/>'
+                  f'<path d="{smooth(blob_pts(r, x, y, prx + 5, pry + 4, 12, 0.08))}" fill="#e8f4e8" opacity="0.6"/>'
+                  f'<path d="{smooth(blob_pts(r, x, y, prx, pry, 12, 0.08))}" fill="{d.rad([(0, "#7fae98"), (1, "#5f8f78")])}"/>'
+                  f'<path d="M{x - prx * 0.4:.0f} {y - 4:.0f} C{x - prx * 0.2:.0f} {y - 12:.0f} {x + prx * 0.1:.0f} {y - 12:.0f} {x + prx * 0.3:.0f} {y - 4:.0f}" fill="none" stroke="#cfe8dc" stroke-width="4" stroke-linecap="round" opacity="0.7"/>')
             d.add(lily_pad(d, x - 40, y, 22, False))
         for x in (100, 400, 1300, 1800):
             d.add(cattails(r, x, 1000, 5))
@@ -400,10 +382,13 @@ def scene_old_bridge():
     left = [(925, 600), (900, 670), (860, 720), (800, 820), (700, 950), (540, 1100)]
     right = [(995, 600), (1020, 670), (1060, 720), (1120, 820), (1220, 950), (1380, 1100)]
     river_toward(d, left, right, horizon=668)
+    # the far end of the river bends away into the grass instead of stopping at a cut
+    d.add(f'<ellipse cx="960" cy="672" rx="110" ry="16" fill="#a9cf6c" filter="{d.blur(7)}"/>')
+    d.add(f'<path d="M905 676 C930 664 990 664 1015 676" fill="none" stroke="#f3faf4" stroke-width="4" stroke-linecap="round" opacity="0.7"/>')
     # the arch: its feet stand on the grass either side of the water
     span = "M560 830 Q960 640 1360 830 L1360 880 L1230 880 Q960 730 690 880 L560 880 Z"
     d.add(f'<defs><clipPath id="span"><path d="{span}"/></clipPath></defs>')
-    d.add(f'<ellipse cx="960" cy="884" rx="440" ry="16" fill="#2f4a22" opacity="0.18"/>')
+    d.add(f'<ellipse cx="960" cy="886" rx="250" ry="14" fill="rgb(20,40,20)" fill-opacity="0.2" filter="{d.blur(5)}"/>')
     d.add(f'<path d="{span}" fill="#b8b2a0"/>')
     d.add('<g clip-path="url(#span)">' + stone_blocks(r, 560, 700, 1360, 880, 70, 34, "#b8b2a0", "#d2ccba", "#8f8a78", 0.5) + '</g>')
     d.add(f'<path d="{span}" fill="none" stroke="{INK}" stroke-width="5" stroke-opacity="0.55"/>')
@@ -434,11 +419,23 @@ def scene_sunken_crypt():
     hills(d, 560, "#8a9a88", "#6a7a70", 50, 1)
     ground(d, 740, "#7a8a68", "#4a5a48")
     # stone entrance in a mound
-    d.add(f'<path d="M1100 780 Q1300 560 1500 540 Q1700 560 1900 780 Z" fill="#6b7a60" stroke="{INK}" stroke-width="4" stroke-opacity="0.4"/>')
-    d.add(f'<path d="{arch_path(1360, 1640, 700, 780)}" fill="#1f2230" stroke="{INK}" stroke-width="6"/>')
+    d.add(ground_shadow(d, 1520, 790, 440, 26))
+    d.add(f'<path d="M1090 790 C1180 640 1320 548 1500 540 S1820 640 1910 790 Z" fill="{d.lin([(0, "#7a8a6a"), (1, "#5a6a52")])}"/>')
+    d.add(f'<path d="M1090 790 C1180 640 1320 548 1500 540 S1820 640 1910 790" fill="none" stroke="#4a5844" stroke-width="5" stroke-linecap="round"/>')
+    d.add(f'<path d="M1180 690 C1260 610 1380 560 1500 556" fill="none" stroke="#a8bc86" stroke-width="12" stroke-linecap="round" opacity="0.6"/>')
+    for bx, by, bw, bh in [(1200, 740, 110, 70), (1330, 640, 120, 70), (1690, 650, 130, 74), (1800, 740, 110, 66), (1510, 600, 150, 60)]:
+        d.add(f'<path d="{smooth(blob_pts(r, bx, by, bw / 2, bh / 2, 9, 0.12))}" fill="#a6a294" stroke="#6e6a5e" stroke-width="3"/>'
+              f'<path d="M{bx - bw * 0.3:.0f} {by - bh * 0.2:.0f} C{bx - bw * 0.1:.0f} {by - bh * 0.42:.0f} {bx + bw * 0.15:.0f} {by - bh * 0.42:.0f} {bx + bw * 0.3:.0f} {by - bh * 0.28:.0f}" fill="none" stroke="#d6d2c4" stroke-width="5" stroke-linecap="round"/>'
+              f'<path d="M{bx - bw * 0.4:.0f} {by - bh * 0.1:.0f} C{bx - bw * 0.2:.0f} {by - bh * 0.5:.0f} {bx + bw * 0.2:.0f} {by - bh * 0.55:.0f} {bx + bw * 0.1:.0f} {by - bh * 0.4:.0f}" fill="none" stroke="#8fae62" stroke-width="9" stroke-linecap="round" opacity="0.7"/>')
+    d.add(f'<path d="{arch_path(1360, 1640, 700, 780)}" fill="#1f2230" stroke="#4a4a5a" stroke-width="10"/>')
+    d.add(f'<path d="{arch_path(1360, 1640, 700, 780)}" fill="none" stroke="#c8c4b6" stroke-width="3" opacity="0.6"/>')
     d.add(glow(d, 1500, 740, 180, "#7fffd8", 0.35))
+    d.add(f'<path d="M1330 800 C1400 780 1600 780 1670 800 L1660 930 C1580 944 1420 944 1340 930 Z" fill="#2a2a34" opacity="0.55"/>')
     for k in range(5):
-        d.add(f'<path d="M{1340 + k * 15} {800 + k * 26} h{320 - k * 30} v26 h{-(320 - k * 30)} Z" fill="#8a8fa0" stroke="{INK}" stroke-width="4" stroke-opacity="0.5"/>')
+        x0, x1, y0 = 1340 + k * 15, 1660 - k * 15, 800 + k * 26
+        d.add(f'<path d="M{x0} {y0 + 4} C{x0} {y0 - 2} {x0 + 6} {y0} {x0 + 14} {y0} L{x1 - 14} {y0} C{x1 - 6} {y0} {x1} {y0 - 2} {x1} {y0 + 4} L{x1} {y0 + 22} C{x1 - 100} {y0 + 28} {x0 + 100} {y0 + 28} {x0} {y0 + 22} Z" fill="#9a9ea8" stroke="#5e6270" stroke-width="3"/>'
+              f'<path d="M{x0 + 16} {y0 + 3} H{x1 - 16}" stroke="#cfd2da" stroke-width="3" stroke-linecap="round" opacity="0.7"/>'
+              f'<path d="M{x0 + 4} {y0 + 24} C{x0 + 100} {y0 + 32} {x1 - 100} {y0 + 32} {x1 - 4} {y0 + 24}" fill="none" stroke="#2a2a34" stroke-width="5" opacity="0.35"/>')
     for x, y in [(1100, 800), (1700, 810), (1860, 820)]:
         d.add(f'<path d="M{x} {y + 50} v-56 a22 22 0 0 1 44 0 v56 Z" fill="#a8aab8" stroke="{INK}" stroke-width="4" stroke-opacity="0.55"/><path d="M{x + 22} {y - 30} v30 M{x + 10} {y - 14} h24" stroke="#6f7284" stroke-width="5"/>')
     d.add(pine(120, 1000, 2.2, "#3a5a4a", "#2a4a3a")); d.add(motes(r, 18, 0, W, 400, 950, "#c8fff0", 2, 4, avoid=(700, 300, 1880, 1000)))
@@ -501,8 +498,13 @@ def scene_gloomwood_mine():
     sky(d, "gloom")
     mountain(d, 1300, 800, 1400, 600, ("#9a90ac", "#6f6684"), snow=False)
     ground(d, 790, "#8a8a6a", "#5a5a48", 20)
-    d.add(f'<path d="M1180 810 L1180 640 Q1300 560 1420 640 L1420 810 Z" fill="#1c1a24" stroke="#6b4a32" stroke-width="16"/>')
-    d.add(f'<path d="M1160 810 L1160 630 L1440 630 L1440 810" fill="none" stroke="#7a5230" stroke-width="22"/>')
+    d.add(f'<path d="M1180 810 L1180 660 C1180 590 1420 590 1420 660 L1420 810 Z" fill="#1c1a24" stroke="#6b4a32" stroke-width="16"/>')
+    d.add(f'<path d="M1160 810 L1160 650 C1160 566 1440 566 1440 650 L1440 810" fill="none" stroke="#7a5230" stroke-width="22" stroke-linecap="round"/>')
+    d.add(f'<path d="M1168 640 C1200 586 1400 586 1432 640" fill="none" stroke="#a87a4a" stroke-width="5" stroke-linecap="round" opacity="0.7"/>')
+    for bx, by, bw, bh in [(980, 700, 130, 80), (1620, 660, 150, 90), (1760, 560, 110, 70), (860, 640, 90, 60)]:
+        d.add(f'<path d="{smooth(blob_pts(r, bx, by, bw / 2, bh / 2, 9, 0.12))}" fill="#8a8098" stroke="#5e5670" stroke-width="3"/>'
+              f'<path d="M{bx - bw * 0.3:.0f} {by - bh * 0.2:.0f} C{bx - bw * 0.1:.0f} {by - bh * 0.42:.0f} {bx + bw * 0.15:.0f} {by - bh * 0.42:.0f} {bx + bw * 0.3:.0f} {by - bh * 0.28:.0f}" fill="none" stroke="#b8b0c6" stroke-width="5" stroke-linecap="round"/>')
+    d.add(lantern(d, 1500, 560, 640, 0.9))
     d.add(glow(d, 1300, 740, 140, "#ffd27a", 0.4))
     for x, y in [(1305, 770), (1215, 790)]:
         d.add(f'<path d="M{x - 40} {y + 30} h110" stroke="#5a4a3a" stroke-width="6"/>')
@@ -515,6 +517,7 @@ def scene_gloomwood_mine():
     d.add(f'<path d="M{la} {y0} L{lb} {y1} M{ra} {y0} L{rb} {y1}" stroke="#a89a82" stroke-width="10" stroke-linecap="round"/>')
     # the mine cart, standing on the rails
     t = 0.55; cl, cr, cy = la + (lb - la) * t, ra + (rb - ra) * t, y0 + (y1 - y0) * t
+    d.add(ground_shadow(d, (cl + cr) / 2 + 20, cy + 18, (cr - cl) / 2 + 60, 16))
     d.add(f'<path d="M{cl - 24:.0f} {cy - 70:.0f} H{cr + 24:.0f} L{cr:.0f} {cy - 8:.0f} H{cl:.0f} Z" fill="#6a5a4a" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>')
     d.add(f'<path d="M{cl - 24:.0f} {cy - 70:.0f} H{cr + 24:.0f}" stroke="#4a3a2e" stroke-width="10" stroke-linecap="round"/>')
     for x in (cl + 16, cr - 16):
@@ -528,14 +531,26 @@ def scene_gloomwood_mine():
 def scene_spider_caves():
     d = Doc(928); r = d.r
     sky(d, "gloom")
-    d.add(f'<path d="M1000 800 Q1250 360 1560 340 Q1820 380 1990 800 Z" fill="{d.lin([(0, "#6a6080"), (1, "#4a4260")])}" stroke="{INK}" stroke-width="4" stroke-opacity="0.4"/>')
-    d.add(f'<path d="M1280 800 Q1300 560 1560 540 Q1780 580 1820 800 Z" fill="#17141f"/>')
+    d.add(f'<path d="M1000 800 C1080 560 1300 360 1560 340 S1900 520 1990 800 Z" fill="{d.lin([(0, "#6a6080"), (1, "#4a4260")])}"/>')
+    d.add(f'<path d="M1000 800 C1080 560 1300 360 1560 340 S1900 520 1990 800" fill="none" stroke="#3a3450" stroke-width="5" stroke-linecap="round"/>')
+    for bx, by, bw, bh in [(1150, 600, 160, 110), (1330, 430, 170, 100), (1560, 390, 200, 90), (1790, 460, 180, 110), (1900, 650, 150, 120)]:
+        d.add(f'<path d="{smooth(blob_pts(r, bx, by, bw / 2, bh / 2, 9, 0.12))}" fill="#5e5674" stroke="#3a3450" stroke-width="3"/>'
+              f'<path d="M{bx - bw * 0.3:.0f} {by - bh * 0.2:.0f} C{bx - bw * 0.1:.0f} {by - bh * 0.42:.0f} {bx + bw * 0.15:.0f} {by - bh * 0.42:.0f} {bx + bw * 0.3:.0f} {by - bh * 0.28:.0f}" fill="none" stroke="#8a82a4" stroke-width="5" stroke-linecap="round"/>')
+    d.add(f'<path d="M1240 420 C1350 350 1480 330 1600 340 S1800 380 1860 430" fill="none" stroke="#6f8a58" stroke-width="20" stroke-linecap="round" opacity="0.7"/>')
+    d.add(f'<path d="M1280 800 C1280 660 1400 548 1560 540 S1820 640 1820 800 Z" fill="#17141f" stroke="#2a2438" stroke-width="12"/>')
+    d.add(f'<path d="M1290 760 C1300 640 1410 556 1560 550 S1800 630 1812 760" fill="none" stroke="#9a92b4" stroke-width="4" stroke-linecap="round" opacity="0.6"/>')
+
     ground(d, 790, "#6f7a58", "#434a38", 14)
+    d.add(ground_shadow(d, 1520, 800, 520, 22))
     for k in range(9):
-        d.add(f'<path d="M1560 540 L{1280 + k * 66} 800" stroke="#f4f4ff" stroke-width="2" opacity="0.75"/>')
+        ex = 1280 + k * 66
+        d.add(f'<path d="M1560 540 Q{(1560 + ex) / 2 + (k - 4) * 6:.0f} {680 - abs(k - 4) * 6} {ex} 800" fill="none" stroke="#f4f4ff" stroke-width="2" opacity="0.75"/>')
     for rr in (60, 120, 190, 260):
         d.add(f'<path d="M{1560 - rr * 1.0} {800 - rr * 0.1} Q1560 {540 + rr * 0.3} {1560 + rr} {800 - rr * 0.1}" fill="none" stroke="#f4f4ff" stroke-width="2" opacity="0.6"/>')
-    d.add(f'<path d="M1500 0 V420" stroke="#f4f4ff" stroke-width="2"/><ellipse cx="1500" cy="440" rx="22" ry="26" fill="#2a2030"/>')
+    d.add(f'<path d="M1500 0 V420" stroke="#f4f4ff" stroke-width="2"/><ellipse cx="1500" cy="440" rx="22" ry="26" fill="#5a4a7a" stroke="#3a2e52" stroke-width="3"/>'
+          f'<circle cx="1500" cy="414" r="15" fill="#6a5a8a" stroke="#3a2e52" stroke-width="3"/><circle cx="1494" cy="412" r="4" fill="#fff"/><circle cx="1506" cy="412" r="4" fill="#fff"/>'
+          f'<circle cx="1494" cy="413" r="2" fill="#2a2030"/><circle cx="1506" cy="413" r="2" fill="#2a2030"/>'
+          + "".join(f'<path d="M{1500 + sgn * 18} {430 + k * 8} C{1500 + sgn * 32} {420 + k * 8} {1500 + sgn * 38} {436 + k * 10} {1500 + sgn * 44} {446 + k * 12}" fill="none" stroke="#3a2e52" stroke-width="3" stroke-linecap="round"/>' for sgn in (-1, 1) for k in range(3)))
     d.add(motes(r, 16, 0, W, 300, 950, "#e8e8ff", 2, 3, avoid=(700, 300, 1880, 1000)))
     d.add(pine(100, 1000, 2.3, "#3f5a4a", "#2f483a"))
     return finish(d, 0.35)
@@ -571,7 +586,16 @@ def scene_lantern_hollow():
 def scene_whispering_falls():
     d = Doc(930); r = d.r
     sky(d, "day", (400, 180))
-    d.add(f'<path d="M1100 760 L1180 120 Q1500 60 1820 140 L1920 760 Z" fill="{d.lin([(0, "#8a9a88"), (1, "#5f705f")])}" stroke="{INK}" stroke-width="4" stroke-opacity="0.35"/>')
+    # a rounded, mossy rock cliff built from soft boulders, lit from the left
+    cliff = smooth([(1100, 800), (1110, 520), (1150, 300), (1220, 150), (1360, 96), (1500, 80), (1660, 92), (1800, 150), (1880, 320), (1920, 560), (1930, 800)])
+    d.add(f'<path d="{cliff}" fill="{d.lin([(0, "#a9a4a0"), (1, "#7c7672")])}" stroke="#6a625e" stroke-width="5"/>')
+    for bx, by, bw, bh in [(1210, 300, 150, 120), (1180, 520, 170, 150), (1700, 260, 170, 130), (1760, 500, 180, 160), (1300, 180, 120, 80), (1660, 140, 130, 80)]:
+        d.add(f'<path d="{smooth(blob_pts(r, bx, by, bw / 2, bh / 2, 9, 0.12))}" fill="#9a9490" stroke="#6a625e" stroke-width="3" opacity="0.85"/>')
+        d.add(f'<path d="M{bx - bw * 0.35:.0f} {by - bh * 0.15:.0f} C{bx - bw * 0.2:.0f} {by - bh * 0.42:.0f} {bx + bw * 0.1:.0f} {by - bh * 0.45:.0f} {bx + bw * 0.25:.0f} {by - bh * 0.35:.0f}" fill="none" stroke="#c8c2bc" stroke-width="6" stroke-linecap="round" opacity="0.7"/>')
+    d.add(f'<path d="M1150 300 C1260 220 1400 150 1500 140 S1760 170 1840 230" fill="none" stroke="#8fae62" stroke-width="22" stroke-linecap="round" opacity="0.75"/>')
+    for k in range(9):
+        vx = 1180 + k * 80
+        d.add(f'<path d="M{vx} {200 + (k % 3) * 20} C{vx - 10} {260} {vx + 12} {320} {vx - 4} {380 + (k % 2) * 40}" fill="none" stroke="#6f9a4c" stroke-width="5" stroke-linecap="round" opacity="0.7"/>')
     g = d.lin([(0, "#e8f8ff"), (1, "#9fd8f0")])
     d.add(f'<path d="M1420 100 L1560 100 Q1600 420 1620 760 L1380 760 Q1400 420 1420 100 Z" fill="{g}" stroke="#7ab8d8" stroke-width="5"/>')
     for k in range(6):
@@ -634,7 +658,7 @@ def scene_windy_pass():
         d.add(f'<path d="M{200 + (k * 137) % 1500} {y} q80 -26 160 0 q40 10 80 -6" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.6"/>')
     # a cairn of stones marks the top of the pass
     for x, y, rx in [(200, 1000, 46), (204, 958, 36), (198, 924, 26), (204, 898, 16)]:
-        d.add(f'<ellipse cx="{x}" cy="{y}" rx="{rx}" ry="{rx * 0.55:.0f}" fill="#8f8a9a" stroke="{INK}" stroke-width="3" stroke-opacity="0.45"/>')
+        d.add(pebbles(x, y, rx / 14))
     d.add(pine(1800, 1000, 2.2, "#4a6a58", "#385046"))
     return finish(d, 0.3)
 
@@ -650,7 +674,7 @@ def scene_inkwell_cellars():
     for x in (1020, 1620):
         d.add(barrel(x, 800, 130, 160, "#4a3a5a", "#2f2540", "#7a6a9a"))
     d.add(f'<path d="M1080 800 Q1150 840 1230 800" fill="#1a1230"/>')
-    d.add(f'<path d="M300 1060 Q500 960 700 980 Q900 1000 1000 900" fill="none" stroke="#1a1230" stroke-width="42" stroke-linecap="round"/>')
+    d.add(f'<path d="M300 1060 Q500 960 700 980 Q900 1000 1000 900" fill="none" stroke="#2c2550" stroke-width="42" stroke-linecap="round"/>')
     for x, y in [(600, 960), (400, 1030)]:
         d.add(f'<ellipse cx="{x}" cy="{y}" rx="60" ry="16" fill="#2a2050"/><circle cx="{x - 20}" cy="{y - 4}" r="8" fill="#6a5aa8" opacity="0.7"/>')
     d.add(torch(d, 860, 600, 1.0)); d.add(torch(d, 1840, 600, 1.0))
@@ -669,7 +693,7 @@ def scene_lair_peak():
     ground(d, 840, "#8a7f78", "#5a524f", 16)
     path_ribbon(d, [(300, 1070), (800, 950), (1200, 760), (1380, 560), (1420, 420)], 90, "#cdbfa0", "#8a7a5a")
     for x, y in [(170, 960), (1700, 940), (1800, 1020)]:
-        d.add(f'<ellipse cx="{x}" cy="{y}" rx="46" ry="26" fill="#8f8a9a" stroke="{INK}" stroke-width="3" stroke-opacity="0.4"/>')
+        d.add(pebbles(x, y, 3.2))
     # the dragon's shiny things glitter at the mouth of the cave
     for x, y, c in [(1376, 404, "#ffd34d"), (1398, 412, "#ffe08a"), (1446, 408, "#ffd34d"), (1466, 400, "#9fe0ff"), (1424, 414, "#ff9fb8")]:
         d.add(f'<circle cx="{x}" cy="{y}" r="9" fill="{c}" stroke="{INK}" stroke-width="2" stroke-opacity="0.6"/>')
@@ -682,19 +706,40 @@ def scene_lair_manor():
     d = Doc(935); r = d.r
     sky(d, "night")
     for i, cx in enumerate([80, 300, 1700, 1860]):
-        d.add(tree(d, r, cx, 780 + i * 6, 1.6, ("#2f3a50", "#3f4a66", "#566280"), "#2a2230"))
-    ground(d, 800, "#4a5a50", "#2a3a38", 12)
+        d.add(tree(d, r, cx, 780 + i * 6, 1.6, ("#2f3a50", "#3f4a66", "#566280"), "#4a3c4c"))
+    ground(d, 800, "#3e4c52", "#26323a", 12, ("#3f5458", "#34484e", "#4a6064"))
     path_ribbon(d, [(500, 1070), (900, 950), (1250, 860), (1280, 800)], 130, "#7a7488", "#4a4660")
+    for sx, sy, ss in [(640, 1030, 2.2), (860, 960, 2.0), (1060, 900, 1.8), (1210, 850, 1.5)]:
+        d.add(f'<ellipse cx="{sx + 4}" cy="{sy + 6}" rx="{30 * ss:.0f}" ry="{9 * ss:.0f}" fill="#1c1a2a" opacity="0.3"/><ellipse cx="{sx}" cy="{sy}" rx="{28 * ss:.0f}" ry="{10 * ss:.0f}" fill="#9a94b0" stroke="#5a5470" stroke-width="3"/>'
+              f'<ellipse cx="{sx - 6}" cy="{sy - 3}" rx="{14 * ss:.0f}" ry="{4 * ss:.0f}" fill="#bcb6d0" opacity="0.7"/>')
     x, base = 1050, 810
-    d.add(f'<rect x="{x}" y="{base - 330}" width="470" height="330" fill="#4a4660" stroke="{INK}" stroke-width="5"/>')
-    d.add(f'<path d="M{x - 30} {base - 330} L{x + 235} {base - 560} L{x + 500} {base - 330} Z" fill="#2a2640" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>')
-    d.add(f'<rect x="{x + 330}" y="{base - 470}" width="60" height="150" fill="#3a3650" stroke="{INK}" stroke-width="4"/>')
+    wall, wall_dk, edge = "#6a6488", "#524c70", "#3a3456"
+    d.add(ground_shadow(d, x + 280, base + 8, 330, 26))
+    # a tall crooked house: slightly leaning walls, a shaded side, stone corners and a curved, overhanging roof
+    d.add(f'<path d="M{x} {base} L{x + 8} {base - 330} L{x + 478} {base - 322} L{x + 470} {base} Z" fill="{wall}" stroke="{edge}" stroke-width="5" stroke-linejoin="round"/>')
+    d.add(f'<path d="M{x + 330} {base - 325} L{x + 478} {base - 322} L{x + 470} {base} L{x + 330} {base} Z" fill="{wall_dk}" opacity="0.7"/>')
+    for k in range(6):
+        for cx in (x + 4, x + 452):
+            d.add(f'<rect x="{cx + (k % 2) * 6}" y="{base - 56 - k * 52}" width="22" height="30" rx="5" fill="#8a84a6" opacity="0.6"/>')
+    top = base - 590
+    d.add(f'<path d="M{x - 44} {base - 318} C{x + 40} {base - 380} {x + 160} {top + 40} {x + 228} {top} C{x + 300} {top + 46} {x + 420} {base - 380} {x + 520} {base - 314} '
+          f'C{x + 400} {base - 300} {x + 80} {base - 300} {x - 44} {base - 318} Z" fill="#3c3658" stroke="#2a2440" stroke-width="5" stroke-linejoin="round"/>')
+    d.add(f'<path d="M{x + 228} {top} C{x + 300} {top + 46} {x + 420} {base - 380} {x + 520} {base - 314} C{x + 470} {base - 310} {x + 420} {base - 308} {x + 380} {base - 306} C{x + 340} {base - 400} {x + 280} {top + 70} {x + 228} {top} Z" fill="#000" opacity="0.15"/>')
+    for k in range(5):
+        y = base - 330 - k * 46
+        d.add(f'<path d="M{x + 120 + k * 22} {y} C{x + 180 + k * 10} {y - 10} {x + 280 - k * 10} {y - 10} {x + 340 - k * 22} {y}" fill="none" stroke="#2a2440" stroke-width="3" opacity="0.35"/>')
+    d.add(f'<path d="M{x + 316} {base - 440} L{x + 318} {base - 520} L{x + 370} {base - 518} L{x + 368} {base - 404} Z" fill="#544e72" stroke="#2a2440" stroke-width="4" stroke-linejoin="round"/>')
+    d.add(f'<path d="M{x + 308} {base - 520} C{x + 324} {base - 532} {x + 364} {base - 530} {x + 378} {base - 518}" fill="none" stroke="#2a2440" stroke-width="8" stroke-linecap="round"/>')
     for wx, wy, lit in [(1090, 600, False), (1260, 600, True), (1400, 600, False), (1090, 720, False), (1400, 720, False)]:
-        c = "#ffe08a" if lit else "#1a1830"
-        d.add(f'<rect x="{wx}" y="{wy}" width="56" height="76" rx="6" fill="{c}" stroke="{INK}" stroke-width="3"/>')
+        c = "#ffe08a" if lit else "#2a2644"
         if lit:
-            d.add(glow(d, wx + 28, wy + 38, 110, "#ffd36a", 0.55))
-    d.add(f'<path d="M1240 {base} v-90 a40 40 0 0 1 80 0 v90 Z" fill="#2a1e20" stroke="{INK}" stroke-width="4"/>')
+            d.add(glow(d, wx + 28, wy + 38, 130, "#ffd36a", 0.55))
+        d.add(f'<path d="M{wx} {wy + 76} v-50 c0 -34 56 -34 56 0 v50 Z" fill="{c}" stroke="#2a2440" stroke-width="4"/>')
+        d.add(f'<path d="M{wx + 28} {wy + 6} v70 M{wx} {wy + 40} h56" stroke="#3a3456" stroke-width="3"/>')
+        d.add(f'<rect x="{wx - 6}" y="{wy + 74}" width="68" height="10" rx="4" fill="#8a84a6" stroke="#3a3456" stroke-width="2"/>')
+    d.add(f'<path d="M1236 {base} v-90 c0 -54 88 -54 88 0 v90 Z" fill="#4a3030" stroke="#2a1e20" stroke-width="4"/>')
+    d.add(f'<circle cx="1306" cy="{base - 50}" r="5" fill="#e8c46a"/>')
+    d.add(f'<path d="M1210 {base + 4} C1250 {base + 12} 1310 {base + 12} 1350 {base + 4}" fill="none" stroke="#7a7488" stroke-width="10" stroke-linecap="round"/>')
     d.add(motes(r, 16, 0, W, 300, 900, "#d8d8ff", 2, 3, avoid=(700, 300, 1880, 1000)))
     return finish(d, 0.4)
 
