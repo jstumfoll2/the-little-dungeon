@@ -175,24 +175,78 @@ def candle(d, x, y, s=1.0, wax="#fff1d0", glow_on=True):
     return out
 
 
+SHADOW = 'fill="rgb(20,40,20)" fill-opacity="0.2"'  # soft ground shadow, rgba(20, 40, 20, 0.2)
+
+
+def ground_shadow(d, x, y, rx, ry):
+    """A soft, blurred pool of shade on the ground, so nothing floats."""
+    return f'<ellipse cx="{x:.0f}" cy="{y:.0f}" rx="{rx:.0f}" ry="{ry:.0f}" {SHADOW} filter="{d.blur(max(2, round(ry * 0.35)))}"/>'
+
+
+def _deep(c, t=0.45):
+    c = c.lstrip("#")
+    r, g, b = (int(c[i:i + 2], 16) for i in (0, 2, 4))
+    return "#" + "".join(f"{int(v * (1 - t)):02x}" for v in (r, g, b))
+
+
 def tree(d, r, x, base, s, leaf=("#5c8f45", "#77a957", "#9cc26a"), trunk="#6b4a32"):
-    out = (f'<path d="M{x - 14 * s:.0f} {base} Q{x - 6 * s:.0f} {base - 120 * s:.0f} {x - 10 * s:.0f} {base - 200 * s:.0f} '
-           f'L{x + 12 * s:.0f} {base - 200 * s:.0f} Q{x + 8 * s:.0f} {base - 120 * s:.0f} {x + 16 * s:.0f} {base} Z" fill="{trunk}"/>')
-    for k, col in enumerate(leaf):
-        cy = base - 260 * s + k * 18 * s
-        pts = blob_pts(r, x - k * 6 * s, cy - k * 10 * s, (120 - k * 28) * s, (120 - k * 30) * s, 10, 0.16)
-        out += f'<path d="{smooth(pts)}" fill="{col}"/>'
+    """A leafy tree: flared trunk, a few overlapping foliage clusters (shade at the back, a lit crown on top),
+    leaf flecks, outlines tinted from the leaves, and a soft shadow on the ground."""
+    edge = _deep(leaf[0], 0.35)
+    out = ground_shadow(d, x + 30 * s, base + 4 * s, 150 * s, 22 * s)
+    out += (f'<path d="M{x - 16 * s:.0f} {base} C{x - 8 * s:.0f} {base - 30 * s:.0f} {x - 4 * s:.0f} {base - 110 * s:.0f} {x - 10 * s:.0f} {base - 200 * s:.0f} '
+            f'L{x + 12 * s:.0f} {base - 200 * s:.0f} C{x + 6 * s:.0f} {base - 110 * s:.0f} {x + 10 * s:.0f} {base - 30 * s:.0f} {x + 20 * s:.0f} {base} '
+            f'C{x + 6 * s:.0f} {base + 4 * s:.0f} {x - 4 * s:.0f} {base + 4 * s:.0f} {x - 16 * s:.0f} {base} Z" fill="{trunk}" stroke="{_deep(trunk, 0.3)}" stroke-width="{max(2, 3 * s):.1f}"/>')
+    out += f'<path d="M{x + 2 * s:.0f} {base - 20 * s:.0f} C{x + 4 * s:.0f} {base - 80 * s:.0f} {x + 2 * s:.0f} {base - 140 * s:.0f} {x + 6 * s:.0f} {base - 190 * s:.0f}" fill="none" stroke="{_deep(trunk, 0.3)}" stroke-width="{max(1.5, 2.5 * s):.1f}" opacity="0.5"/>'
+    # back clusters (shade), side clusters, then the lit crown
+    clusters = [(0, -250, 116, 104, 0), (-50, -222, 62, 56, 1), (52, -218, 60, 54, 0), (-26, -286, 72, 62, 1), (30, -278, 64, 56, 1), (-14, -318, 52, 42, 2)]
+    for dx, dy, rx, ry, k in clusters:
+        pts = blob_pts(r, x + dx * s, base + dy * s, rx * s, ry * s, 10, 0.12)
+        out += f'<path d="{smooth(pts)}" fill="{leaf[k]}" stroke="{edge}" stroke-width="{max(2, 4 * s):.1f}" stroke-linejoin="round"/>'
+    for _ in range(9):
+        fx, fy = x + r.uniform(-90, 90) * s, base + r.uniform(-320, -190) * s
+        out += f'<path d="M{fx:.0f} {fy:.0f} c{6 * s:.1f} {-8 * s:.1f} {14 * s:.1f} {-8 * s:.1f} {18 * s:.1f} 0" fill="none" stroke="{leaf[2]}" stroke-width="{max(1.5, 3 * s):.1f}" stroke-linecap="round" opacity="0.8"/>'
     return out
 
 
-def pine(x, base, s, col="#3f6e4a", dark="#2f5a3d"):
-    out = f'<rect x="{x - 8 * s:.0f}" y="{base - 40 * s:.0f}" width="{16 * s:.0f}" height="{40 * s:.0f}" fill="#5a3f2c"/>'
+def pine(x, base, s, col="#3f6e4a", dark="#2f5a3d", d=None):
+    """A soft pine: three rounded tiers with scalloped hems, a lit left side, tinted outlines and a ground shadow."""
+    edge = _deep(dark, 0.15)
+    lt = "#" + "".join(f"{min(255, int(int(col.lstrip('#')[i:i + 2], 16) * 1.25 + 18)):02x}" for i in (0, 2, 4))
+    out = (f'<ellipse cx="{x + 26 * s:.0f}" cy="{base + 2 * s:.0f}" rx="{80 * s:.0f}" ry="{14 * s:.0f}" {SHADOW}/>'
+           f'<path d="M{x - 9 * s:.0f} {base} L{x - 7 * s:.0f} {base - 44 * s:.0f} L{x + 7 * s:.0f} {base - 44 * s:.0f} L{x + 10 * s:.0f} {base} Z" fill="#6a4a34"/>')
     for k in range(3):
-        top = base - 40 * s - (k + 1) * 70 * s
-        w = (100 - k * 22) * s
-        out += (f'<path d="M{x - w:.0f} {top + 110 * s:.0f} Q{x:.0f} {top + 85 * s:.0f} {x + w:.0f} {top + 110 * s:.0f} '
-                f'L{x:.0f} {top - 10 * s:.0f} Z" fill="{col if k % 2 == 0 else dark}"/>')
+        y0 = base - 34 * s - k * 66 * s
+        w = (100 - k * 24) * s
+        h = 120 * s
+        top = y0 - h
+        body = (f"M{x - w:.1f} {y0:.1f} C{x - w * 0.55:.1f} {y0 + 16 * s:.1f} {x - w * 0.2:.1f} {y0 + 4 * s:.1f} {x:.1f} {y0 + 14 * s:.1f} "
+                f"C{x + w * 0.2:.1f} {y0 + 4 * s:.1f} {x + w * 0.55:.1f} {y0 + 16 * s:.1f} {x + w:.1f} {y0:.1f} "
+                f"C{x + w * 0.98:.1f} {y0 - h * 0.5:.1f} {x + w * 0.46:.1f} {top + 4 * s:.1f} {x + w * 0.1:.1f} {top + 2 * s:.1f} "
+                f"C{x + w * 0.04:.1f} {top - 3 * s:.1f} {x - w * 0.04:.1f} {top - 3 * s:.1f} {x - w * 0.1:.1f} {top + 2 * s:.1f} "
+                f"C{x - w * 0.46:.1f} {top + 4 * s:.1f} {x - w * 0.98:.1f} {y0 - h * 0.5:.1f} {x - w:.1f} {y0:.1f} Z")
+        out += f'<path d="{body}" fill="{col if k % 2 == 0 else dark}" stroke="{edge}" stroke-width="3" stroke-linejoin="round"/>'
+        out += (f'<path d="M{x - w * 0.8:.1f} {y0 - 4 * s:.1f} C{x - w * 0.5:.1f} {y0 - h * 0.4:.1f} {x - w * 0.2:.1f} {top + h * 0.25:.1f} {x - 3 * s:.1f} {top + 8 * s:.1f} '
+                f'C{x - w * 0.15:.1f} {top + h * 0.5:.1f} {x - w * 0.3:.1f} {y0 - h * 0.15:.1f} {x - w * 0.45:.1f} {y0 + 2 * s:.1f} Z" fill="{lt}" opacity="0.45"/>')
     return out
+
+
+def cloud(d, cx, cy, s, kind="day"):
+    """A fluffy cloud: a cubic-curved puff silhouette with a lit top and a soft shaded underside."""
+    top, under = ("#ffffff", "#dfe6f2") if kind != "gloom" else ("#c4c0d8", "#a29eba")
+    if kind == "dusk":
+        top, under = "#fff4ec", "#f0c8c0"
+    if kind == "night":
+        top, under = "#8a88b8", "#6a6898"
+    w, h = 190 * s, 46 * s
+    x0, y0 = cx - w / 2, cy + h / 2
+    body = (f"M{x0:.0f} {y0:.0f} C{x0 - 30 * s:.0f} {y0:.0f} {x0 - 26 * s:.0f} {y0 - 34 * s:.0f} {x0 + 8 * s:.0f} {y0 - 30 * s:.0f} "
+            f"C{x0 + 14 * s:.0f} {y0 - 62 * s:.0f} {x0 + 70 * s:.0f} {y0 - 66 * s:.0f} {x0 + 84 * s:.0f} {y0 - 40 * s:.0f} "
+            f"C{x0 + 100 * s:.0f} {y0 - 80 * s:.0f} {x0 + 168 * s:.0f} {y0 - 70 * s:.0f} {x0 + 160 * s:.0f} {y0 - 28 * s:.0f} "
+            f"C{x0 + 200 * s:.0f} {y0 - 30 * s:.0f} {x0 + 206 * s:.0f} {y0:.0f} {x0 + 180 * s:.0f} {y0:.0f} Z")
+    g = d.lin([(0, top), (0.6, top), (1, under)])
+    return (f'<path d="{body}" fill="{g}" opacity="0.88"/>'
+            f'<path d="M{x0 + 10 * s:.0f} {y0 - 2 * s:.0f} C{x0 + 60 * s:.0f} {y0 + 4 * s:.0f} {x0 + 120 * s:.0f} {y0 + 4 * s:.0f} {x0 + 176 * s:.0f} {y0 - 2 * s:.0f}" fill="none" stroke="{under}" stroke-width="{5 * s:.1f}" stroke-linecap="round" opacity="0.6"/>')
 
 
 def crystal(x, y, h, w, ang, col, light, dark, stroke="#2a1e48"):
@@ -545,12 +599,11 @@ def scene_camp(flowers=True):
     d.add(f'<rect width="{W}" height="{H}" fill="{sky}"/>')
     # low golden sun, left of the caption, half-sunk behind the far ridge
     d.add(glow(d, 250, 470, 520, "#fff1b8", 0.75))
-    d.add('<circle cx="250" cy="470" r="78" fill="#fff0a8" stroke="#ffd36a" stroke-width="6"/>')
-    # soft streaky clouds
+    d.add(glow(d, 250, 470, 140, "#fffbe6", 0.8))
+    d.add(f'<circle cx="250" cy="470" r="78" fill="{d.rad([(0, "#fffbe8"), (0.7, "#fff0b0"), (1, "#ffe08a")])}"/>')
+    # soft fluffy clouds, pink underneath in the dusk light
     for cx, cy, s in [(140, 150, 1.0), (1730, 120, 1.2), (980, 300, 0.8), (1540, 330, 0.7)]:
-        for k in range(4):
-            d.add(f'<ellipse cx="{cx + k * 60 * s - 90 * s:.0f}" cy="{cy - (k % 2) * 16 * s:.0f}" rx="{(90 - k * 6) * s:.0f}" ry="{22 * s:.0f}" fill="#ffe2cf" opacity="0.7"/>')
-        d.add(f'<ellipse cx="{cx:.0f}" cy="{cy + 14 * s:.0f}" rx="{200 * s:.0f}" ry="{10 * s:.0f}" fill="#f3a98f" opacity="0.4"/>')
+        d.add(cloud(d, cx, cy, s, "dusk"))
     # far ridge
     ridge = [(0, 600), (200, 560), (420, 590), (700, 540), (980, 575), (1240, 540), (1450, 560), (1920, 590)]
     d.add(f'<path d="{smooth(ridge, closed=False)} L1920 1080 L0 1080 Z" fill="#c5a2c4"/>')
@@ -566,7 +619,7 @@ def scene_camp(flowers=True):
     hg = d.lin([(0, "#c3c47e"), (1, "#a0ab62")])
     d.add(f'<path d="M180 680 Q380 520 560 510 Q760 520 940 680 Z" fill="{hg}"/>')
     cx, cy = 560, 520
-    wall, roof, dark = "#efd9b4", "#d06f5c", "#c4a984"
+    wall, roof, dark = "#efd9b4", "#6f8fcf", "#c4a984"
     d.add(f'<rect x="{cx - 70}" y="{cy - 50}" width="140" height="50" fill="{wall}" stroke="{INK}" stroke-width="3" stroke-opacity="0.5"/>')
     for k in range(7):
         d.add(f'<rect x="{cx - 70 + k * 20}" y="{cy - 60}" width="12" height="12" fill="{wall}" stroke="{INK}" stroke-width="2" stroke-opacity="0.4"/>')
